@@ -1,8 +1,11 @@
 import type {
-  ActorState, Catalog, CharactersConfig, LinkTokEvent, Mode, QualityTier,
+  ActorState, Catalog, CharactersConfig, LinkTokEvent, Mode, PopulationEvent, QualityTier,
   SanitizedIntent, StoreConfig, WorldState,
 } from '../config/types';
 import { buildIntent, sanitizeComment, sanitizeUsername, isSafeDisplayText } from '../security/sanitize';
+import {
+  EXITABLE_ROLES, createPopulationState, createProxyActors, populationTick, spotFacing,
+} from '../world/population';
 
 export interface AliasRecord {
   usernameKey: string;
@@ -88,20 +91,38 @@ export function createInitialState(
   quality: QualityTier = 'medium',
 ): WorldState {
   const actors: Record<string, ActorState> = {};
-  const activeIds = new Set(['kasir', 'pramuniaga', 'npc-1', 'npc-2', 'npc-3', 'npc-4']);
+  const cap = store.quality[quality].maxActors;
+  const activeIds = new Set<string>(['kasir', 'pramuniaga']);
+  for (const id of ['npc-1', 'npc-2', 'npc-3', 'npc-4']) {
+    if (activeIds.size >= cap) break;
+    activeIds.add(id);
+  }
+  const initialSpots: Record<string, { spot: string; dwell: number }> = {
+    'npc-1': { spot: 'mini_display', dwell: 45000 },
+    'npc-2': { spot: 'regular_display', dwell: 58000 },
+    'npc-3': { spot: 'center_front', dwell: 72000 },
+    'npc-4': { spot: 'counter_customer', dwell: 86000 },
+  };
   for (const c of characters.characters) {
     const active = activeIds.has(c.id);
+    const initSpot = initialSpots[c.id];
     actors[c.id] = {
       generation: 1,
       lifecycle: active ? (c.persistent ? 'active_task' : 'active_browse') : 'inactive',
       appearanceId: c.appearanceId,
       zone: 'store',
-      waypoint: c.home,
+      waypoint: initSpot?.spot ?? c.home,
       role: c.role,
       action: c.persistent ? 'idle' : active ? 'browse' : 'idle',
       emotion: 'neutral',
+      ...(initSpot ? { dwellUntil: initSpot.dwell, facing: spotFacing(initSpot.spot) } : {}),
     };
   }
+  Object.assign(actors, createProxyActors(characters, store));
+  const population = createPopulationState(store, quality, runId);
+  // Delay the first autonomous population transition so initial framing matches approved V2.
+  population.nextRecomputeAt = 20000;
+  population.nextArrivalAt = 10000;
   const props: WorldState['props'] = {};
   for (const p of store.props) props[p.id] = { state: 'home' };
   const exposure: WorldState['exposure'] = {};
@@ -115,7 +136,7 @@ export function createInitialState(
     connection: { ws: 'closed', upstream: 'unknown' },
     audience: { roomCount: null, roomReceivedAt: null, lastEventAt: null },
     actors,
-    population: { cap: store.quality[quality].maxActors, targetNonStaff: 4, nextArrivalAt: 0, reservedSlots: [] },
+    population,
     props,
     story: { threadId: null, summary: '', unresolved: [] },
     active: null,
@@ -128,25 +149,33 @@ export function createInitialState(
 
 export type DomainAction =
   | { type: 'linktok'; event: LinkTokEvent; receivedAt: number; username?: string }
-  | { type: 'tick'; nowMs: number }
+  | { type: 'tick'; nowMs: number; simTimeMs?: number }
   | { type: 'set_quality'; quality: QualityTier }
   | { type: 'set_paused'; paused: boolean }
   | { type: 'set_ws'; state: 'connecting' | 'open' | 'closed'; nowMs: number }
   | { type: 'consume_comment'; id: string }
-  | { type: 'start_scene'; sceneId: string; deadlineMs: number }
+  | { type: 'start_scene'; sceneId: string; deadlineMs: number; actors?: string[] }
   | { type: 'finish_scene'; sceneId: string }
-  | { type: 'actor_patch'; actorId: string; patch: Partial<ActorState>; nowMs: number }
+  | { type: 'actor_patch'; actorId: string; patch: Partial<ActorState>; nowMs: number; generation?: number }
+  | { type: 'pop_done'; actorId: string; generation: number; outcome: 'arrived' | 'moved' | 'left'; nowMs: number }
   | { type: 'prop_patch'; propId: string; state: string; ownerActorId?: string };
 
 export interface ReducerEnv {
   store: StoreConfig;
+  characters: CharactersConfig;
   aliasRegistry: AliasRegistry;
   paused: boolean;
 }
 
+export type ReduceEvent =
+  | { kind: 'comment_accepted'; intent: SanitizedIntent }
+  | { kind: 'comment_rejected'; reason: string }
+  | { kind: 'invalid' }
+  | PopulationEvent;
+
 export interface ReduceOutput {
   state: WorldState;
-  events: Array<{ kind: 'comment_accepted'; intent: SanitizedIntent } | { kind: 'comment_rejected'; reason: string } | { kind: 'invalid' }>;
+  events: ReduceEvent[];
 }
 
 function computeMode(state: WorldState, paused: boolean, nowMs: number, freshMs: number): Mode {
@@ -189,15 +218,14 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
         next = {
           ...state,
           audience: { ...state.audience, lastEventAt: now },
-          actors: { ...state.actors },
+          actors: attachProxyAlias(state.actors, rec, now),
         };
-        void rec;
       } else if (ev.type === 'comment') {
         const raw = ev.message;
         const trimmed = raw.trim();
         const prefix = env.store.defaults.commentPrefix;
         const alias = env.aliasRegistry.touch(ev.username, now, true);
-        next = { ...state, audience: { ...state.audience, lastEventAt: now } };
+        next = { ...state, audience: { ...state.audience, lastEventAt: now }, actors: attachProxyAlias(state.actors, alias, now) };
         if (!trimmed.startsWith(prefix)) {
           events.push({ kind: 'comment_rejected', reason: 'no prefix' });
           break;
@@ -235,11 +263,24 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
     }
     case 'tick': {
       const now = action.nowMs;
+      env.aliasRegistry.prune(now);
       const pending = state.pendingComments.filter((c) => now - c.receivedAt <= env.store.viewerAliasTtlMs);
       const mode = computeMode({ ...state, pendingComments: pending }, env.paused, now, env.store.roomFreshMs);
       if (pending.length !== state.pendingComments.length || mode !== state.mode) {
         next = { ...state, pendingComments: pending, mode };
         next.revision = state.revision + 1;
+      }
+      if (!env.paused) {
+        const simTimeMs = action.simTimeMs ?? now;
+        const pop = populationTick(next, {
+          store: env.store,
+          characters: env.characters,
+          aliases: env.aliasRegistry,
+          nowMs: now,
+          simTimeMs,
+        });
+        if (pop.state !== next) next = pop.state;
+        for (const ev of pop.events) events.push(ev);
       }
       break;
     }
@@ -272,7 +313,7 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
     }
     case 'start_scene': {
       next = bump(state, {
-        active: { sceneId: action.sceneId, step: 0, deadlineMs: action.deadlineMs, interruptible: true },
+        active: { sceneId: action.sceneId, step: 0, deadlineMs: action.deadlineMs, interruptible: true, actors: action.actors ?? [] },
       });
       break;
     }
@@ -284,9 +325,65 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
     case 'actor_patch': {
       const existing = state.actors[action.actorId];
       if (!existing) break;
+      if (action.generation !== undefined && existing.generation !== action.generation) break;
+      const patch: Partial<ActorState> = { ...action.patch };
+      if (patch.lifecycle === 'inactive' && existing.lifecycle !== 'inactive'
+        && (EXITABLE_ROLES.has(existing.role) || existing.role === 'viewer_proxy')) {
+        patch.generation = existing.generation + 1;
+        patch.waypoint = 'entrance';
+        patch.viewerAlias = undefined;
+        patch.dwellUntil = undefined;
+        patch.facing = undefined;
+        patch.action = 'idle';
+      } else if (patch.lifecycle === 'active_browse' && existing.lifecycle === 'inactive') {
+        patch.dwellUntil = action.nowMs + 45000;
+        if (patch.facing === undefined) patch.facing = spotFacing(patch.waypoint ?? existing.waypoint);
+      }
       next = bump(state, {
-        actors: { ...state.actors, [action.actorId]: { ...existing, ...action.patch } },
+        actors: { ...state.actors, [action.actorId]: { ...existing, ...patch } },
       });
+      break;
+    }
+    case 'pop_done': {
+      const existing = state.actors[action.actorId];
+      if (!existing || existing.generation !== action.generation) break;
+      if (action.outcome === 'arrived') {
+        if (existing.lifecycle !== 'entering') break;
+        next = bump(state, {
+          actors: {
+            ...state.actors,
+            [action.actorId]: { ...existing, lifecycle: 'active_browse', action: 'browse', emotion: 'neutral' },
+          },
+        });
+      } else if (action.outcome === 'moved') {
+        if (existing.lifecycle !== 'active_browse' && existing.lifecycle !== 'active_task') break;
+        next = bump(state, {
+          population: state.population.moving ? { ...state.population, moving: null } : state.population,
+          actors: {
+            ...state.actors,
+            [action.actorId]: { ...existing, action: 'browse' },
+          },
+        });
+      } else {
+        if (existing.lifecycle !== 'leaving') break;
+        const isProxy = existing.role === 'viewer_proxy';
+        next = bump(state, {
+          actors: {
+            ...state.actors,
+            [action.actorId]: {
+              ...existing,
+              lifecycle: 'inactive',
+              generation: existing.generation + 1,
+              action: 'idle',
+              emotion: 'neutral',
+              waypoint: 'entrance',
+              dwellUntil: undefined,
+              facing: undefined,
+              viewerAlias: isProxy ? undefined : existing.viewerAlias,
+            },
+          },
+        });
+      }
       break;
     }
     case 'prop_patch': {
@@ -303,6 +400,21 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
   }
 
   return { state: next, events };
+}
+
+function attachProxyAlias(
+  actors: Record<string, ActorState>,
+  rec: AliasRecord,
+  nowMs: number,
+): Record<string, ActorState> {
+  if (!rec.proxySlot) return actors;
+  const slot = actors[rec.proxySlot];
+  if (!slot || slot.role !== 'viewer_proxy') return actors;
+  if (slot.viewerAlias === rec.alias && slot.proxySeenAt === nowMs) return actors;
+  return {
+    ...actors,
+    [rec.proxySlot]: { ...slot, viewerAlias: rec.alias, proxySeenAt: nowMs },
+  };
 }
 
 export function advanceSimTime(state: WorldState, simTimeMs: number): WorldState {

@@ -2,8 +2,12 @@ import type {
   ActorState, Catalog, CharactersConfig, ScenePlan, SceneStep, StoreConfig, WorldState,
 } from '../config/types';
 import { CatalogService } from '../commerce/catalog';
+import { BROWSE_SPOTS, isActiveLifecycle, isOccupied } from '../world/population';
 
-export type LocalKind = 'promo' | 'phone' | 'store_info' | 'visitor' | 'delivery' | 'browse' | 'observe_wide' | 'observe_product';
+export type LocalKind =
+  | 'promo' | 'phone' | 'store_info' | 'visitor' | 'delivery' | 'browse'
+  | 'observe_wide' | 'observe_product'
+  | 'bos' | 'tukar_uang' | 'dua_pengunjung' | 'salah_label' | 'toko_tenang';
 
 export interface LocalPlannerDeps {
   store: StoreConfig;
@@ -14,7 +18,7 @@ export interface LocalPlannerDeps {
 
 function isActive(a: ActorState | undefined): boolean {
   if (!a) return false;
-  return a.lifecycle.startsWith('active') || a.lifecycle === 'interacting';
+  return isActiveLifecycle(a.lifecycle);
 }
 
 export class LocalPlanner {
@@ -73,18 +77,76 @@ export class LocalPlanner {
 
   private nonStaffActive(state: WorldState): string[] {
     return Object.entries(state.actors)
-      .filter(([, a]) => isActive(a) && a.role !== 'cashier' && a.role !== 'sales_assistant')
+      .filter(([, a]) => isActive(a) && a.role === 'fictional_customer')
       .map(([id]) => id);
+  }
+
+  private activeByRole(state: WorldState, role: string): string[] {
+    return Object.entries(state.actors)
+      .filter(([, a]) => isActive(a) && a.role === role)
+      .map(([id]) => id)
+      .sort();
+  }
+
+  private inactiveByRole(state: WorldState, role: string): string[] {
+    return Object.entries(state.actors)
+      .filter(([, a]) => a.lifecycle === 'inactive' && a.role === role)
+      .map(([id]) => id)
+      .sort();
+  }
+
+  private occupiedCount(state: WorldState): number {
+    return Object.values(state.actors).filter(isOccupied).length;
   }
 
   private freeSlotSteps(state: WorldState, enteringActor: string): SceneStep[] {
     const cap = state.population.cap;
-    const activeCount = Object.values(state.actors).filter(isActive).length;
-    if (activeCount < cap) return [];
+    if (this.occupiedCount(state) < cap) return [];
     const candidates = this.nonStaffActive(state).filter((id) => id !== enteringActor);
-    const victim = candidates.includes('npc-4') ? 'npc-4' : candidates[candidates.length - 1];
-    if (!victim) return [];
+    if (!candidates.length) return [];
+    const victim = candidates.includes('npc-4') ? 'npc-4' : candidates[candidates.length - 1]!;
     return [{ action: 'exit', timeoutMs: 8000, actorId: victim }];
+  }
+
+  private canEnter(state: WorldState, actorId: string): boolean {
+    const a = state.actors[actorId];
+    if (!a) return false;
+    if (a.lifecycle !== 'inactive' && a.lifecycle !== 'reserved') return false;
+    if (a.lifecycle === 'inactive' && isActive(a)) return false;
+    const allowed = this.deps.characters.poolPolicy.aiMayEnterExitRoles;
+    if (!allowed.includes(a.role)) return false;
+    if (this.occupiedCount(state) < state.population.cap) return true;
+    return this.nonStaffActive(state).some((id) => id !== actorId);
+  }
+
+  /** Whether the planner can currently build a meaningful plan for this family. */
+  canBuild(kind: LocalKind, state: WorldState): boolean {
+    switch (kind) {
+      case 'bos': {
+        const bos = state.actors.bos;
+        if (!bos) return false;
+        return isActive(bos) ? true : this.canEnter(state, 'bos');
+      }
+      case 'tukar_uang': {
+        if (this.activeByRole(state, 'fictional_customer').length > 0) return true;
+        const inactive = this.inactiveByRole(state, 'fictional_customer');
+        return inactive.length > 0 && this.canEnter(state, inactive[0]!);
+      }
+      case 'dua_pengunjung': {
+        const active = this.activeByRole(state, 'fictional_customer');
+        if (active.length >= 2) return true;
+        if (active.length !== 1) return false;
+        const inactive = this.inactiveByRole(state, 'fictional_customer').filter((id) => id !== active[0]);
+        return inactive.length > 0 && this.canEnter(state, inactive[0]!);
+      }
+      case 'delivery': {
+        const kurir = state.actors.kurir;
+        if (!kurir) return false;
+        return isActive(kurir) ? true : this.canEnter(state, 'kurir');
+      }
+      default:
+        return true;
+    }
   }
 
   build(kind: LocalKind, state: WorldState, query = ''): ScenePlan {
@@ -99,7 +161,7 @@ export class LocalPlanner {
       case 'visitor':
         return this.buildVisitor(state, requestId);
       case 'delivery':
-        return this.buildDelivery(state, requestId);
+        return this.buildDelivery(state, requestId) ?? this.buildBrowse(state, requestId);
       case 'browse':
         return this.buildBrowse(state, requestId);
       case 'observe_wide':
@@ -112,6 +174,16 @@ export class LocalPlanner {
           { action: 'camera', timeoutMs: 800, shot: 'product', targetId: 'promo_table', durationMs: 500 },
           { action: 'wait', timeoutMs: 2500, durationMs: 2000 },
         ]);
+      case 'bos':
+        return this.buildBos(state, requestId) ?? this.buildTokoTenang(state, requestId);
+      case 'tukar_uang':
+        return this.buildTukarUang(state, requestId) ?? this.buildTokoTenang(state, requestId);
+      case 'dua_pengunjung':
+        return this.buildDuaPengunjung(state, requestId) ?? this.buildBrowse(state, requestId);
+      case 'salah_label':
+        return this.buildSalahLabel(state, requestId);
+      case 'toko_tenang':
+        return this.buildTokoTenang(state, requestId);
     }
   }
 
@@ -184,6 +256,7 @@ export class LocalPlanner {
       steps.push({ action: 'exit', timeoutMs: 9000, actorId: 'kurir' });
       return this.finish(state, requestId, 'browse', 'Pengunjung pulang', 'Pengunjung virtual ilustratif menyelesaikan kunjungan.', steps);
     }
+    if (!this.canEnter(state, 'kurir')) return this.buildBrowse(state, requestId);
     steps.push(...this.freeSlotSteps(state, 'kurir'));
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'door', durationMs: 500 });
     if (isActive(state.actors.pramuniaga)) {
@@ -196,7 +269,7 @@ export class LocalPlanner {
     return this.finish(state, requestId, 'browse', 'Pengunjung masuk', 'Pengunjung virtual ilustratif masuk lewat pintu lalu melihat etalase; bukan identitas nyata.', steps.slice(0, 8));
   }
 
-  buildDelivery(state: WorldState, requestId: string): ScenePlan {
+  buildDelivery(state: WorldState, requestId: string): ScenePlan | null {
     const steps: SceneStep[] = [];
     const kurir = state.actors.kurir;
     if (isActive(kurir)) {
@@ -205,6 +278,7 @@ export class LocalPlanner {
       steps.push({ action: 'exit', timeoutMs: 9000, actorId: 'kurir' });
       return this.finish(state, requestId, 'delivery', 'Kurir keluar', 'Kurir fiksi menyelesaikan pengantaran demo.', steps);
     }
+    if (!this.canEnter(state, 'kurir')) return null;
     steps.push(...this.freeSlotSteps(state, 'kurir'));
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'door', durationMs: 500 });
     steps.push({ action: 'enter', timeoutMs: 8000, actorId: 'kurir', targetId: 'junction' });
@@ -232,5 +306,146 @@ export class LocalPlanner {
       { action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 },
     ];
     return this.finish(state, requestId, 'browse', 'Lihat etalase', 'Staf merapikan display dan mempersilakan pengunjung melihat-lihat.', steps);
+  }
+
+  /** Fictional manager checks the store: enter via door, two-turn dialogue with cashier, exit. */
+  buildBos(state: WorldState, requestId: string): ScenePlan | null {
+    const bos = state.actors.bos;
+    if (!bos) return null;
+    const active = isActive(bos);
+    if (!active && !this.canEnter(state, 'bos')) return null;
+    const steps: SceneStep[] = [];
+    if (!active) {
+      steps.push(...this.freeSlotSteps(state, 'bos'));
+      steps.push({ action: 'enter', timeoutMs: 9000, actorId: 'bos', targetId: 'junction' });
+    }
+    steps.push({ action: 'camera', timeoutMs: 800, shot: 'dialogue', durationMs: 600 });
+    steps.push({ action: 'face', timeoutMs: 1200, actorId: 'bos', targetId: 'kasir' });
+    steps.push({
+      action: 'speak', timeoutMs: 5500, actorId: 'bos',
+      text: 'Nara, bagaimana penjualan toko hari ini? Display sudah siap menyambut pembeli?', tone: 'curious',
+    });
+    steps.push({ action: 'animate', timeoutMs: 1500, actorId: 'kasir', animation: 'point', durationMs: 900 });
+    steps.push({
+      action: 'speak', timeoutMs: 6500, actorId: 'kasir',
+      text: 'Belum ada data penjualan, Pak. Etalase sudah rapi dan kami siap memperkenalkan produknya.', tone: 'friendly',
+    });
+    steps.push({ action: 'exit', timeoutMs: 9000, actorId: 'bos' });
+    return this.finish(state, requestId, 'story', 'Bos mengecek toko', 'Bos fiksi bertanya soal penjualan; staf menjawab jujur tanpa angka dan menawarkan etalase siap.', steps.slice(0, 8));
+  }
+
+  /** Fictional guest asks for money exchange; cashier answers honestly without any transaction. */
+  buildTukarUang(state: WorldState, requestId: string): ScenePlan | null {
+    const activeNpcs = this.activeByRole(state, 'fictional_customer');
+    const steps: SceneStep[] = [];
+    let npcId: string;
+    if (activeNpcs.length > 0) {
+      npcId = activeNpcs[activeNpcs.length - 1]!;
+      steps.push({ action: 'move', timeoutMs: 8000, actorId: npcId, targetId: 'counter_customer' });
+    } else {
+      const inactive = this.inactiveByRole(state, 'fictional_customer');
+      if (!inactive.length || !this.canEnter(state, inactive[0]!)) return null;
+      npcId = inactive[0]!;
+      steps.push(...this.freeSlotSteps(state, npcId));
+      steps.push({ action: 'enter', timeoutMs: 9000, actorId: npcId, targetId: 'counter_customer' });
+    }
+    steps.push({ action: 'camera', timeoutMs: 800, shot: 'dialogue', durationMs: 600 });
+    steps.push({
+      action: 'speak', timeoutMs: 5000, actorId: npcId,
+      text: 'Mbak, bisa tukar uang receh? Saya butuh buat parkir.', tone: 'curious',
+    });
+    steps.push({ action: 'animate', timeoutMs: 1200, actorId: 'kasir', animation: 'point', durationMs: 800 });
+    steps.push({
+      action: 'speak', timeoutMs: 6500, actorId: 'kasir',
+      text: 'Maaf Kak, di sini tidak melayani tukar uang. Kalau cari oleh-oleh, ada Mini Pack dan Regular Pack di etalase.', tone: 'friendly',
+    });
+    steps.push({
+      action: 'speak', timeoutMs: 4000, actorId: npcId,
+      text: 'Baik, terima kasih infonya, Mbak.', tone: 'friendly',
+    });
+    steps.push({ action: 'exit', timeoutMs: 9000, actorId: npcId });
+    return this.finish(state, requestId, 'social', 'Tukar uang', 'Tamu fiksi bertanya tukar uang; kasir menjawab tidak melayani transaksi dan menyebut etalase.', steps.slice(0, 8));
+  }
+
+  /** Two fictional customers compare Mini vs Regular pack; multi-turn with gesture. */
+  buildDuaPengunjung(state: WorldState, requestId: string): ScenePlan | null {
+    const activeNpcs = this.activeByRole(state, 'fictional_customer');
+    const steps: SceneStep[] = [];
+    let a: string;
+    let b: string;
+    if (activeNpcs.length >= 2) {
+      a = activeNpcs[0]!;
+      b = activeNpcs[1]!;
+    } else if (activeNpcs.length === 1) {
+      a = activeNpcs[0]!;
+      const inactive = this.inactiveByRole(state, 'fictional_customer').filter((id) => id !== a);
+      if (!inactive.length || !this.canEnter(state, inactive[0]!)) return null;
+      b = inactive[0]!;
+      steps.push(...this.freeSlotSteps(state, b));
+      steps.push({ action: 'enter', timeoutMs: 9000, actorId: b, targetId: 'center_front' });
+    } else {
+      return null;
+    }
+    steps.push({ action: 'camera', timeoutMs: 800, shot: 'dialogue', durationMs: 600 });
+    steps.push({ action: 'face', timeoutMs: 1000, actorId: a, targetId: b });
+    steps.push({
+      action: 'speak', timeoutMs: 5500, actorId: a,
+      text: 'Eh, bingung mau beli oleh-oleh buat keluarga. Pilih Mini Pack atau Regular Pack ya?', tone: 'curious',
+    });
+    steps.push({ action: 'animate', timeoutMs: 1200, actorId: b, animation: 'think', durationMs: 900 });
+    steps.push({
+      action: 'speak', timeoutMs: 6000, actorId: b,
+      text: 'Kalau buat banyak orang, Regular Pack lebih pas. Kalau cuma coba-coba, Mini Pack cukup.', tone: 'friendly',
+    });
+    steps.push({
+      action: 'speak', timeoutMs: 4500, actorId: a,
+      text: 'Oke, kita tanya Mbak Nara di kasir yuk!', tone: 'friendly',
+    });
+    if (steps.length < 8) steps.push({ action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 600 });
+    return this.finish(state, requestId, 'social', 'Dua pengunjung', 'Dua pengunjung fiksi membandingkan Mini Pack dan Regular Pack lalu bertanya ke kasir.', steps.slice(0, 8));
+  }
+
+  /** Staff notices a crooked label and tidies the display; product facts come from the catalog resolver. */
+  buildSalahLabel(state: WorldState, requestId: string): ScenePlan {
+    const { product, nextIndex } = this.deps.catalogService.pickProduct('', this.lastProductIndex);
+    this.lastProductIndex = nextIndex;
+    const sku = product?.id ?? 'regular-avocado';
+    const steps: SceneStep[] = [
+      { action: 'camera', timeoutMs: 800, shot: 'shelf', durationMs: 500 },
+      { action: 'animate', timeoutMs: 1200, actorId: 'pramuniaga', animation: 'point', durationMs: 900 },
+      {
+        action: 'speak', timeoutMs: 6000, actorId: 'pramuniaga',
+        text: 'Wah, label di etalase agak miring. Saya rapikan dulu ya, harga tetap mengikuti katalog.', tone: 'funny',
+      },
+      { action: 'camera', timeoutMs: 800, shot: 'product', targetId: 'promo_table', durationMs: 500 },
+      { action: 'offer', timeoutMs: 12000, actorId: 'kasir', skuIds: [sku], style: 'detail' },
+      { action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 },
+    ];
+    return this.finish(state, requestId, 'ops', 'Rapikan label', 'Staf merapikan label miring dan menampilkan produk sesuai katalog tanpa mengubah harga.', steps);
+  }
+
+  /** Quiet store beat: staff tidies the shelf and invites viewers to browse. */
+  buildTokoTenang(state: WorldState, requestId: string): ScenePlan {
+    const steps: SceneStep[] = [
+      { action: 'camera', timeoutMs: 800, shot: 'shelf', durationMs: 500 },
+      { action: 'animate', timeoutMs: 1400, actorId: 'pramuniaga', animation: 'sweep', durationMs: 1100 },
+      {
+        action: 'speak', timeoutMs: 5500, actorId: 'pramuniaga',
+        text: 'Toko masih sepi, saya bereskan etalase dulu. Silakan mampir lihat-lihat ya, Kak.', tone: 'calm',
+      },
+      { action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 },
+      { action: 'wait', timeoutMs: 1500, durationMs: 1200 },
+    ];
+    return this.finish(state, requestId, 'ambient', 'Toko tenang', 'Suasana toko sepi; staf merapikan etalase dan menyapa pengunjung.', steps);
+  }
+
+  /** Pick a free browse spot not used by an occupied non-staff actor. */
+  freeSpot(state: WorldState): string | null {
+    const used = new Set<string>();
+    for (const a of Object.values(state.actors)) {
+      if (a.lifecycle !== 'inactive' && a.role !== 'cashier' && a.role !== 'sales_assistant') used.add(a.waypoint);
+    }
+    const spot = BROWSE_SPOTS.find((s) => !used.has(s.id));
+    return spot?.id ?? null;
   }
 }

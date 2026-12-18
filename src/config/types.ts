@@ -180,6 +180,31 @@ export interface ActorState {
   emotion: string;
   propId?: string;
   viewerAlias?: string;
+  /** simTimeMs when the actor finishes its current browse dwell and may move or leave. */
+  dwellUntil?: number;
+  /** desired facing angle while standing at its spot. */
+  facing?: number;
+  /** simTimeMs when the proxy's alias last refreshed presence. */
+  proxySeenAt?: number;
+}
+
+export interface PopulationState {
+  cap: number;
+  targetNonStaff: number;
+  nextArrivalAt: number;
+  reservedSlots: string[];
+  nextRecomputeAt: number;
+  rngState: number;
+  moving: { actorId: string; generation: number } | null;
+}
+
+export interface PopulationEvent {
+  kind: 'pop_enter' | 'pop_exit' | 'pop_move';
+  actorId: string;
+  generation: number;
+  targetId?: string;
+  facing?: number;
+  proxy?: boolean;
 }
 
 export interface WorldState {
@@ -191,10 +216,10 @@ export interface WorldState {
   connection: { ws: 'connecting' | 'open' | 'closed'; upstream: 'unknown' | 'connected' | 'disconnected' };
   audience: { roomCount: number | null; roomReceivedAt: number | null; lastEventAt: number | null };
   actors: Record<string, ActorState>;
-  population: { cap: number; targetNonStaff: number; nextArrivalAt: number; reservedSlots: string[] };
+  population: PopulationState;
   props: Record<string, { state: string; ownerActorId?: string }>;
   story: { threadId: string | null; summary: string; unresolved: string[] };
-  active: { sceneId: string; step: number; deadlineMs: number; interruptible: boolean } | null;
+  active: { sceneId: string; step: number; deadlineMs: number; interruptible: boolean; actors?: string[] } | null;
   pendingComments: SanitizedIntent[];
   exposure: Record<string, { count: number; lastShownAt: number | null; visibleMs: number }>;
   ai: { enabled: boolean; health: 'unknown' | 'ready' | 'degraded'; callsHour: number; pausedUntil: number | null };

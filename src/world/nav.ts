@@ -7,13 +7,17 @@ export interface NavPoint {
   staffOnly: boolean;
 }
 
+/** Work positions behind/along the counter stay staff-only even if data omits the flag. */
+const STAFF_ONLY_NODES = new Set(['staff_station']);
+
 export class NavGraph {
   readonly points = new Map<string, NavPoint>();
   private readonly adjacency = new Map<string, string[]>();
 
   constructor(store: StoreConfig) {
     for (const wp of store.waypoints) {
-      this.points.set(wp.id, { id: wp.id, x: wp.xz[0], z: wp.xz[1], staffOnly: !!wp.staffOnly });
+      const staffOnly = !!wp.staffOnly || STAFF_ONLY_NODES.has(wp.id);
+      this.points.set(wp.id, { id: wp.id, x: wp.xz[0], z: wp.xz[1], staffOnly });
       this.adjacency.set(wp.id, []);
     }
     for (const [a, b] of store.edges) {

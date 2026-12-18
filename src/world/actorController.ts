@@ -3,6 +3,7 @@ import type { AnimationClip, CameraShotId, CharacterDef, CharactersConfig, Store
 import { createCharacterRig, dampAngle, mergeRigidMeshes, updateCharacterRig, type CharacterRig, type CharacterStyle } from '../rendering/characters';
 import type { SceneKit } from '../rendering/kit';
 import { NavGraph } from './nav';
+import { spotFacing } from './population';
 
 const STYLE_BY_APPEARANCE: Record<string, CharacterStyle> = {
   'nara-red-hijab': { staff: true, skin: 1, hair: 1, shirt: '#a82931', pants: '#483532', hijab: '#922831', face: 0, scale: 0.99 },
@@ -57,7 +58,7 @@ const ITINERARIES: Record<string, Array<[string, string, number]>> = {
   ],
 };
 
-const ITINERARY_IDS = ['pramuniaga', 'npc-1', 'npc-2', 'npc-3', 'npc-4'];
+const ITINERARY_IDS = ['pramuniaga'];
 
 export class ActorController {
   readonly rigs = new Map<string, CharacterRig>();
@@ -76,6 +77,22 @@ export class ActorController {
     for (const def of characters.characters) {
       this.createActor(def, simTime);
     }
+    const visitorVariants = characters.poolPolicy.appearanceVariants.filter((v) => v.startsWith('visitor-'));
+    characters.visitorPool.slots.forEach((slot, i) => {
+      const appearanceId = visitorVariants[i % Math.max(1, visitorVariants.length)] ?? 'visitor-grey';
+      const def: CharacterDef = {
+        id: slot,
+        name: `Pengunjung ${i + 1}`,
+        role: characters.visitorPool.role,
+        personality: 'Representasi ilustratif penonton pasif; bukan identitas nyata.',
+        home: 'entrance',
+        pitch: 1,
+        rate: 1,
+        voiceLocale: 'id-ID',
+        appearanceId,
+      };
+      this.createActor(def, simTime);
+    });
     mergeRigidMeshes(kit.scene, new Set(Array.from(this.rigs.values()).map((r) => r.mouth)));
     kit.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -299,6 +316,17 @@ export class ActorController {
     c.state = 'idle';
     c.pose = 'idle';
     this.resolveArrival(actorId);
+  }
+
+  /** Place an arriving/moved actor into its browse pose at a reserved standing spot. */
+  browseAt(actorId: string, spotId: string, simTime: number): void {
+    const c = this.rigs.get(actorId);
+    if (!c) return;
+    const face = spotFacing(spotId);
+    this.pose(actorId, 'browse', 6, face, simTime);
+    c.face = face;
+    c.faceGoal = face;
+    c.g.rotation.y = face;
   }
 
   faceIdle(actorId: string, angle: number): void {

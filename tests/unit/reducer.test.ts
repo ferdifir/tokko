@@ -10,7 +10,7 @@ const characters = read<CharactersConfig>('data/characters.json');
 
 function envWith(): { env: ReducerEnv; alias: AliasRegistry } {
   const alias = new AliasRegistry(store.maxAliasRecords, store.viewerAliasTtlMs, store.population.maxViewerProxies);
-  return { env: { store, aliasRegistry: alias, paused: false }, alias };
+  return { env: { store, characters, aliasRegistry: alias, paused: false }, alias };
 }
 
 function apply(state: ReturnType<typeof createInitialState>, action: DomainAction, env: ReducerEnv) {

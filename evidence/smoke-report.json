@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T07:16:34.855Z",
+  "generatedAt": "2026-12-18T14:01:37.132Z",
   "checks": [
     {
       "name": "dist index.html exists and <5MB",
@@ -34,7 +34,7 @@
     {
       "name": "dist script referenced relatively",
       "ok": true,
-      "detail": "assets/build/index-CUfS4DhH.js"
+      "detail": "assets/build/index-C1Ut4QDd.js"
     },
     {
       "name": "no inline huge base64 product payload in index.html",
@@ -84,12 +84,12 @@
     {
       "name": "promo shows Brownies Keju Regular Pack Rp42.000",
       "ok": true,
-      "detail": "{\"name\":\"Brownies Keju\",\"pack\":\"Regular Pack\",\"price\":\"Rp 42.000\",\"src\":\"http://127.0.0.1:41335/scene/assets/products/regular-brownies-keju.webp\",\"loaded\":true,\"captionVisible\":false}"
+      "detail": "{\"name\":\"Brownies Keju\",\"pack\":\"Regular Pack\",\"price\":\"Rp 42.000\",\"src\":\"http://127.0.0.1:37547/scene/assets/products/regular-brownies-keju.webp\",\"loaded\":true,\"captionVisible\":false}"
     },
     {
       "name": "promo image uses local product asset and loads",
       "ok": true,
-      "detail": "http://127.0.0.1:41335/scene/assets/products/regular-brownies-keju.webp"
+      "detail": "http://127.0.0.1:37547/scene/assets/products/regular-brownies-keju.webp"
     },
     {
       "name": "comment event parsed",
@@ -129,7 +129,7 @@
     {
       "name": "renderer draws scene (non-zero triangles)",
       "ok": true,
-      "detail": "{\"calls\":239,\"triangles\":85438,\"lines\":0,\"points\":0,\"actors\":10}"
+      "detail": "{\"calls\":239,\"triangles\":85438,\"lines\":0,\"points\":0,\"actors\":14}"
     },
     {
       "name": "fixture replay through same handler does not throw",
@@ -163,11 +163,11 @@
     "triangles": 85438,
     "lines": 0,
     "points": 0,
-    "actors": 10
+    "actors": 14
   },
   "timings": {
-    "loadMs": 19480,
-    "promoCardMs": 5668,
-    "storeInfoCardMs": 5035
+    "loadMs": 19401,
+    "promoCardMs": 5868,
+    "storeInfoCardMs": 4540
   }
 }

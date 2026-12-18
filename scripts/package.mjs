@@ -6,7 +6,8 @@ import { execFileSync } from 'node:child_process';
 const root = process.cwd();
 const dist = path.join(root, 'dist');
 const artifacts = path.join(root, 'artifacts');
-const name = 'tugu-malang-living-store-m0-dist.zip';
+const version = process.argv[2] ?? 'm1';
+const name = `tugu-malang-living-store-${version}-dist.zip`;
 const zipPath = path.join(artifacts, name);
 fs.mkdirSync(artifacts, { recursive: true });
 if (!fs.existsSync(path.join(dist, 'index.html'))) {

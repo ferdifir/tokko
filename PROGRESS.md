@@ -6,7 +6,8 @@
 | 2026-12-18 | Prototype V2 | **Visual approved by owner** | Exact self-contained HTML bundled in assets/reference/approved-v2; Chromium portrait 432×768 & 390×844 smoke test; camera, info, motion, Brownies Keju Rp42.000, no external asset fetch. No actual HP test. |
 | 2026-12-18 | Handoff v0.2 | Revised requirements & contracts | Visual locked to approved V2; docs/11 dynamic cast, multi-character events, store info, updated camera/fixture/schema; PASS tools/verify_package.py (stdlib + Draft202012 JSON Schema; contextual fixture checks), exact V2 SHA-256, zip integrity verified. |
 | 2026-12-18 | M0 Foundation / visual parity | **Implemented; awaiting owner gate to M1** (no physical HP/LinkTok/capture test yet) | V2 ported to TS/Three modules, `/scene/` relative dist, LinkTok parser + ScenePlan v2 validator + LocalPlanner + executor; tsc clean, vitest 26/26, smoke 31/31, screenshot parity 14/14; ZIP `artifacts/tugu-malang-living-store-m0-dist.zip` |
-| — | M1–M6 | Belum dimulai dalam handoff | Production features / AI / actual phone/LinkTok/capture not tested. |
+| 2026-12-18 | M1 Living world | **Implemented locally; gate pending (phone/LinkTok M1 not yet tested)** | Population controller + reducer lifecycle, seeded scheduler 10 family, 6 event baru (bos/tukar uang/dua pengunjung/salah label/toko tenang/browse), proxy viewer ≤4; tsc clean, vitest 33/33, smoke 31/31, screenshot parity 14/14, simulasi seeded 10 menit lulus; ZIP `artifacts/tugu-malang-living-store-m1-dist.zip` |
+| — | M2–M6 | Belum dimulai | Production features / AI / actual phone/LinkTok/capture not tested. |
 
 ## 2026-12-18 — M0 Foundation / visual parity (port V2 + runtime skeleton)
 
@@ -62,6 +63,50 @@
   - Web Speech/TTS belum diverifikasi audible di HP; belum ada uji TikTok LIVE screen share/capture nyata; belum uji 4 jam.
   - Catatan desain: `mode` tetap OBSERVE saat scene hasil komentar sedang berjalan (pendingComments sudah dikonsumsi); kandidat penyempurnaan M1.
 - Next action: owner putuskan gate M0 (bukti visual + smoke + uji HP di atas); lanjut M1 setelah gate.
+
+## 2026-12-18 — M1 Living world (population controller, scheduler, event families)
+
+- Tanggal / commit / milestone: 2026-12-18, diimplementasikan di atas commit M0 `726ccc0` (M1 di-commit terpisah setelah entri ini), M1. Owner memerintahkan mulai M1 setelah review M0; gate M0 HP/LinkTok belum ditutup penuh, sehingga M1 dianggap implementasi lokal + bukti desktop, belum gate lulus.
+- Tujuan & perubahan (file):
+  - `src/config/types.ts`: `ActorState` + `dwellUntil`, `facing`, `proxySeenAt`; `PopulationState` (cap, targetNonStaff, nextArrivalAt, reservedSlots, nextRecomputeAt, rngState, moving); `PopulationEvent` (`pop_enter`/`pop_exit`/`pop_move`); `WorldState.population`, `active.actors`.
+  - `src/world/population.ts` (baru): controller populasi murni — `BROWSE_SPOTS` (13 spot berdampingan unik dengan facing), `STAFF_ROLES`, `EXITABLE_ROLES`, `createPopulationState`, `createProxyActors` (`visitor-1..4`, role `viewer_proxy`), `populationTick`: presence mapping (room fresh/zero, alias proxySlot TTL), admission/exit/move, recompute target 12–25s, dwell 25–120s, arrival cooldown 4–12s, satu transisi batas per waktu, tidak ada transisi saat `active` scene berjalan; RNG seeded (FNV-1a + LCG).
+  - `src/core/reducer.ts`: `createInitialState` membatasi aktor awal sesuai cap quality (4/6/8), menyemai spot unik npc-1..4 + proxy; `ReducerEnv` + `characters`; action `tick.simTimeMs`, `start_scene.actors`, `actor_patch.generation`, `pop_done` (`arrived|moved|left`); join/comment melampirkan alias ke slot proxy (`attachProxyAlias`); generation naik saat reuse/exit, generation stale diabaikan, lifecycle `leaving`→`inactive` lewat `pop_done`.
+  - `src/director/localPlanner.ts`: family baru `bos`, `tukar_uang`, `dua_pengunjung`, `salah_label`, `toko_tenang`, `browse`; helper `canBuild`, kapasitas/spot bebas, keluar NPC bila penuh; multi-turn dialog + gesture + kamera `dialogue`; data harga/storeInfo tetap dari resolver katalog/store.
+  - `src/director/localScheduler.ts` (baru): `LocalScheduler` seeded bag 10 family (bukan playlist tetap), tanpa repeat langsung, filter `canBuild`, cadence info toko ≥100s / promo ≥55s / family sama ≥22s, `noteFinished` gap 4–6s.
+  - `src/world/nav.ts`: node `staff_station` staff-only. `src/world/actorController.ts`: rig proxy `Pengunjung #1..4` + `browseAt(actorId, spotId, simTime)` pose browse 6s menghadap spot. `src/director/sceneValidator.ts`: hitung `reserved/entering/active/leaving` ke kapasitas, izinkan aktor `reserved` masuk tanpa double-count. `src/scene/actionExecutor.ts`: hook `onActorLifecycle` + waypoint.
+  - `src/main.ts`: scheduler menggantikan PLAYLIST tetap; `handlePopulationEvent` (pop_enter→`actors.enter`→`browseAt`→`pop_done arrived`; pop_move→`moveTo`→browse→`pop_done moved`; pop_exit→`actors.exit`→`pop_done left`) dengan cek generation + cleanup error; hook `window.__livingStore` + `startEvent`, `setRoom`, `setQuality`, `schedulerHistory`.
+  - `tests/unit/population.test.ts` (baru, 4 test): staff persisten/cap/spot unik/drain quality 6→4 + generation; presence burst 100 join + duplikat + room 50 → proxy ≤4 + room 0 → proxy keluar via `pop_exit`; stale generation ditolak; determinisme seed sama/beda.
+  - `tests/integration/m1-simulation.test.ts` (baru, 3 test): simulasi seeded 10 menit (medium, low, quality 6→4) memakai reducer + validator + planner + scheduler asli.
+  - `scripts/package.mjs`: arg versi ZIP (`m1` default) agar artefak M0 tetap utuh; `package.json`/`package-lock.json` versi `0.2.0-m1`.
+- Command yang benar-benar dijalankan dan hasil:
+  - `npx tsc --noEmit` → bersih (0 error).
+  - `npx vitest run` → 7 file, **33/33 lulus** (termasuk 3 simulasi 10 menit seeded dan 4 test population).
+    - Simulasi medium: 0 plan invalid, 0 cap breach, 0 spot duplikat, 0 teleport, occupancy mencakup 2 / 3–4 / 5–6, ≥6 family (store_info, promo, toko_tenang, ≥3 dari phone/bos/tukar_uang/dua_pengunjung/delivery), ≥2 multi-turn, ≥4 shot termasuk dialogue, ≥2 pop_enter & ≥2 pop_exit, staff tetap aktif. Low: occupancy ≤4 dan ≥2 distinct. Quality 6→4: tersisa ≤4 aktor, staff tetap.
+  - `npx vite build` → sukses; `dist/index.html` 8.991 B, `dist/assets/build/index-C1Ut4QDd.js` 609.440 B (gzip 164.92 kB).
+  - `node scripts/screenshots.mjs` → "Captured 2 viewports × 7 V2 shots (+dialogue candidate). PASS: full-bleed canvas, no external asset fetch, no console errors." (`evidence/screenshot-report.json`, 0 error, 0 external request).
+  - `python3 scripts/compare.py` → 14 side-by-side; mean abs diff 432×768: wide 4.36, cctv 1.96, cashier 3.11, shelf 5.57, door 1.66, storage 0.09, product 0.66; 390×844: wide 0.64, cctv 1.36, cashier 3.01, shelf 5.53, door 0.72, storage 0.09, product 0.50. Tidak ada downgrade terlihat; perbedaan kecil akibat aktor/proxy dinamis di scene (V2 reference statis).
+  - `node scripts/smoke.mjs` → 31/31 lulus (`evidence/smoke-report.json`): canvas penuh, storeInfo exact, promo Brownies Keju Rp42.000, komentar info toko, pause, TTS unlock, event LinkTok, menu kamera, fixture replay; stats calls 239 / triangles 85.438 / actors 14 (sebelumnya 10, kini termasuk 4 rig proxy); 0 console error.
+  - Runtime browser headless (Chrome SwiftShader, 216×384, `setQuality('low')` setelah t≈4s): scheduler memilih `store_info` pada simTime 12,03s dan selesai tanpa error; saat quality turun 6→4 satu NPC fiksi memasuki lifecycle `leaving` via `pop_exit` dengan rig aktif; 0 console/page error. Catatan: software rendering sangat lambat (±0,1× real-time), jadi simulasi waktu panjang dibuktikan lewat test seeded, bukan wall-clock browser.
+  - `node scripts/package.mjs m1` → `artifacts/tugu-malang-living-store-m1-dist.zip`, 618.836 B, 45 file, SHA-256 `dcf89699243e8b2610af062c1b080d926cc6320ce5b410bee544c374d74cb401` (+ `.sha256`).
+  - `python3 tools/verify_package.py` → PASS (fixtures kontekstual, storeInfo, 8 camera ID, cast caps, event seeds, SHA-256 V2, 35 SKU, docs, 8 tipe LinkTok).
+- Screenshot V2 vs candidate 432x768, 390x844; actual device/capture profile & metrik:
+  - `evidence/reference/ref-*.png` (14), `evidence/candidate/cand-*.png` (16 termasuk `dialogue`), `evidence/comparison/*` (14) + `metrics.json`. Profil tetap desktop headless Chrome SwiftShader, DPR 1 — bukan bukti HP.
+  - Bukti runtime M1 tambahan: `/tmp/m1-runtime.json` (di luar repo; ringkasan di atas). Tidak ada screenshot HP M1, tidak ada capture TikTok/LinkTok M1.
+- Keputusan / asumsi baru:
+  - Population controller murni di reducer (single-writer) agar deterministik dan dapat diuji seeded; transisi aktual (enter/move/exit) dijalankan `main.ts` lewat ActionExecutor/ActorController dan dikonfirmasi `pop_done` dengan generation.
+  - Proxy viewer hanya lahir dari alias join/comment (bukan dari room count saja) dan dibatasi `maxViewerProxies=4`, alias `Pengunjung #N`, TTL 90s; room 0 mengakhiri proxy lewat exit lifecycle.
+  - Scheduler seeded bag menggantikan PLAYLIST tetap; `store_info`/`promo` tetap punya cadence minimum; `startEvent` manual tetap tersedia untuk QA/operator.
+  - Spot browse unik + node `staff_station` staff-only; aktor `reserved` dihitung sekali di validator.
+- Bug / risiko / gate belum lulus:
+  - **Gate M1 belum lulus penuh**: acceptance docs/11 mensyaratkan uji room 0→positive silent→comment→0→unknown, preemption saat actor masuk/telepon/prop, queue/paths penuh, dan bukti di HP/LinkTok nyata. Yang sudah otomatis: burst 100 join + repeat + room 0 + proxy cap/TTL registry, stale generation, quality 6→4, no cap/spot/teleport di simulasi 10 menit, multi-turn/dialogue. Belum diuji khusus: preemption actor saat plan aktif, jalur penuh/path collision nyata, dan seluruh siklus di perangkat fisik.
+  - Runtime browser hanya membuktikan awal `pop_exit` (aktor `leaving`) dan pemilihan scheduler; penyelesaian `pop_done left`/`arrived`/`moved` di rig nyata belum teramati dalam wall-clock karena SwiftShader lambat — perlu uji HP (59,6 fps) atau sesi lebih panjang.
+  - Visual V2 tetap; proxy/tambahan aktor dapat menambah draw call (smoke 239 vs 222 calls di HP M0) — perlu cek performa HP setelah update LinkTok.
+  - Belum ada uji HP M1, TTS audible, capture, 4 jam soak; LinkTok di HP masih berisi dist M0.
+- Build ZIP / checksum / langkah verifikasi:
+  - ZIP M1: `artifacts/tugu-malang-living-store-m1-dist.zip` (618.836 B, 45 file, root `index.html`, `assets/`, `data/`), SHA-256 di atas; M0 ZIP tetap disimpan.
+  - Langkah uji HP M1: impor/ekstrak ZIP M1 ke folder scene LinkTok (ganti `index.html`+`assets/`+`data/`), buka `/scene/` di Chrome HP, biarkan AUTO ±2–3 menit untuk melihat pergantian populasi & family lokal (telepon/bos/tukar uang/dua pengunjung/salah label/toko tenang), kirim komentar `..` via simulasi LinkTok, uji room 0/positive, tombol manual, lalu catat hasil di PROGRESS. Pastikan LinkTok tidak di-freeze OS saat Chrome foreground (temuan M0).
+- Next action (satu milestone):
+  - Minta review owner atas bukti M1 lokal (test 33/33, simulasi 10 menit, screenshot parity, runtime headless) dan lakukan uji HP/LinkTok M1 untuk menutup gate M1; setelah gate disetujui, lanjut **M2 (commerce & presentation)** tanpa mengubah visual V2.
 
 ## Template catatan sesi (append)
 - Tanggal / commit / milestone:

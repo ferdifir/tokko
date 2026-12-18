@@ -151,6 +151,7 @@ export function validateScenePlan(input: unknown, ctx: ValidationContext): Valid
   const zoneSet = new Set(ctx.zoneIds);
   const usedActors = new Set<string>();
   const active = new Set(Object.entries(ctx.actorState).filter(([, st]) => st.startsWith('active') || st === 'interacting').map(([id]) => id));
+  const occupied = new Set(Object.entries(ctx.actorState).filter(([, st]) => st !== 'inactive').map(([id]) => id));
   let heldPhone: string | null = null;
 
   const checkTarget = (targetId: string): boolean => {
@@ -185,9 +186,12 @@ export function validateScenePlan(input: unknown, ctx: ValidationContext): Valid
       case 'enter': {
         if (!ctx.enterableActorIds.includes(step.actorId)) return { ok: false, stage: 'semantic', reason: `actor ${step.actorId} not enterable` };
         if (active.has(step.actorId)) return { ok: false, stage: 'semantic', reason: `actor ${step.actorId} already active` };
-        if (active.size >= ctx.maxActors) return { ok: false, stage: 'semantic', reason: 'actor cap exceeded' };
+        const wasReserved = occupied.has(step.actorId) && ctx.actorState[step.actorId] === 'reserved';
+        if (occupied.has(step.actorId) && !wasReserved) return { ok: false, stage: 'semantic', reason: `actor ${step.actorId} already active` };
+        if (!wasReserved && occupied.size >= ctx.maxActors) return { ok: false, stage: 'semantic', reason: 'actor cap exceeded' };
         if (!waypointSet.has(step.targetId)) return { ok: false, stage: 'semantic', reason: 'enter target not waypoint' };
         active.add(step.actorId);
+        occupied.add(step.actorId);
         break;
       }
       case 'exit': {
@@ -198,6 +202,7 @@ export function validateScenePlan(input: unknown, ctx: ValidationContext): Valid
         }
         if (heldPhone === step.actorId) return { ok: false, stage: 'semantic', reason: 'cannot exit holding phone' };
         active.delete(step.actorId);
+        occupied.delete(step.actorId);
         break;
       }
       case 'offer': {

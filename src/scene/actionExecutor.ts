@@ -30,7 +30,7 @@ export interface ExecutorHost {
   resolveOffer?: (offerId: string) => ResolvedOffer | null;
   onPropPatch?: (propId: string, state: string, ownerActorId?: string) => void;
   onExposure?: (skuIds: string[], visibleMs: number) => void;
-  onActorLifecycle?: (actorId: string, lifecycle: string) => void;
+  onActorLifecycle?: (actorId: string, lifecycle: string, waypoint?: string) => void;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
 
@@ -169,12 +169,12 @@ export class ActionExecutor {
     switch (step.action) {
       case 'move': {
         await this.host.actors.moveTo(step.actorId, step.targetId, simTime);
-        this.host.onActorLifecycle?.(step.actorId, 'active_browse');
+        this.host.onActorLifecycle?.(step.actorId, 'active_browse', step.targetId);
         return;
       }
       case 'enter': {
         await this.host.actors.enter(step.actorId, step.targetId, simTime);
-        this.host.onActorLifecycle?.(step.actorId, 'active_browse');
+        this.host.onActorLifecycle?.(step.actorId, 'active_browse', step.targetId);
         return;
       }
       case 'exit': {

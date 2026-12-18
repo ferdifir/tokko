@@ -1,5 +1,5 @@
 import type {
-  CameraShotId, LinkTokEvent, SanitizedIntent, ScenePlan, ValidationContext, WorldState,
+  CameraShotId, LinkTokEvent, PopulationEvent, QualityTier, SanitizedIntent, ScenePlan, ValidationContext, WorldState,
 } from './config/types';
 import { loadData, type LoadedData } from './config/loadData';
 import { StoreRenderer } from './rendering/storeRenderer';
@@ -10,16 +10,17 @@ import { AliasRegistry, advanceSimTime, createInitialState, reduce, type DomainA
 import { parseLinkTokEvent, type ParseResult } from './linktok/parser';
 import { LinkTokClient } from './linktok/client';
 import { LocalPlanner, type LocalKind } from './director/localPlanner';
+import { LocalScheduler } from './director/localScheduler';
 import { validateScenePlan } from './director/sceneValidator';
 import { ActionExecutor } from './scene/actionExecutor';
-
-const PLAYLIST: LocalKind[] = ['browse', 'promo', 'store_info', 'visitor', 'phone', 'delivery', 'promo', 'observe_wide', 'observe_product'];
+import { hashSeed } from './world/population';
 
 class Runtime {
   readonly renderer: StoreRenderer;
   readonly speech: SpeechService;
   readonly catalogService: CatalogService;
   readonly planner: LocalPlanner;
+  readonly scheduler: LocalScheduler;
   readonly executor: ActionExecutor;
   readonly linktok: LinkTokClient;
   readonly aliasRegistry: AliasRegistry;
@@ -30,7 +31,6 @@ class Runtime {
   simTime = 0;
   paused = false;
   nextDecisionAt = 12;
-  playlistIndex = 0;
   currentAbort: AbortController | null = null;
   currentSceneId: string | null = null;
   currentPlanPromise: Promise<void> | null = null;
@@ -56,8 +56,11 @@ class Runtime {
     this.catalogService = new CatalogService(catalog);
     this.planner = new LocalPlanner({ store, catalog, characters, catalogService: this.catalogService });
     this.aliasRegistry = new AliasRegistry(store.maxAliasRecords, store.viewerAliasTtlMs, store.population.maxViewerProxies);
-    this.reducerEnv = { store, aliasRegistry: this.aliasRegistry, paused: false };
-    this.state = createInitialState(store, characters, catalog, `run-${Date.now()}`, 'medium');
+    this.reducerEnv = { store, characters, aliasRegistry: this.aliasRegistry, paused: false };
+    const runId = `run-${Date.now()}`;
+    this.state = createInitialState(store, characters, catalog, runId, 'medium');
+    this.scheduler = new LocalScheduler(hashSeed(runId));
+    this.scheduler.nextAt = 10;
 
     this.executor = new ActionExecutor({
       actors: this.renderer.actors,
@@ -88,14 +91,19 @@ class Runtime {
       onExposure: () => {
         // M2 exposure accounting; M0 records render-confirmed visibility hooks only.
       },
-      onActorLifecycle: (actorId, lifecycle) => {
+      onActorLifecycle: (actorId, lifecycle, waypoint) => {
         const existing = this.state.actors[actorId];
         if (!existing) return;
+        const patch: Record<string, unknown> = {
+          lifecycle: lifecycle as never,
+          action: lifecycle === 'inactive' ? 'idle' : 'browse',
+        };
+        if (waypoint) patch.waypoint = waypoint;
         this.dispatch({
           type: 'actor_patch',
           actorId,
-          patch: { lifecycle: lifecycle as never, action: lifecycle === 'inactive' ? 'idle' : 'browse' },
-          nowMs: performance.now(),
+          patch: patch as never,
+          nowMs: this.simTime * 1000,
         });
       },
     });
@@ -164,7 +172,56 @@ class Runtime {
   dispatch(action: DomainAction): ReturnType<typeof reduce> {
     const out = reduce(this.state, action, this.reducerEnv);
     this.state = out.state;
+    for (const ev of out.events) {
+      if (ev.kind === 'pop_enter' || ev.kind === 'pop_exit' || ev.kind === 'pop_move') {
+        void this.handlePopulationEvent(ev);
+      }
+    }
     return out;
+  }
+
+  private async handlePopulationEvent(ev: PopulationEvent): Promise<void> {
+    const current = this.state.actors[ev.actorId];
+    if (!current || current.generation !== ev.generation) return;
+    const actors = this.renderer.actors;
+    try {
+      if (ev.kind === 'pop_enter') {
+        if (current.lifecycle !== 'entering' || !ev.targetId) return;
+        await actors.enter(ev.actorId, ev.targetId, this.simTime);
+        const now = this.state.actors[ev.actorId];
+        if (!now || now.generation !== ev.generation || now.lifecycle !== 'entering') return;
+        actors.browseAt(ev.actorId, ev.targetId, this.simTime);
+        this.dispatch({ type: 'pop_done', actorId: ev.actorId, generation: ev.generation, outcome: 'arrived', nowMs: this.simTime * 1000 });
+      } else if (ev.kind === 'pop_exit') {
+        if (current.lifecycle !== 'leaving') return;
+        const rig = actors.get(ev.actorId);
+        if (rig?.active) await actors.exit(ev.actorId, this.simTime);
+        const now = this.state.actors[ev.actorId];
+        if (!now || now.generation !== ev.generation || now.lifecycle !== 'leaving') return;
+        this.dispatch({ type: 'pop_done', actorId: ev.actorId, generation: ev.generation, outcome: 'left', nowMs: this.simTime * 1000 });
+      } else if (ev.kind === 'pop_move') {
+        if (current.lifecycle !== 'active_browse' || !ev.targetId) return;
+        await actors.moveTo(ev.actorId, ev.targetId, this.simTime);
+        const now = this.state.actors[ev.actorId];
+        if (!now || now.generation !== ev.generation || now.lifecycle !== 'active_browse') return;
+        actors.browseAt(ev.actorId, ev.targetId, this.simTime);
+        this.dispatch({ type: 'pop_done', actorId: ev.actorId, generation: ev.generation, outcome: 'moved', nowMs: this.simTime * 1000 });
+      }
+    } catch (err) {
+      console.warn(`[population] transition failed for ${ev.actorId}`, err);
+      actors.cancelMovement(ev.actorId);
+      actors.setActive(ev.actorId, false);
+      const now = this.state.actors[ev.actorId];
+      if (now && now.generation === ev.generation && now.lifecycle !== 'inactive') {
+        this.dispatch({
+          type: 'actor_patch',
+          actorId: ev.actorId,
+          patch: { lifecycle: 'inactive', action: 'idle', waypoint: 'entrance' },
+          nowMs: this.simTime * 1000,
+          generation: ev.generation,
+        });
+      }
+    }
   }
 
   private loop(now: number): void {
@@ -179,7 +236,7 @@ class Runtime {
       this.state = advanceSimTime(this.state, this.simTime * 1000);
       if (now - this.lastTickWall > 1000) {
         this.lastTickWall = now;
-        this.state = this.dispatch({ type: 'tick', nowMs: performance.now() }).state;
+        this.state = this.dispatch({ type: 'tick', nowMs: performance.now(), simTimeMs: this.simTime * 1000 }).state;
       }
       this.renderer.actors.ambientTick(this.simTime, this.renderer.cameraRig.activeShot);
       this.renderer.update(dt, this.simTime);
@@ -238,13 +295,14 @@ class Runtime {
     this.currentAbort = abort;
     this.currentSceneId = plan.sceneId;
     const deadlineMs = this.simTime * 1000 + plan.steps.reduce((s, st) => s + st.timeoutMs, 0);
-    this.dispatch({ type: 'start_scene', sceneId: plan.sceneId, deadlineMs });
+    this.dispatch({ type: 'start_scene', sceneId: plan.sceneId, deadlineMs, actors: Object.keys(plan.actorGenerations) });
     const promise = this.executor.execute(plan, abort.signal).then((outcome) => {
       if (this.currentAbort === abort) {
         this.currentAbort = null;
         this.currentSceneId = null;
         this.currentPlanPromise = null;
         this.dispatch({ type: 'finish_scene', sceneId: plan.sceneId });
+        this.scheduler.noteFinished(this.simTime);
       }
       if (outcome.status === 'failed') console.warn(`[scene] ${plan.sceneId} failed: ${outcome.reason}`);
     });
@@ -271,10 +329,9 @@ class Runtime {
     }
     if (!this.renderer.cameraRig.auto) return;
     if (this.simTime < this.nextDecisionAt) return;
-    const kind = PLAYLIST[this.playlistIndex++ % PLAYLIST.length]!;
-    const plan = this.planner.build(kind, this.state);
-    this.nextDecisionAt = this.simTime + 10;
-    this.startPlan(plan);
+    const pick = this.scheduler.pick(this.state, this.simTime, this.planner);
+    if (!pick) return;
+    this.startPlan(pick.plan);
   }
 
   triggerLocal(kind: LocalKind, query = ''): void {
@@ -283,6 +340,7 @@ class Runtime {
     this.renderer.cameraRig.shotLockUntil = 0;
     this.ui.setAutoUi(true);
     this.nextDecisionAt = this.simTime + 10;
+    this.scheduler.nextAt = this.simTime + 10;
     const plan = this.planner.build(kind, this.state, query);
     this.startPlan(plan);
   }
@@ -349,6 +407,10 @@ class Runtime {
 
   onQualityToggle(): void {
     const tier = this.renderer.quality === 'low' ? 'medium' : 'low';
+    this.setQuality(tier);
+  }
+
+  setQuality(tier: QualityTier): void {
     this.renderer.setQuality(tier);
     this.dispatch({ type: 'set_quality', quality: tier });
     this.ui.setQualityUi(tier === 'low');
@@ -462,6 +524,13 @@ async function boot(): Promise<void> {
     ingestLinkTok: (raw: unknown) => runtime!.ingestLinkTok(raw),
     replayFixture: (events: unknown[]) => runtime!.replayFixture(events),
     getState: () => runtime!.state,
+    startEvent: (kind: LocalKind) => runtime!.triggerLocal(kind),
+    setRoom: (count: number | null) => {
+      if (count === null) runtime!.dispatch({ type: 'set_ws', state: 'closed', nowMs: performance.now() });
+      else runtime!.ingestLinkTok({ type: 'room', count });
+    },
+    setQuality: (tier: QualityTier) => runtime!.setQuality(tier),
+    schedulerHistory: () => runtime!.scheduler.history,
   };
   (window as unknown as { __livingStore?: typeof api }).__livingStore = api;
 }
