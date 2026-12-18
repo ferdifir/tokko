@@ -5,6 +5,7 @@ import type { ActorController } from '../world/actorController';
 import type { SpeechService } from '../audio/speech';
 import type { CatalogService, StoreInfoAnswer } from '../commerce/catalog';
 import { resolveStoreInfo } from '../commerce/catalog';
+import { EXPOSURE_MIN_VISIBLE_MS } from '../commerce/exposure';
 
 export interface ExecutorHost {
   actors: ActorController;
@@ -16,7 +17,7 @@ export interface ExecutorHost {
     setShotLabel: (shot: CameraShotId) => void;
     showCaption: (speaker: string, text: string) => void;
     hideCaption: () => void;
-    showProduct: (product: Product) => void;
+    showProduct: (product: Product, offer?: ResolvedOffer | null) => void;
     clearProduct: () => void;
     showStoreInfo: (answer: StoreInfoAnswer, topic: StoreInfoTopic) => void;
     clearStoreInfo: () => void;
@@ -30,6 +31,8 @@ export interface ExecutorHost {
   resolveOffer?: (offerId: string) => ResolvedOffer | null;
   onPropPatch?: (propId: string, state: string, ownerActorId?: string) => void;
   onExposure?: (skuIds: string[], visibleMs: number) => void;
+  /** Fired when the offer card is actually rendered (before the 6s hold). */
+  onExposureStart?: (skuIds: string[], offerId?: string) => void;
   onActorLifecycle?: (actorId: string, lifecycle: string, waypoint?: string) => void;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
@@ -287,17 +290,18 @@ export class ActionExecutor {
           return;
         }
         const hero = products[0]!;
-        this.host.ui.showProduct(hero);
-        if (products.length > 1 && offer) {
-          this.host.ui.showCaption(
-            this.speakerName(step.actorId),
-            `Total referensi ${products.length} item: Rp${Math.round(offer.totalIDR / 1000)} ribu.`,
-          );
-        }
-        const visibleMs = Math.min(step.timeoutMs, 7000);
+        this.host.ui.showProduct(hero, offer);
+        this.host.onExposureStart?.(
+          offer ? offer.items.map((i) => i.skuId) : products.map((p) => p.id),
+          offer?.id,
+        );
+        // docs/06: offer must be visible >= 6s; only a completed, render-confirmed
+        // display counts as exposure (cancelled/timeout before threshold is ignored).
+        const holdMs = Math.min(step.timeoutMs, 7000);
         try {
-          await this.sleep(visibleMs, signal);
-          this.host.onExposure?.(products.map((p) => p.id), Math.min(visibleMs, 6000));
+          await this.sleep(holdMs, signal);
+          const skuIds = offer ? offer.items.flatMap((i) => Array.from({ length: i.quantity }, () => i.skuId)) : products.map((p) => p.id);
+          this.host.onExposure?.(skuIds, Math.min(holdMs, EXPOSURE_MIN_VISIBLE_MS));
         } finally {
           this.host.ui.clearProduct();
           if (products.length > 1) this.host.ui.hideCaption();

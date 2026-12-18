@@ -200,6 +200,33 @@ try {
   const afterReplay = await page.evaluate(() => window.__livingStore.getState());
   check('fixture replay ends disconnected with no room claim', afterReplay.connection.upstream === 'disconnected' && afterReplay.audience.roomCount === null, JSON.stringify({ upstream: afterReplay.connection.upstream, room: afterReplay.audience.roomCount }));
 
+  // M2: budget bundle through the resolver (comment -> service -> offer card with total/remainder)
+  const bundle = await page.evaluate(() => {
+    const s = window.__livingStore;
+    s.setAuto(false);
+    s.setShot('wide', true);
+    s.ingestLinkTok({ type: 'comment', username: '@smoke', message: '.. budget 50 ribu buat 3 orang' });
+    return true;
+  });
+  const bundleSeen = await page.waitForFunction(() => {
+    const el = document.getElementById('product');
+    return el?.classList.contains('visible') && (document.getElementById('productTotal')?.textContent ?? '').length > 0;
+  }, null, { timeout: 30000 }).then(() => true).catch(() => false);
+  const bundleCard = await page.evaluate(() => ({
+    name: document.getElementById('productName')?.textContent,
+    pack: document.getElementById('pack')?.textContent,
+    price: document.getElementById('price')?.textContent,
+    total: document.getElementById('productTotal')?.textContent,
+    more: document.getElementById('productMore')?.textContent,
+    caption: document.getElementById('line')?.textContent,
+    answer: window.__livingStore.lastAnswer,
+  }));
+  check('M2 budget bundle renders offer card with total/remainder lines', bundleSeen && /Sisa|Total/.test(bundleCard.total ?? ''), JSON.stringify({ total: bundleCard.total, more: bundleCard.more }).slice(0, 200));
+  check('M2 clarification for "untuk 3 orang" appears in speech', /kotak|orang/i.test(bundleCard.caption ?? ''), bundleCard.caption);
+  check('M2 resolver answer has no price notation in speech', bundleCard.answer ? !bundleCard.answer.speech.match(/\brp\s*\.?\s*\d|\b\d+\s*(ribu|rb|k)\b/i) : true, bundleCard.answer?.speech);
+  const reportAfter = await page.evaluate(() => window.__livingStore.reportAggregate());
+  check('M2 reporting recorded offer_resolved + exposure events', (reportAfter.byName.offer_resolved ?? 0) >= 1 && (reportAfter.byName.product_exposure_started ?? 0) >= 1, JSON.stringify(reportAfter.byName));
+
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
   check('no uncaught page errors', pageErrors.length === 0, pageErrors.join(' | '));
   check('no external/remote asset fetch', externalRequests.length === 0, externalRequests.join(' | '));

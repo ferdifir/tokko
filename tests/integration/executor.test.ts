@@ -46,6 +46,7 @@ function makeHost(options: { abortAtSleepCall?: number; controller?: AbortContro
   let sleepCall = 0;
   const captions: Array<{ speaker: string; text: string }> = [];
   const products: Product[] = [];
+  const offersShown: Array<import('../../src/config/types').ResolvedOffer | null> = [];
   const infoCards: Array<{ answer: StoreInfoAnswer; topic: string }> = [];
   const propPatches: Array<{ propId: string; state: string; owner?: string }> = [];
   const exposures: Array<{ skuIds: string[]; visibleMs: number }> = [];
@@ -68,7 +69,10 @@ function makeHost(options: { abortAtSleepCall?: number; controller?: AbortContro
       hideCaption: () => {
         captions.length = 0;
       },
-      showProduct: (p) => products.push(p),
+      showProduct: (p, offer) => {
+        products.push(p);
+        offersShown.push(offer ?? null);
+      },
       clearProduct: () => undefined,
       showStoreInfo: (answer, topic) => infoCards.push({ answer, topic }),
       clearStoreInfo: () => undefined,
@@ -100,7 +104,7 @@ function makeHost(options: { abortAtSleepCall?: number; controller?: AbortContro
       return Promise.resolve();
     },
   };
-  return { host, log, captions, products, infoCards, propPatches, exposures, speechCalls, shots, labels, get speechCancelled() { return speechCancelled; } };
+  return { host, log, captions, products, offersShown, infoCards, propPatches, exposures, speechCalls, shots, labels, get speechCancelled() { return speechCancelled; } };
 }
 
 describe('ActionExecutor seams', () => {
@@ -168,6 +172,69 @@ describe('ActionExecutor seams', () => {
     expect(h.speechCalls.some((s) => s.text.includes(store.storeInfo.address))).toBe(true);
     expect(h.speechCalls.some((s) => s.text.includes(store.storeInfo.hoursDisplay))).toBe(true);
     expect(h.speechCalls.some((s) => s.text.includes(store.storeInfo.contact))).toBe(true);
+  });
+
+  it('keeps multi-item bundle offers on the card and counts exposure for every SKU', async () => {
+    const plan: ScenePlan = {
+      schemaVersion: 2,
+      sceneId: 'bundle-offer-test',
+      requestId: 'r-bundle',
+      worldRevision: 1,
+      planKind: 'service',
+      title: 'Saran budget',
+      storySummary: 'Kartu menampilkan dua kotak sesuai budget.',
+      threadId: null,
+      actorGenerations: { kasir: 1 },
+      steps: [
+        { action: 'camera', timeoutMs: 200, shot: 'product', targetId: 'promo_table', durationMs: 200 },
+        {
+          action: 'offer',
+          timeoutMs: 12000,
+          actorId: 'kasir',
+          skuIds: ['mini-brownies-keju', 'bakpia-keju'],
+          style: 'bundle',
+        },
+      ],
+    };
+    const h = makeHost();
+    const executor = new ActionExecutor(h.host);
+    const outcome = await executor.execute(plan, new AbortController().signal);
+    expect(outcome.status).toBe('completed');
+    expect(h.products).toHaveLength(1);
+    expect(h.offersShown[0]?.items.map((i) => i.skuId)).toEqual(['mini-brownies-keju', 'bakpia-keju']);
+    expect(h.offersShown[0]?.totalIDR).toBe(22000 + 30000);
+    expect(h.exposures).toEqual([{ skuIds: ['mini-brownies-keju', 'bakpia-keju'], visibleMs: 6000 }]);
+  });
+
+  it('does not count exposure when the offer is cancelled before the 6s threshold', async () => {
+    const plan: ScenePlan = {
+      schemaVersion: 2,
+      sceneId: 'bundle-cancel-test',
+      requestId: 'r-bundle-cancel',
+      worldRevision: 1,
+      planKind: 'service',
+      title: 'Saran budget',
+      storySummary: 'Kartu dibatalkan sebelum 6 detik.',
+      threadId: null,
+      actorGenerations: { kasir: 1 },
+      steps: [
+        { action: 'camera', timeoutMs: 200, shot: 'product', targetId: 'promo_table', durationMs: 200 },
+        {
+          action: 'offer',
+          timeoutMs: 12000,
+          actorId: 'kasir',
+          skuIds: ['mini-brownies-keju'],
+          style: 'detail',
+        },
+      ],
+    };
+    const controller = new AbortController();
+    // sleep call 1: camera duration, call 2: offer hold (abort before it finishes)
+    const h = makeHost({ abortAtSleepCall: 2, controller });
+    const executor = new ActionExecutor(h.host);
+    const outcome = await executor.execute(plan, controller.signal);
+    expect(outcome.status).toBe('cancelled');
+    expect(h.exposures).toEqual([]);
   });
 
   it('handles enter/exit lifecycle for boss fixture', async () => {

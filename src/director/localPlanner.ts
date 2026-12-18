@@ -1,8 +1,10 @@
 import type {
-  ActorState, Catalog, CharactersConfig, ScenePlan, SceneStep, StoreConfig, WorldState,
+  ActorState, Catalog, CharactersConfig, Product, SanitizedIntent, ScenePlan, SceneStep, StoreConfig, WorldState,
 } from '../config/types';
 import { CatalogService } from '../commerce/catalog';
-import { BROWSE_SPOTS, isActiveLifecycle, isOccupied } from '../world/population';
+import { CommerceResolver } from '../commerce/resolver';
+import { composeTheme, pickThemeForDebt, type BuildThemeId, type ThemeResult, themeById } from '../commerce/themes';
+import { BROWSE_SPOTS, hashSeed, isActiveLifecycle, isOccupied } from '../world/population';
 
 export type LocalKind =
   | 'promo' | 'phone' | 'store_info' | 'visitor' | 'delivery' | 'browse'
@@ -14,6 +16,8 @@ export interface LocalPlannerDeps {
   catalog: Catalog;
   characters: CharactersConfig;
   catalogService: CatalogService;
+  /** Optional deterministic commerce resolver (M2); built from catalog/store when omitted. */
+  resolver?: CommerceResolver;
 }
 
 function isActive(a: ActorState | undefined): boolean {
@@ -24,8 +28,22 @@ function isActive(a: ActorState | undefined): boolean {
 export class LocalPlanner {
   private counter = 0;
   private lastProductIndex = -1;
+  readonly resolver: CommerceResolver;
 
-  constructor(private readonly deps: LocalPlannerDeps) {}
+  constructor(private readonly deps: LocalPlannerDeps) {
+    this.resolver = deps.resolver ?? new CommerceResolver({ catalog: deps.catalog, store: deps.store });
+  }
+
+  /**
+   * Replace the catalog snapshot (owner confirmation / reload) and revalidate
+   * stored prices. Clears any product index that may be stale.
+   */
+  setCatalog(catalog: Catalog): void {
+    this.deps.catalog = catalog;
+    this.deps.catalogService = new CatalogService(catalog);
+    this.resolver.setCatalog(catalog);
+    this.lastProductIndex = -1;
+  }
 
   nextRequestId(): string {
     this.counter += 1;
@@ -149,6 +167,7 @@ export class LocalPlanner {
     const requestId = this.nextRequestId();
     switch (kind) {
       case 'promo':
+        if (!query.trim()) return this.buildTheme(state, requestId).plan;
         return this.buildPromo(state, requestId, query);
       case 'phone':
         return this.buildPhone(state, requestId);
@@ -184,30 +203,189 @@ export class LocalPlanner {
   }
 
   buildPromo(state: WorldState, requestId: string, query = ''): ScenePlan {
-    const { product, nextIndex } = this.deps.catalogService.pickProduct(query, this.lastProductIndex);
-    this.lastProductIndex = nextIndex;
     const steps: SceneStep[] = [
       { action: 'camera', timeoutMs: 1000, shot: 'cashier', targetId: 'kasir', durationMs: 500 },
     ];
     if (isActive(state.actors['npc-4'])) {
       steps.push({ action: 'face', timeoutMs: 1200, actorId: 'npc-4', targetId: 'kasir' });
     }
-    if (product) {
-      const intro = query
-        ? `Baik, Kak! Ini salah satu pilihan yang sesuai: ${product.name}, ${product.pack}.`
-        : `Halo Kak! Kali ini kita kenalan dengan ${product.name} dari ${product.pack}.`;
-      steps.push({ action: 'speak', timeoutMs: 6500, actorId: 'kasir', text: intro, tone: 'friendly' });
-      steps.push({ action: 'offer', timeoutMs: 12000, actorId: 'kasir', skuIds: [product.id], style: 'detail' });
-    } else {
+    if (query.trim()) {
+      // Explicit query goes through the deterministic commerce resolver (M2),
+      // never through loose keyword guessing: budget, compare, detail, etc.
+      const answer = this.resolver.resolve({ query, kind: 'product_detail' });
+      // Ambiguous pack (e.g. "brownies keju" = Mini or Regular): the operator's
+      // promo button asks for a single hero card, so prefer the Regular pack
+      // (the default best-seller size) while the spoken line still mentions
+      // both packs. Explicit pack queries ("mini brownies keju") are untouched.
+      let offer = answer.offers[0];
+      if (answer.notes.includes('ambiguous_pack') && offer && offer.items.length > 1) {
+        const regular = [...offer.items].sort((a, b) => b.priceIDR - a.priceIDR || a.skuId.localeCompare(b.skuId))[0];
+        if (regular) {
+          offer = {
+            ...offer,
+            id: `offer-promo-${regular.skuId}`,
+            items: [regular],
+            totalIDR: regular.priceIDR * regular.quantity,
+            label: undefined,
+            style: 'detail',
+          };
+        }
+      }
+      for (const line of [answer.speech, ...(answer.extraLines ?? [])].slice(0, 2)) {
+        steps.push({ action: 'speak', timeoutMs: 6500, actorId: 'kasir', text: line.slice(0, 160), tone: 'friendly' });
+      }
+      if (offer) {
+        steps.push({ action: 'camera', timeoutMs: 1000, shot: 'product', targetId: 'promo_table', durationMs: 500 });
+        steps.push({
+          action: 'offer',
+          timeoutMs: 12000,
+          actorId: 'kasir',
+          skuIds: offer.items.slice(0, 3).map((i) => i.skuId),
+          style: offer.items.length > 1 ? 'compare' : 'detail',
+        });
+      }
+      return this.finish(state, requestId, 'promo', 'Promosi sesuai permintaan', 'Kasir menjawab permintaan produk memakai resolver katalog lokal; harga dari data, tanpa klaim stok.', steps);
+    }
+    // Autonomous rotation: themed beat surfacing the highest-debt SKUs so all
+    // 35 SKUs eventually get covered (docs/06). Deterministic seeded tiebreak.
+    const themed = this.buildTheme(state, requestId);
+    return themed.plan;
+  }
+
+  private randState = 0x9e3779b9;
+
+  private rand(): number {
+    this.randState = (Math.imul(this.randState, 1664525) + 1013904223) >>> 0;
+    return this.randState / 4294967296;
+  }
+
+  /** Deterministic debt order of SKU ids from the current WorldState exposure record. */
+  debtOrder(state: WorldState): string[] {
+    const products = this.deps.catalog.products.filter((p) => p.available !== false);
+    const score = (p: Product): number => {
+      const e = state.exposure[p.id] ?? { count: 0, lastShownAt: null, visibleMs: 0 };
+      let s = 100 / (1 + e.count);
+      if (e.lastShownAt === null) s += 60;
+      else s += Math.min(120, (state.simTimeMs - e.lastShownAt) / 60000);
+      s += (hashSeed(p.id) % 1000) / 1000;
+      return s;
+    };
+    return [...products].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id)).map((p) => p.id);
+  }
+
+  /**
+   * Build a themed promo beat (docs/06 build themes) that surfaces the
+   * highest-debt SKUs. Pass `themeId` to force a theme ("mau pilih sendiri?" etc).
+   */
+  buildTheme(state: WorldState, requestId: string, themeId?: BuildThemeId): { plan: ScenePlan; theme: BuildThemeId; result: ThemeResult } {
+    const order = this.debtOrder(state);
+    const theme = themeId ? themeById(themeId) : pickThemeForDebt(this.deps.catalog, order, this.lastTheme, () => this.rand());
+    this.lastTheme = theme.id;
+    const shown = new Set(Object.entries(state.exposure).filter(([, e]) => e.count > 0).map(([id]) => id));
+    const result = composeTheme(theme, this.resolver, order, this.deps.catalog, shown);
+    const steps: SceneStep[] = [
+      { action: 'camera', timeoutMs: 1000, shot: 'cashier', targetId: 'kasir', durationMs: 500 },
+    ];
+    if (isActive(state.actors['npc-4'])) {
+      steps.push({ action: 'face', timeoutMs: 1200, actorId: 'npc-4', targetId: 'kasir' });
+    }
+    steps.push({ action: 'speak', timeoutMs: 6500, actorId: 'kasir', text: result.speech, tone: 'friendly' });
+    if (result.offer) {
+      steps.push({ action: 'camera', timeoutMs: 1000, shot: 'product', targetId: 'promo_table', durationMs: 500 });
       steps.push({
-        action: 'speak',
-        timeoutMs: 8000,
+        action: 'offer',
+        timeoutMs: 12000,
         actorId: 'kasir',
-        text: 'Maaf Kak, belum ada pilihan yang cocok dengan budget itu pada katalog referensi. Boleh sebutkan anggaran atau varian lain?',
-        tone: 'friendly',
+        skuIds: result.offer.items.slice(0, 3).map((i) => i.skuId),
+        style: result.offer.items.length > 1 ? 'compare' : 'detail',
       });
     }
-    return this.finish(state, requestId, 'promo', query ? 'Promosi sesuai permintaan' : 'Kenalan produk', 'Kasir memperkenalkan produk dari katalog lokal tanpa klaim stok atau penjualan.', steps);
+    steps.push({ action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 });
+    const plan = this.finish(state, requestId, 'promo', theme.title, `Promo tema ${theme.id}: produk dipilih dari katalog berdasarkan exposure debt, harga dari resolver.`, steps);
+    return { plan, theme: theme.id, result };
+  }
+
+  lastTheme: BuildThemeId | null = null;
+
+  /**
+   * Resolve a viewer intent deterministically with the local commerce resolver
+   * (docs/06). The returned draft is attached to the queued intent and the plan
+   * uses only its resolved offers (never model-invented prices).
+   */
+  resolveIntent(intent: Pick<SanitizedIntent, 'query' | 'kind' | 'budgetIDR'>): SanitizedIntent['service'] {
+    const answer = this.resolver.resolve(intent);
+    return {
+      kind: intent.kind,
+      speech: answer.speech,
+      extraLines: answer.extraLines ?? [],
+      offers: answer.offers,
+      notes: answer.notes as SanitizedIntent['service'] extends infer S ? S extends { notes: infer N } ? N : never : never,
+      createdAt: Date.now(),
+    };
+  }
+
+  /**
+   * Service plan for an accepted viewer comment. Uses the resolver answer for
+   * speech and offer steps; `offer` references the resolved SKU ids so the
+   * validator re-checks price consistency against the catalog snapshot.
+   */
+  buildService(state: WorldState, requestId: string, intent: SanitizedIntent): ScenePlan {
+    const draft = intent.service ?? this.resolveIntent(intent)!;
+    const steps: SceneStep[] = [];
+    const kind = draft.kind;
+    if (kind === 'store_info') return this.buildStoreInfo(state, requestId, intent.topic ?? 'all');
+    const greeting = intent.viewerAlias ? `${intent.viewerAlias.split(' ')[0]} ${intent.viewerAlias.split(' ')[1] ?? ''}`.trim() : '';
+    void greeting;
+    if (kind === 'greeting' || kind === 'social') {
+      steps.push({ action: 'camera', timeoutMs: 1000, shot: 'cashier', targetId: 'kasir', durationMs: 500 });
+      steps.push({ action: 'animate', timeoutMs: 1200, actorId: 'kasir', animation: 'wave', durationMs: 800 });
+      for (const line of [draft.speech, ...(draft.extraLines ?? [])].slice(0, 2)) {
+        steps.push({ action: 'speak', timeoutMs: 6000, actorId: 'kasir', text: line.slice(0, 160), tone: 'friendly' });
+      }
+      steps.push({ action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 });
+      return this.finish(state, requestId, 'social', 'Sapaan penonton', 'Kasir menyapa penonton yang komentarnya diterima; tanpa klaim transaksi.', steps);
+    }
+    if (kind === 'order_help' || kind === 'clarify' || draft.notes.includes('allergen_unknown')
+      || draft.notes.includes('shelf_life_unknown') || draft.notes.includes('ingredients_unknown') || draft.notes.includes('stock_unknown')) {
+      steps.push({ action: 'camera', timeoutMs: 1000, shot: 'dialogue', durationMs: 500 });
+      for (const line of [draft.speech, ...(draft.extraLines ?? [])].slice(0, 2)) {
+        steps.push({ action: 'speak', timeoutMs: 6000, actorId: 'kasir', text: line.slice(0, 160), tone: 'friendly' });
+      }
+      steps.push({ action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 });
+      return this.finish(state, requestId, 'service', 'Jawaban jujur', 'Kasir menjawab bahwa data belum tersedia atau meminta klarifikasi, tanpa mengarang fakta.', steps);
+    }
+    // Offers available: show resolved product(s) with deterministic prices.
+    const primary = draft.offers[0];
+    steps.push({ action: 'camera', timeoutMs: 1000, shot: 'dialogue', durationMs: 500 });
+    steps.push({ action: 'face', timeoutMs: 900, actorId: 'kasir', targetId: 'counter_customer' });
+    // Keep total plan budget <= 45s (validator): main line + at most 2 follow-up
+    // lines; offer hold stays 12s so exposure threshold (>=6s) is guaranteed.
+    const lines = [draft.speech, ...(draft.extraLines ?? [])]
+      .filter((t) => t && t.length > 0)
+      .slice(0, primary ? 2 : 3);
+    for (const line of lines) {
+      steps.push({ action: 'speak', timeoutMs: 6500, actorId: 'kasir', text: line.slice(0, 160), tone: 'friendly' });
+    }
+    if (primary) {
+      steps.push({ action: 'camera', timeoutMs: 1000, shot: 'product', targetId: 'promo_table', durationMs: 500 });
+      const skuIds = primary.items.slice(0, 3).map((i) => i.skuId);
+      steps.push({
+        action: 'offer',
+        timeoutMs: 9000,
+        actorId: 'kasir',
+        skuIds,
+        style: primary.items.length > 1 ? 'compare' : 'detail',
+      });
+    }
+    steps.push({ action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 });
+    return this.finish(
+      state,
+      requestId,
+      'service',
+      kind === 'budget_bundle' ? 'Saran sesuai budget' : kind === 'compare' ? 'Bandingkan pack' : 'Tanya produk',
+      'Kasir menjawab komentar memakai resolver katalog lokal; harga dari data, tanpa klaim stok.',
+      steps,
+    );
   }
 
   buildPhone(state: WorldState, requestId: string): ScenePlan {
@@ -233,11 +411,11 @@ export class LocalPlanner {
     return this.finish(state, requestId, 'phone', 'Bos menelepon', 'Penelepon fiksi menanyakan penjualan; staf menjawab jujur lalu menampilkan produk.', steps);
   }
 
-  buildStoreInfo(state: WorldState, requestId: string): ScenePlan {
+  buildStoreInfo(state: WorldState, requestId: string, topic: 'all' | 'address' | 'hours' | 'contact' = 'all'): ScenePlan {
     const steps: SceneStep[] = [
       { action: 'camera', timeoutMs: 1000, shot: 'door', durationMs: 500 },
       { action: 'speak', timeoutMs: 6000, actorId: 'kasir', text: 'Saya bantu tunjukkan alamat dan info tokonya, Kak.', tone: 'friendly' },
-      { action: 'store_info', timeoutMs: 15000, actorId: 'kasir', topic: 'all' },
+      { action: 'store_info', timeoutMs: 15000, actorId: 'kasir', topic },
       { action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 },
     ];
     return this.finish(state, requestId, 'service', 'Info toko', 'Alamat, jam buka, dan kontak dari data owner.', steps);

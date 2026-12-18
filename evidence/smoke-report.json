@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-18T14:01:37.132Z",
+  "generatedAt": "2026-12-18T17:19:37.207Z",
   "checks": [
     {
       "name": "dist index.html exists and <5MB",
       "ok": true,
-      "detail": "8991 bytes"
+      "detail": "9259 bytes"
     },
     {
       "name": "dist has 35 product webp",
@@ -34,7 +34,7 @@
     {
       "name": "dist script referenced relatively",
       "ok": true,
-      "detail": "assets/build/index-C1Ut4QDd.js"
+      "detail": "assets/build/index-a18j8Whp.js"
     },
     {
       "name": "no inline huge base64 product payload in index.html",
@@ -84,12 +84,12 @@
     {
       "name": "promo shows Brownies Keju Regular Pack Rp42.000",
       "ok": true,
-      "detail": "{\"name\":\"Brownies Keju\",\"pack\":\"Regular Pack\",\"price\":\"Rp 42.000\",\"src\":\"http://127.0.0.1:37547/scene/assets/products/regular-brownies-keju.webp\",\"loaded\":true,\"captionVisible\":false}"
+      "detail": "{\"name\":\"Brownies Keju\",\"pack\":\"Regular Pack\",\"price\":\"Rp 42.000\",\"src\":\"http://127.0.0.1:44425/scene/assets/products/regular-brownies-keju.webp\",\"loaded\":true,\"captionVisible\":false}"
     },
     {
       "name": "promo image uses local product asset and loads",
       "ok": true,
-      "detail": "http://127.0.0.1:37547/scene/assets/products/regular-brownies-keju.webp"
+      "detail": "http://127.0.0.1:44425/scene/assets/products/regular-brownies-keju.webp"
     },
     {
       "name": "comment event parsed",
@@ -109,7 +109,7 @@
     {
       "name": "sound unlock toggles TTS baseline + caption",
       "ok": true,
-      "detail": "{\"btn\":\"Suara aktif\",\"caption\":\"Selamat datang di toko virtual Tugu Malang.\",\"visible\":true}"
+      "detail": "{\"btn\":\"Suara aktif\",\"caption\":\"Selamat datang di toko virtual Tugu Malang.\",\"visible\":false}"
     },
     {
       "name": "LinkTok room/join/gift accepted, unknown/malformed rejected",
@@ -142,6 +142,26 @@
       "detail": "{\"upstream\":\"disconnected\",\"room\":null}"
     },
     {
+      "name": "M2 budget bundle renders offer card with total/remainder lines",
+      "ok": true,
+      "detail": "{\"total\":\"Total Rp 50.000\",\"more\":\"Apel Malang Bakpia Bakar Rp 30.000\"}"
+    },
+    {
+      "name": "M2 clarification for \"untuk 3 orang\" appears in speech",
+      "ok": true,
+      "detail": "Saya belum bisa memastikan berapa kotak untuk jumlah orang itu; jumlah kotak bukan takaran porsi."
+    },
+    {
+      "name": "M2 resolver answer has no price notation in speech",
+      "ok": true,
+      "detail": "Untuk 3 orang, berapa kotak? Contoh untuk anggaran itu: Apel Malang (Mini Pack) + Apel Malang (Bakpia Bakar).. Jumlah 2 kotak."
+    },
+    {
+      "name": "M2 reporting recorded offer_resolved + exposure events",
+      "ok": true,
+      "detail": "{\"product_exposure_started\":2,\"service_ack\":3,\"service_completed\":1,\"offer_resolved\":6}"
+    },
+    {
       "name": "no console errors",
       "ok": true,
       "detail": ""
@@ -166,8 +186,8 @@
     "actors": 14
   },
   "timings": {
-    "loadMs": 19401,
-    "promoCardMs": 5868,
-    "storeInfoCardMs": 4540
+    "loadMs": 17455,
+    "promoCardMs": 10907,
+    "storeInfoCardMs": 4210
   }
 }

@@ -59,6 +59,8 @@ export function hasPriceNotation(text: string): boolean {
 }
 
 function parseBudget(q: string): number | undefined {
+  const dotThousands = q.match(/\brp\.?\s*(\d{1,3}(?:\.\d{3})+)(?!\d|\s*(?:ribu|rb|k)\b)/i);
+  if (dotThousands) return Number(dotThousands[1]!.replace(/\./g, ''));
   const m = q.match(/(\d+(?:[.,]\d+)?)\s*(ribu|rb|k)\b/i);
   if (m) return Math.round(Number(m[1].replace(',', '.')) * 1000);
   const plain = q.match(/(?:rp|budget)\s*(\d{4,})/i);

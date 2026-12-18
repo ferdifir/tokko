@@ -158,7 +158,8 @@ export type DomainAction =
   | { type: 'finish_scene'; sceneId: string }
   | { type: 'actor_patch'; actorId: string; patch: Partial<ActorState>; nowMs: number; generation?: number }
   | { type: 'pop_done'; actorId: string; generation: number; outcome: 'arrived' | 'moved' | 'left'; nowMs: number }
-  | { type: 'prop_patch'; propId: string; state: string; ownerActorId?: string };
+  | { type: 'prop_patch'; propId: string; state: string; ownerActorId?: string }
+  | { type: 'exposure_record'; skuIds: string[]; visibleMs: number; nowMs: number };
 
 export interface ReducerEnv {
   store: StoreConfig;
@@ -395,6 +396,24 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
           [action.propId]: { state: action.state, ...(action.ownerActorId ? { ownerActorId: action.ownerActorId } : {}) },
         },
       });
+      break;
+    }
+    case 'exposure_record': {
+      if (action.visibleMs < 6000) break;
+      const exposure = { ...state.exposure };
+      let changed = false;
+      for (const skuId of action.skuIds) {
+        const existing = exposure[skuId];
+        if (!existing) continue;
+        exposure[skuId] = {
+          count: existing.count + 1,
+          lastShownAt: action.nowMs,
+          visibleMs: existing.visibleMs + action.visibleMs,
+        };
+        changed = true;
+      }
+      if (!changed) break;
+      next = bump(state, { exposure });
       break;
     }
   }

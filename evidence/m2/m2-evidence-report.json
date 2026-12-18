@@ -1,0 +1,832 @@
+{
+  "generatedAt": "2026-12-18T17:29:20.117Z",
+  "checks": [
+    {
+      "name": "budget bundle: offer card shows 3 items and Total line (+ sisa when remainder > 0)",
+      "ok": true,
+      "detail": "Total Rp 100.000 | Coklat Bakpia Bakar Rp 30.000 · Special Edition Bakpia Bakar Rp 40.000"
+    },
+    {
+      "name": "budget bundle: 3 distinct SKUs resolved with catalog dates",
+      "ok": true,
+      "detail": "[{\"skuId\":\"bakpia-apel-malang\",\"quantity\":1,\"priceIDR\":30000},{\"skuId\":\"bakpia-coklat\",\"quantity\":1,\"priceIDR\":30000},{\"skuId\":\"bakpia-special-edition\",\"quantity\":1,\"priceIDR\":40000}]"
+    },
+    {
+      "name": "budget bundle: exposure only after >=6s visible",
+      "ok": true,
+      "detail": "{\"started\":1,\"exposed\":1,\"exposedSkuIds\":[\"bakpia-apel-malang\",\"bakpia-coklat\",\"bakpia-special-edition\"],\"exposedDurationMs\":[6000]}"
+    },
+    {
+      "name": "budget bundle: product_exposure_started fired before product_exposed",
+      "ok": true,
+      "detail": "{\"started\":1,\"exposed\":1,\"exposedSkuIds\":[\"bakpia-apel-malang\",\"bakpia-coklat\",\"bakpia-special-edition\"],\"exposedDurationMs\":[6000]}"
+    },
+    {
+      "name": "budget bundle: offer_resolved fires per option with SKU arrays (no raw text)",
+      "ok": true,
+      "detail": "[\"bakpia-apel-malang\",\"bakpia-coklat\",\"bakpia-special-edition\",\"bakpia-apel-malang\",\"bakpia-keju\",\"bakpia-special-edition\",\"bakpia-apel-malang\",\"bakpia-klepon\",\"bakpia-special-edition\"]"
+    },
+    {
+      "name": "budget bundle: exposure skuIds match the exposed offer items",
+      "ok": true,
+      "detail": "[\"bakpia-apel-malang\",\"bakpia-coklat\",\"bakpia-special-edition\"]"
+    },
+    {
+      "name": "ambiguous pack: card lists Mini and Regular with total",
+      "ok": true,
+      "detail": "Total Rp 64.000 | Brownies Keju Regular Pack Rp 42.000"
+    },
+    {
+      "name": "ambiguous pack: speech asks Mini atau Regular",
+      "ok": true,
+      "detail": "Brownies Keju ada dua kemasan, Kak: Mini Pack dan Regular Pack. Mau Mini atau Regular? Harga referensi per kotak ada di kartu harga."
+    },
+    {
+      "name": "compare: card shows both packs and total",
+      "ok": true,
+      "detail": "Total Rp 64.000"
+    },
+    {
+      "name": "budget 10k: no offer, honest speech, no fake discount",
+      "ok": true,
+      "detail": "Maaf Kak, belum ada produk yang masuk anggaran itu di katalog referensi. Harga referensi termurah di katalog ada di kartu produk: Avocado Mini Pack."
+    },
+    {
+      "name": "store info: answer includes owner address + hours + contact",
+      "ok": true,
+      "detail": "\nTUGU MALANG · GENDINGJalan Raya Gending\n50 M Barat Pabrik Sasapas depan Puskesmas Gendingselatan jalan.\nBuka Setiap Har"
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "failures": [],
+  "cards": {
+    "budget": {
+      "card": {
+        "name": "Apel Malang",
+        "pack": "Bakpia Bakar",
+        "price": "Rp 30.000",
+        "total": "Total Rp 100.000",
+        "more": "Coklat Bakpia Bakar Rp 30.000 · Special Edition Bakpia Bakar Rp 40.000",
+        "caption": "Catatan: jumlah kotak bukan takaran porsi atau jumlah orang."
+      },
+      "answer": {
+        "kind": "budget_bundle",
+        "speech": "Dengan anggaran itu, 3 kotak yang pas: Apel Malang (Bakpia Bakar) + Coklat (Bakpia Bakar) + Special Edition (Bakpia Bakar).. Jumlah 3 kotak.",
+        "offers": [
+          {
+            "id": "offer-bundle-bakpia-apel-malangx1+bakpia-coklatx1+bakpia-special-editionx1",
+            "items": [
+              {
+                "skuId": "bakpia-apel-malang",
+                "quantity": 1,
+                "priceIDR": 30000
+              },
+              {
+                "skuId": "bakpia-coklat",
+                "quantity": 1,
+                "priceIDR": 30000
+              },
+              {
+                "skuId": "bakpia-special-edition",
+                "quantity": 1,
+                "priceIDR": 40000
+              }
+            ],
+            "totalIDR": 100000,
+            "budgetIDR": 100000,
+            "remainderIDR": 0,
+            "priceStatus": "source_reference_pending_owner_confirmation",
+            "style": "bundle",
+            "label": "Apel Malang (Bakpia Bakar) + Coklat (Bakpia Bakar) + Special Edition (Bakpia Bakar)"
+          },
+          {
+            "id": "offer-bundle-bakpia-apel-malangx1+bakpia-kejux1+bakpia-special-editionx1",
+            "items": [
+              {
+                "skuId": "bakpia-apel-malang",
+                "quantity": 1,
+                "priceIDR": 30000
+              },
+              {
+                "skuId": "bakpia-keju",
+                "quantity": 1,
+                "priceIDR": 30000
+              },
+              {
+                "skuId": "bakpia-special-edition",
+                "quantity": 1,
+                "priceIDR": 40000
+              }
+            ],
+            "totalIDR": 100000,
+            "budgetIDR": 100000,
+            "remainderIDR": 0,
+            "priceStatus": "source_reference_pending_owner_confirmation",
+            "style": "bundle",
+            "label": "Apel Malang (Bakpia Bakar) + Keju (Bakpia Bakar) + Special Edition (Bakpia Bakar)"
+          },
+          {
+            "id": "offer-bundle-bakpia-apel-malangx1+bakpia-kleponx1+bakpia-special-editionx1",
+            "items": [
+              {
+                "skuId": "bakpia-apel-malang",
+                "quantity": 1,
+                "priceIDR": 30000
+              },
+              {
+                "skuId": "bakpia-klepon",
+                "quantity": 1,
+                "priceIDR": 30000
+              },
+              {
+                "skuId": "bakpia-special-edition",
+                "quantity": 1,
+                "priceIDR": 40000
+              }
+            ],
+            "totalIDR": 100000,
+            "budgetIDR": 100000,
+            "remainderIDR": 0,
+            "priceStatus": "source_reference_pending_owner_confirmation",
+            "style": "bundle",
+            "label": "Apel Malang (Bakpia Bakar) + Klepon (Bakpia Bakar) + Special Edition (Bakpia Bakar)"
+          }
+        ],
+        "notes": []
+      },
+      "exposureReport": {
+        "started": 1,
+        "exposed": 1,
+        "exposedSkuIds": [
+          "bakpia-apel-malang",
+          "bakpia-coklat",
+          "bakpia-special-edition"
+        ],
+        "exposedDurationMs": [
+          6000
+        ]
+      },
+      "offerResolvedSkuIds": [
+        "bakpia-apel-malang",
+        "bakpia-coklat",
+        "bakpia-special-edition",
+        "bakpia-apel-malang",
+        "bakpia-keju",
+        "bakpia-special-edition",
+        "bakpia-apel-malang",
+        "bakpia-klepon",
+        "bakpia-special-edition"
+      ],
+      "exposureState": {
+        "mini-avocado": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-ting-ting-kacang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-original-brownies": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-choco-pandan": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-brownies-susu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-apel-malang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-brownies-coklat": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-talas-keju": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-brownies-keju": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-brownies-tiramisu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-durian": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-black-forest": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-cokelat-pistachio": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-avocado": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-ting-ting-kacang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-original-brownies": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-brownies-susu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-choco-pandan": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-apel-malang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-brownies-keju": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-brownies-coklat": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-talas-keju": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-brownies-tiramisu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-pink-lava": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-black-forest": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-durian": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-choco-marble": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-special-edition": {
+          "count": 1,
+          "lastShownAt": 1234.9999999999995,
+          "visibleMs": 6000
+        },
+        "bakpia-kacang-hijau": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-susu-vanila": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-ubi-ungu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-coklat": {
+          "count": 1,
+          "lastShownAt": 1234.9999999999995,
+          "visibleMs": 6000
+        },
+        "bakpia-keju": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-klepon": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-apel-malang": {
+          "count": 1,
+          "lastShownAt": 1234.9999999999995,
+          "visibleMs": 6000
+        }
+      }
+    },
+    "ambiguous": {
+      "card": {
+        "name": "Brownies Keju",
+        "pack": "Mini Pack",
+        "price": "Rp 22.000",
+        "total": "Total Rp 64.000",
+        "more": "Brownies Keju Regular Pack Rp 42.000",
+        "caption": "Brownies Keju ada dua kemasan, Kak: Mini Pack dan Regular Pack. Mau Mini atau Regular? Harga referensi per kotak ada di kartu harga."
+      },
+      "answer": {
+        "kind": "product_detail",
+        "speech": "Brownies Keju ada dua kemasan, Kak: Mini Pack dan Regular Pack. Mau Mini atau Regular? Harga referensi per kotak ada di kartu harga.",
+        "offers": [
+          {
+            "id": "offer-compare-mini-brownies-kejux1+regular-brownies-kejux1",
+            "items": [
+              {
+                "skuId": "mini-brownies-keju",
+                "quantity": 1,
+                "priceIDR": 22000
+              },
+              {
+                "skuId": "regular-brownies-keju",
+                "quantity": 1,
+                "priceIDR": 42000
+              }
+            ],
+            "totalIDR": 64000,
+            "priceStatus": "source_reference_pending_owner_confirmation",
+            "style": "compare",
+            "label": "Brownies Keju: Mini Pack / Regular Pack"
+          }
+        ],
+        "notes": [
+          "ambiguous_pack"
+        ]
+      },
+      "exposureReport": {
+        "started": 1,
+        "exposed": 1,
+        "exposedSkuIds": [
+          "mini-brownies-keju",
+          "regular-brownies-keju"
+        ],
+        "exposedDurationMs": [
+          6000
+        ]
+      },
+      "offerResolvedSkuIds": [
+        "mini-brownies-keju",
+        "regular-brownies-keju"
+      ],
+      "exposureState": {
+        "mini-avocado": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-ting-ting-kacang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-original-brownies": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-choco-pandan": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-brownies-susu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-apel-malang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-brownies-coklat": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-talas-keju": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-brownies-keju": {
+          "count": 1,
+          "lastShownAt": 2079.9999999999986,
+          "visibleMs": 6000
+        },
+        "mini-brownies-tiramisu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-durian": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-black-forest": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-cokelat-pistachio": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-avocado": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-ting-ting-kacang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-original-brownies": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-brownies-susu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-choco-pandan": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-apel-malang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-brownies-keju": {
+          "count": 1,
+          "lastShownAt": 2079.9999999999986,
+          "visibleMs": 6000
+        },
+        "regular-brownies-coklat": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-talas-keju": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-brownies-tiramisu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-pink-lava": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-black-forest": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-durian": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-choco-marble": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-special-edition": {
+          "count": 1,
+          "lastShownAt": 1234.9999999999995,
+          "visibleMs": 6000
+        },
+        "bakpia-kacang-hijau": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-susu-vanila": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-ubi-ungu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-coklat": {
+          "count": 1,
+          "lastShownAt": 1234.9999999999995,
+          "visibleMs": 6000
+        },
+        "bakpia-keju": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-klepon": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-apel-malang": {
+          "count": 1,
+          "lastShownAt": 1234.9999999999995,
+          "visibleMs": 6000
+        }
+      }
+    },
+    "compare": {
+      "card": {
+        "name": "Brownies Keju",
+        "pack": "Mini Pack",
+        "price": "Rp 22.000",
+        "total": "Total Rp 64.000",
+        "more": "Brownies Keju Regular Pack Rp 42.000",
+        "caption": "Beda kemasannya saja, Kak: Brownies Keju — Mini Pack dan Regular Pack. Harga referensi per kotak ada di kartu harga."
+      },
+      "answer": {
+        "kind": "compare",
+        "speech": "Beda kemasannya saja, Kak: Brownies Keju — Mini Pack dan Regular Pack. Harga referensi per kotak ada di kartu harga.",
+        "offers": [
+          {
+            "id": "offer-compare-mini-brownies-kejux1+regular-brownies-kejux1",
+            "items": [
+              {
+                "skuId": "mini-brownies-keju",
+                "quantity": 1,
+                "priceIDR": 22000
+              },
+              {
+                "skuId": "regular-brownies-keju",
+                "quantity": 1,
+                "priceIDR": 42000
+              }
+            ],
+            "totalIDR": 64000,
+            "priceStatus": "source_reference_pending_owner_confirmation",
+            "style": "compare",
+            "label": "Brownies Keju: Mini Pack vs Regular Pack"
+          }
+        ],
+        "notes": []
+      },
+      "exposureReport": {
+        "started": 1,
+        "exposed": 1,
+        "exposedSkuIds": [
+          "mini-brownies-keju",
+          "regular-brownies-keju"
+        ],
+        "exposedDurationMs": [
+          6000
+        ]
+      },
+      "offerResolvedSkuIds": [
+        "mini-brownies-keju",
+        "regular-brownies-keju"
+      ],
+      "exposureState": {
+        "mini-avocado": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-ting-ting-kacang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-original-brownies": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-choco-pandan": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-brownies-susu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-apel-malang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-brownies-coklat": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-talas-keju": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-brownies-keju": {
+          "count": 2,
+          "lastShownAt": 2924.999999999998,
+          "visibleMs": 12000
+        },
+        "mini-brownies-tiramisu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-durian": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "mini-black-forest": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-cokelat-pistachio": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-avocado": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-ting-ting-kacang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-original-brownies": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-brownies-susu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-choco-pandan": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-apel-malang": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-brownies-keju": {
+          "count": 2,
+          "lastShownAt": 2924.999999999998,
+          "visibleMs": 12000
+        },
+        "regular-brownies-coklat": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-talas-keju": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-brownies-tiramisu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-pink-lava": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-black-forest": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-durian": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "regular-choco-marble": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-special-edition": {
+          "count": 1,
+          "lastShownAt": 1234.9999999999995,
+          "visibleMs": 6000
+        },
+        "bakpia-kacang-hijau": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-susu-vanila": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-ubi-ungu": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-coklat": {
+          "count": 1,
+          "lastShownAt": 1234.9999999999995,
+          "visibleMs": 6000
+        },
+        "bakpia-keju": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-klepon": {
+          "count": 0,
+          "lastShownAt": null,
+          "visibleMs": 0
+        },
+        "bakpia-apel-malang": {
+          "count": 1,
+          "lastShownAt": 1234.9999999999995,
+          "visibleMs": 6000
+        }
+      }
+    },
+    "low": {
+      "answer": {
+        "kind": "budget_bundle",
+        "speech": "Maaf Kak, belum ada produk yang masuk anggaran itu di katalog referensi. Harga referensi termurah di katalog ada di kartu produk: Avocado Mini Pack.",
+        "offers": [],
+        "notes": [
+          "budget_too_low"
+        ]
+      },
+      "cardVisible": false
+    }
+  }
+}

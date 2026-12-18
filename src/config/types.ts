@@ -159,6 +159,23 @@ export type SanitizedIntentKind =
   | 'product_detail' | 'compare' | 'recommendation' | 'budget_bundle'
   | 'order_help' | 'store_info' | 'greeting' | 'social' | 'clarify';
 
+export type ServiceNote =
+  | 'allergen_unknown' | 'shelf_life_unknown' | 'ingredients_unknown' | 'stock_unknown'
+  | 'budget_too_low' | 'no_bundle' | 'quantity_clarify' | 'ambiguous_pack' | 'unknown_sku'
+  | 'clarify' | 'cta_unverified';
+
+export interface ServiceDraft {
+  kind: SanitizedIntentKind;
+  /** Short spoken text from a deterministic resolver; never contains invented facts. */
+  speech: string;
+  /** Follow-up spoken lines (each <=160 chars), e.g. alternates and price-status note. */
+  extraLines?: string[];
+  /** Resolved offers (deterministic prices from the catalog snapshot), if any. */
+  offers: ResolvedOffer[];
+  notes: ServiceNote[];
+  createdAt: number;
+}
+
 export interface SanitizedIntent {
   id: string;
   viewerAlias: string;
@@ -167,6 +184,8 @@ export interface SanitizedIntent {
   receivedAt: number;
   budgetIDR?: number;
   topic?: StoreInfoTopic;
+  /** Deterministic local resolution of the intent (attached when planned). */
+  service?: ServiceDraft;
 }
 
 export interface ActorState {
@@ -267,7 +286,11 @@ export interface ResolvedOffer {
   items: ResolvedOfferItem[];
   totalIDR: number;
   budgetIDR?: number;
+  /** Budget remainder (budgetIDR - totalIDR) when a budget was requested. */
+  remainderIDR?: number;
   priceStatus: string;
+  style?: 'detail' | 'compare' | 'bundle' | 'recommendation';
+  label?: string;
 }
 
 export interface ValidationContext {

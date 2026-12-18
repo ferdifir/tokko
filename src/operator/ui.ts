@@ -1,4 +1,4 @@
-import type { CameraConfig, CameraShotId, Product, StoreConfig, StoreInfoTopic } from '../config/types';
+import type { CameraConfig, CameraShotId, Product, ResolvedOffer, StoreConfig, StoreInfoTopic } from '../config/types';
 import { formatIDR, resolveAssetUrl } from '../config/assets';
 import type { StoreInfoAnswer } from '../commerce/catalog';
 
@@ -53,6 +53,9 @@ export class OperatorUi {
   private readonly loadEl = el<HTMLDivElement>('load');
   private readonly errorEl = el<HTMLDivElement>('error');
   private readonly statusEl = el<HTMLDivElement>('status');
+
+  /** Optional catalog lookup for multi-item offer lines (filled by Runtime). */
+  productLookup: Map<string, Product> | null = null;
 
   constructor(
     private readonly store: StoreConfig,
@@ -202,12 +205,33 @@ export class OperatorUi {
     this.caption.classList.remove('visible');
   }
 
-  showProduct(product: Product): void {
+  showProduct(product: Product, offer?: ResolvedOffer | null): void {
     this.productImage.src = resolveAssetUrl(product.image);
     this.productImage.alt = `Foto referensi ${product.name}`;
     this.productName.textContent = product.name;
     this.packEl.textContent = product.pack;
     this.priceEl.textContent = formatIDR(product.priceIDR);
+    const items = offer?.items ?? [];
+    const totalEl = this.product.querySelector('.productTotal');
+    const moreEl = this.product.querySelector('.productMore');
+    const multi = items.length > 1 || items.some((i) => i.quantity > 1);
+    if (totalEl instanceof HTMLElement) {
+      totalEl.textContent = multi ? `Total ${formatIDR(offer!.totalIDR)}${offer?.remainderIDR !== undefined ? ` · sisa ${formatIDR(offer.remainderIDR)}` : ''}` : '';
+      totalEl.style.display = multi ? '' : 'none';
+    }
+    const baseLabel = this.product.querySelector('.productBaseLabel');
+    if (baseLabel instanceof HTMLElement) baseLabel.style.display = multi ? 'none' : '';
+    if (moreEl instanceof HTMLElement) {
+      const extra = items.length - 1;
+      const lines = extra > 0
+        ? items.slice(1).map((i) => {
+          const p = this.productLookup?.get(i.skuId);
+          return `${i.quantity > 1 ? `${i.quantity}× ` : ''}${p ? `${p.name} ${p.pack}` : i.skuId} ${formatIDR(i.priceIDR)}`;
+        })
+        : [];
+      moreEl.textContent = lines.join(' · ');
+      moreEl.style.display = lines.length ? '' : 'none';
+    }
     this.product.classList.add('visible');
   }
 

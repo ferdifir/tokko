@@ -4,69 +4,69 @@
       "wide": {
         "width": 432,
         "height": 768,
-        "meanAbsDiff": 4.36
+        "meanAbsDiff": 0.51
       },
       "cctv": {
         "width": 432,
         "height": 768,
-        "meanAbsDiff": 1.96
+        "meanAbsDiff": 1.07
       },
       "cashier": {
         "width": 432,
         "height": 768,
-        "meanAbsDiff": 3.11
+        "meanAbsDiff": 2.61
       },
       "shelf": {
         "width": 432,
         "height": 768,
-        "meanAbsDiff": 5.57
+        "meanAbsDiff": 4.9
       },
       "door": {
         "width": 432,
         "height": 768,
-        "meanAbsDiff": 1.66
+        "meanAbsDiff": 0.45
       },
       "storage": {
         "width": 432,
         "height": 768,
-        "meanAbsDiff": 0.09
+        "meanAbsDiff": 0.06
       },
       "product": {
         "width": 432,
         "height": 768,
-        "meanAbsDiff": 0.66
+        "meanAbsDiff": 0.6
       }
     },
     "390x844": {
       "wide": {
         "width": 390,
         "height": 844,
-        "meanAbsDiff": 0.64
+        "meanAbsDiff": 0.3
       },
       "cctv": {
         "width": 390,
         "height": 844,
-        "meanAbsDiff": 1.36
+        "meanAbsDiff": 0.91
       },
       "cashier": {
         "width": 390,
         "height": 844,
-        "meanAbsDiff": 3.01
+        "meanAbsDiff": 1.99
       },
       "shelf": {
         "width": 390,
         "height": 844,
-        "meanAbsDiff": 5.53
+        "meanAbsDiff": 3.66
       },
       "door": {
         "width": 390,
         "height": 844,
-        "meanAbsDiff": 0.72
+        "meanAbsDiff": 0.64
       },
       "storage": {
         "width": 390,
         "height": 844,
-        "meanAbsDiff": 0.09
+        "meanAbsDiff": 0.05
       },
       "product": {
         "width": 390,

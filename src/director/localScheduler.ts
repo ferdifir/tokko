@@ -24,6 +24,12 @@ export class LocalScheduler {
   private readonly lastAt: Partial<Record<LocalKind, number>> = {};
   private lastStoreInfoAt = -Infinity;
   private lastPromoAt = -Infinity;
+  private lastProductAt = -Infinity;
+  /** docs/11: promo/ask-help must appear at least every 60–90s when unserved. */
+  private lastAskHelpAt = -Infinity;
+  /** docs/11: store info card is periodic every 2–4 min (showInfoIntervalMs). */
+  infoIntervalMsRange: [number, number] = [120000, 240000];
+  private nextInfoAt = -1;
   readonly history: Array<{ kind: LocalKind; at: number }> = [];
   nextAt = 0;
 
@@ -59,11 +65,97 @@ export class LocalScheduler {
   }
 
   /**
+   * docs/06: LocalPlanner forces a product scene within 60–90s without a
+   * product unless the service queue is full. `hasPendingService` tells the
+   * scheduler that viewer comments are waiting (queue not full => still force).
+   */
+  private needsProduct(simTimeSec: number, state: WorldState): boolean {
+    if (state.pendingComments.length > 0) return false;
+    return this.lastProductAt >= 0 && simTimeSec - this.lastProductAt >= 60;
+  }
+
+  private isProductPlan(plan: ScenePlan): boolean {
+    return plan.steps.some((st) => st.action === 'offer');
+  }
+
+  /** docs/11: ask-help / promo prompt when nothing has been served for 60–90s. */
+  private needsAskHelp(simTimeSec: number, state: WorldState): boolean {
+    if (state.pendingComments.length > 0) return false;
+    return simTimeSec - Math.max(this.lastAskHelpAt, this.lastPromoAt) >= 60;
+  }
+
+  /** docs/11: store info periodic 2–4 min (owner interval), seeded jitter. */
+  private needsInfo(simTimeSec: number, state: WorldState): boolean {
+    if (state.pendingComments.length > 0) return false;
+    if (this.nextInfoAt < 0) {
+      const [minMs, maxMs] = this.infoIntervalMsRange;
+      this.nextInfoAt = (minMs + this.rand() * Math.max(0, maxMs - minMs)) / 1000;
+    }
+    return simTimeSec >= this.nextInfoAt;
+  }
+
+  /**
    * Choose the next local beat if cadence allows. Returns null when it is not
    * time yet or no family is currently buildable.
    */
   pick(state: WorldState, simTimeSec: number, planner: LocalPlanner): SchedulerPick | null {
-    if (simTimeSec < this.nextAt) return null;
+    if (this.lastProductAt < 0) {
+      // first product beat is forced no later than 90s after start
+      this.lastProductAt = 0;
+    }
+    // A forced product beat ignores the beat cadence: docs/06 turns the 60–90s
+    // window into a hard requirement, so pre-empt a beat that would otherwise
+    // land late (e.g. waiting 14s for nextAt at t=60).
+    const forceDue = this.needsProduct(simTimeSec, state);
+    const infoDue = !forceDue && this.needsInfo(simTimeSec, state);
+    const askDue = !forceDue && !infoDue && this.needsAskHelp(simTimeSec, state);
+    if (!forceDue && !infoDue && !askDue && simTimeSec < this.nextAt) return null;
+    // Force a product beat when 60–90s passed without one and no viewer
+    // comments are waiting (the service queue is not full).
+    if (forceDue) {
+      // The forced beat ignores the promo cadence throttle: it is a coverage
+      // requirement (60–90s without a product), not a promo cadence beat.
+      if (planner.canBuild('promo', state)) {
+        const plan = planner.buildTheme(state, planner.nextRequestId()).plan;
+        if (plan) {
+          this.lastKind = 'promo';
+          this.lastAt.promo = simTimeSec;
+          this.lastPromoAt = simTimeSec;
+          this.lastProductAt = simTimeSec;
+          this.history.push({ kind: 'promo', at: simTimeSec });
+          this.nextAt = simTimeSec + 5 + this.rand() * 3;
+          return { kind: 'promo', plan };
+        }
+      }
+    }
+    // docs/11: periodic info toko card every 2–4 min when unserved.
+    if (infoDue && planner.canBuild('store_info', state)) {
+      const plan = planner.buildStoreInfo(state, planner.nextRequestId(), 'all');
+      if (plan) {
+        this.lastKind = 'store_info';
+        this.lastAt.store_info = simTimeSec;
+        this.lastStoreInfoAt = simTimeSec;
+        const [minMs, maxMs] = this.infoIntervalMsRange;
+        this.nextInfoAt = simTimeSec + (minMs + this.rand() * Math.max(0, maxMs - minMs)) / 1000;
+        this.history.push({ kind: 'store_info', at: simTimeSec });
+        this.nextAt = simTimeSec + 5 + this.rand() * 3;
+        return { kind: 'store_info', plan };
+      }
+    }
+    // docs/11: promo/ask-help prompt when unserved for 60–90s. The
+    // choose_yourself theme is a prompt-only beat ("Mau pilih sendiri?").
+    if (askDue && planner.canBuild('promo', state)) {
+      const plan = planner.buildTheme(state, planner.nextRequestId(), 'choose_yourself').plan;
+      if (plan) {
+        this.lastKind = 'promo';
+        this.lastAt.promo = simTimeSec;
+        this.lastPromoAt = simTimeSec;
+        this.lastAskHelpAt = simTimeSec;
+        this.history.push({ kind: 'promo', at: simTimeSec });
+        this.nextAt = simTimeSec + 5 + this.rand() * 3;
+        return { kind: 'promo', plan };
+      }
+    }
     for (let guard = 0; guard < FAMILIES.length * 2; guard++) {
       if (this.bag.length === 0) this.refill();
       const kind = this.bag[0]!;
@@ -73,8 +165,16 @@ export class LocalScheduler {
       if (!plan) continue;
       this.lastKind = kind;
       this.lastAt[kind] = simTimeSec;
-      if (kind === 'store_info') this.lastStoreInfoAt = simTimeSec;
-      if (kind === 'promo') this.lastPromoAt = simTimeSec;
+      if (kind === 'store_info') {
+        this.lastStoreInfoAt = simTimeSec;
+        const [minMs, maxMs] = this.infoIntervalMsRange;
+        this.nextInfoAt = simTimeSec + (minMs + this.rand() * Math.max(0, maxMs - minMs)) / 1000;
+      }
+      if (kind === 'promo') {
+        this.lastPromoAt = simTimeSec;
+        this.lastAskHelpAt = simTimeSec;
+      }
+      if (this.isProductPlan(plan)) this.lastProductAt = simTimeSec;
       this.history.push({ kind, at: simTimeSec });
       this.nextAt = simTimeSec + 5 + this.rand() * 3;
       return { kind, plan };

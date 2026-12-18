@@ -1,11 +1,15 @@
 import type {
-  CameraShotId, LinkTokEvent, PopulationEvent, QualityTier, SanitizedIntent, ScenePlan, ValidationContext, WorldState,
+  CameraShotId, LinkTokEvent, PopulationEvent, Product, QualityTier, SanitizedIntent, ScenePlan, ValidationContext, WorldState,
 } from './config/types';
 import { loadData, type LoadedData } from './config/loadData';
 import { StoreRenderer } from './rendering/storeRenderer';
 import { OperatorUi, type UiCallbacks } from './operator/ui';
 import { SpeechService } from './audio/speech';
 import { CatalogService, resolveStoreInfo } from './commerce/catalog';
+import { ExposureTracker } from './commerce/exposure';
+import { ReportingLog } from './commerce/reporting';
+import type { ResolvedOffer } from './config/types';
+import type { CommerceAnswer } from './commerce/resolver';
 import { AliasRegistry, advanceSimTime, createInitialState, reduce, type DomainAction, type ReducerEnv } from './core/reducer';
 import { parseLinkTokEvent, type ParseResult } from './linktok/parser';
 import { LinkTokClient } from './linktok/client';
@@ -19,7 +23,15 @@ class Runtime {
   readonly renderer: StoreRenderer;
   readonly speech: SpeechService;
   readonly catalogService: CatalogService;
+  readonly exposure: ExposureTracker;
+  readonly reporting: ReportingLog;
   readonly planner: LocalPlanner;
+  /** Resolved offers from recent service answers, keyed by offer id (validator uses this). */
+  readonly resolvedOffers = new Map<string, ResolvedOffer>();
+  lastAnswer: CommerceAnswer | null = null;
+  private nextInfoCardTimeout = 0;
+  /** Last served intent class (for reporting aggregates; never raw text). */
+  private currentIntentClass = 'ambient';
   readonly scheduler: LocalScheduler;
   readonly executor: ActionExecutor;
   readonly linktok: LinkTokClient;
@@ -28,6 +40,7 @@ class Runtime {
   readonly characterNames: Record<string, string> = {};
   readonly characterPitch: Record<string, { pitch: number; rate: number }> = {};
   state: WorldState;
+  readonly productLookup: Map<string, Product> = new Map();
   simTime = 0;
   paused = false;
   nextDecisionAt = 12;
@@ -54,7 +67,13 @@ class Runtime {
       else this.ui.hideCaption();
     });
     this.catalogService = new CatalogService(catalog);
+    this.exposure = new ExposureTracker(catalog);
+    this.reporting = new ReportingLog(`session-${Date.now().toString(36)}`);
     this.planner = new LocalPlanner({ store, catalog, characters, catalogService: this.catalogService });
+    const productLookup = new Map<string, Product>();
+    for (const p of catalog.products) productLookup.set(p.id, p);
+    this.ui.productLookup = productLookup;
+    this.productLookup = productLookup;
     this.aliasRegistry = new AliasRegistry(store.maxAliasRecords, store.viewerAliasTtlMs, store.population.maxViewerProxies);
     this.reducerEnv = { store, characters, aliasRegistry: this.aliasRegistry, paused: false };
     const runId = `run-${Date.now()}`;
@@ -74,7 +93,7 @@ class Runtime {
         setShotLabel: (shot) => this.ui.setShotLabel(shot),
         showCaption: (speaker, text) => this.ui.showCaption(speaker, text),
         hideCaption: () => this.ui.hideCaption(),
-        showProduct: (product) => this.ui.showProduct(product),
+        showProduct: (product, offer) => this.ui.showProduct(product, offer ?? null),
         clearProduct: () => this.ui.clearProduct(),
         showStoreInfo: (answer, topic) => this.ui.showStoreInfo(answer, topic),
         clearStoreInfo: () => this.ui.clearStoreInfo(),
@@ -88,9 +107,17 @@ class Runtime {
       onPropPatch: (propId, state, ownerActorId) => {
         this.dispatch({ type: 'prop_patch', propId, state, ownerActorId });
       },
-      onExposure: () => {
-        // M2 exposure accounting; M0 records render-confirmed visibility hooks only.
+      onExposureStart: (skuIds, offerId) => {
+        this.reporting.exposureStarted(skuIds, this.currentIntentClass, this.simTime * 1000, offerId);
       },
+      onExposure: (skuIds, visibleMs) => {
+        // Render-confirmed offer visibility (>=6s) from the executor; reducer is the
+        // single writer for WorldState.exposure, the tracker mirrors it for debt.
+        const out = this.dispatch({ type: 'exposure_record', skuIds, visibleMs, nowMs: this.simTime * 1000 });
+        this.exposure.absorb(out.state);
+        this.reporting.productExposed(skuIds, visibleMs, this.simTime * 1000);
+      },
+      resolveOffer: (offerId) => this.resolvedOffers.get(offerId) ?? null,
       onActorLifecycle: (actorId, lifecycle, waypoint) => {
         const existing = this.state.actors[actorId];
         if (!existing) return;
@@ -142,6 +169,8 @@ class Runtime {
         window.setTimeout(() => this.ui.clearStoreInfo(), 7000);
       }
     }, 4000);
+    // docs/11: info toko card periodically every 2–4 min (owner interval).
+    this.scheduleInfoCard();
 
     const resize = (): void => {
       const r = this.ui.stage.getBoundingClientRect();
@@ -151,6 +180,25 @@ class Runtime {
     window.addEventListener('resize', resize);
     new ResizeObserver(resize).observe(this.ui.stage);
     requestAnimationFrame((now) => this.loop(now));
+  }
+
+  /** Owner-configured 2–4 min periodic info-toko card (docs/11). */
+  private scheduleInfoCard(): void {
+    const [minMs, maxMs] = this.data.store.storeInfo.showInfoIntervalMs ?? [120000, 240000];
+    const delay = minMs + Math.random() * Math.max(0, maxMs - minMs);
+    window.clearTimeout(this.nextInfoCardTimeout);
+    this.nextInfoCardTimeout = window.setTimeout(() => {
+      if (!this.disposed) {
+        if (this.paused || !this.renderer.cameraRig.auto) {
+          this.scheduleInfoCard();
+          return;
+        }
+        const answer = resolveStoreInfo(this.data.store.storeInfo, 'all');
+        this.ui.showStoreInfo(answer, 'all');
+        window.setTimeout(() => this.ui.clearStoreInfo(), 8000);
+        this.scheduleInfoCard();
+      }
+    }, Math.round(delay));
   }
 
   private installWindowHooks(): void {
@@ -271,7 +319,8 @@ class Runtime {
       propIds: store.props.map((p) => p.id),
       propHome,
       phoneAt: propHome.phone,
-      offerIds: [],
+      offerIds: [...this.resolvedOffers.keys()],
+      resolvedOffer: this.resolvedOffers.values().next().value,
       maxActors: this.state.population.cap,
       cameraIds: store.cameras.map((c) => c.id),
       waypoints: store.waypoints.map((w) => w.id),
@@ -284,7 +333,7 @@ class Runtime {
     };
   }
 
-  private startPlan(plan: ScenePlan): boolean {
+  startPlan(plan: ScenePlan): boolean {
     const check = validateScenePlan(plan, this.validationContext(plan));
     if (!check.ok) {
       console.warn(`[director] rejected ${plan.sceneId} (${check.stage}): ${check.reason}`);
@@ -296,6 +345,9 @@ class Runtime {
     this.currentSceneId = plan.sceneId;
     const deadlineMs = this.simTime * 1000 + plan.steps.reduce((s, st) => s + st.timeoutMs, 0);
     this.dispatch({ type: 'start_scene', sceneId: plan.sceneId, deadlineMs, actors: Object.keys(plan.actorGenerations) });
+    const planKind = plan.planKind;
+    const startedAt = this.simTime * 1000;
+    const offerSkus = plan.steps.flatMap((st) => (st.action === 'offer' && 'skuIds' in st ? st.skuIds : []));
     const promise = this.executor.execute(plan, abort.signal).then((outcome) => {
       if (this.currentAbort === abort) {
         this.currentAbort = null;
@@ -303,6 +355,9 @@ class Runtime {
         this.currentPlanPromise = null;
         this.dispatch({ type: 'finish_scene', sceneId: plan.sceneId });
         this.scheduler.noteFinished(this.simTime);
+        if (planKind === 'service' || planKind === 'social') {
+          this.reporting.serviceCompleted(this.currentIntentClass, this.simTime * 1000 - startedAt, this.simTime * 1000, offerSkus.length ? offerSkus : undefined);
+        }
       }
       if (outcome.status === 'failed') console.warn(`[scene] ${plan.sceneId} failed: ${outcome.reason}`);
     });
@@ -314,9 +369,30 @@ class Runtime {
     if (this.paused) return;
     this.dispatch({ type: 'consume_comment', id: intent.id });
     const requestId = this.planner.nextRequestId();
-    const plan = intent.kind === 'store_info'
-      ? this.planner.buildStoreInfo(this.state, requestId)
-      : this.planner.buildPromo(this.state, requestId, intent.query);
+    const atMs = this.simTime * 1000;
+    this.currentIntentClass = intent.kind;
+    this.reporting.serviceAck(intent.kind, atMs);
+    if (intent.kind === 'store_info') {
+      const plan = this.planner.buildStoreInfo(this.state, requestId, intent.topic ?? 'all');
+      this.startPlan(plan);
+      return;
+    }
+    let enriched = intent;
+    if (!intent.service) {
+      enriched = { ...intent, service: this.planner.resolveIntent(intent) };
+    }
+    const draft = enriched.service!;
+    this.lastAnswer = { kind: draft.kind as CommerceAnswer['kind'], speech: draft.speech, offers: draft.offers, notes: draft.notes };
+    for (const offer of draft.offers) {
+      this.resolvedOffers.set(offer.id, offer);
+      this.reporting.offerResolved(offer, draft.kind, atMs);
+    }
+    while (this.resolvedOffers.size > 24) {
+      const first = this.resolvedOffers.keys().next().value as string | undefined;
+      if (!first) break;
+      this.resolvedOffers.delete(first);
+    }
+    const plan = this.planner.buildService(this.state, requestId, enriched);
     this.startPlan(plan);
   }
 
@@ -534,6 +610,25 @@ async function boot(): Promise<void> {
     },
     setQuality: (tier: QualityTier) => runtime!.setQuality(tier),
     schedulerHistory: () => runtime!.scheduler.history,
+    get lastAnswer() {
+      return runtime!.lastAnswer;
+    },
+    /** M2 operator helper: show a specific build theme (budget mini, regular gift, ...). */
+    startTheme: (theme: string) => {
+      const plan = runtime!.planner.buildTheme(runtime!.state, runtime!.planner.nextRequestId(), theme as never);
+      for (const step of plan.plan.steps) {
+        if (step.action === 'offer' && 'skuIds' in step) {
+          const offer = plan.result.offer;
+          if (offer) runtime!.resolvedOffers.set(offer.id, offer);
+        }
+      }
+      return runtime!.startPlan(plan.plan);
+    },
+    exposure: () => runtime!.exposure.snapshot(),
+    /** docs/06 reporting: internal event log snapshot + aggregate (no raw text). */
+    reporting: () => runtime!.reporting.snapshot(),
+    reportAggregate: () => runtime!.reporting.aggregate(),
+    resetReport: () => runtime!.reporting.reset(),
   };
   (window as unknown as { __livingStore?: typeof api }).__livingStore = api;
 }
