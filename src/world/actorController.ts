@@ -285,6 +285,15 @@ export class ActorController {
         const idx = this.itineraryIndex[name] ?? 0;
         const [node, p, f] = path[idx % path.length]!;
         this.itineraryIndex[name] = idx + 1;
+        const target = this.nav.has(node) ? this.nav.get(node) : null;
+        const blocked = target && [...this.rigs.entries()].some(([otherId, other]) => (
+          otherId !== name && other.active
+          && Math.hypot(other.g.position.x - target.x, other.g.position.z - target.z) < 0.6
+        ));
+        if (blocked) {
+          c.next = simTime + 2 + Math.random() * 2;
+          continue;
+        }
         this.go(name, node, p, f, simTime);
         c.next = simTime + 12 + Math.random() * 3;
       }
@@ -302,6 +311,44 @@ export class ActorController {
       const wasWalking = !!rig.target;
       updateCharacterRig(rig, dt, simTime);
       if (wasWalking && !rig.target) this.resolveArrival(id);
+    }
+    this.separateActors();
+  }
+
+  /** Keep active characters from standing in the same spot (soft separation, staff anchored). */
+  private separateActors(): void {
+    const MIN_SEP = 0.5;
+    const active = [...this.rigs.entries()].filter(([, r]) => r.active);
+    for (let i = 0; i < active.length; i++) {
+      const [idA, a] = active[i]!;
+      for (let j = i + 1; j < active.length; j++) {
+        const [idB, b] = active[j]!;
+        let dx = b.g.position.x - a.g.position.x;
+        let dz = b.g.position.z - a.g.position.z;
+        let dist = Math.hypot(dx, dz);
+        if (dist >= MIN_SEP) continue;
+        if (dist < 1e-4) {
+          const ang = ((i * 37 + j * 101) % 360) * Math.PI / 180;
+          dx = Math.cos(ang) * 0.01;
+          dz = Math.sin(ang) * 0.01;
+          dist = 0.01;
+        }
+        const wa = idA === 'kasir' ? 0 : 1;
+        const wb = idB === 'kasir' ? 0 : 1;
+        const total = wa + wb;
+        if (total === 0) continue;
+        const push = (MIN_SEP - dist) * 0.35;
+        const ux = dx / dist;
+        const uz = dz / dist;
+        if (wa) {
+          a.g.position.x -= ux * push * (wa / total) * 2;
+          a.g.position.z -= uz * push * (wa / total) * 2;
+        }
+        if (wb) {
+          b.g.position.x += ux * push * (wb / total) * 2;
+          b.g.position.z += uz * push * (wb / total) * 2;
+        }
+      }
     }
   }
 

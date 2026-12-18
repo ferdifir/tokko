@@ -9,7 +9,7 @@ const read = <T>(p: string): T => JSON.parse(fs.readFileSync(p, 'utf8')) as T;
 const store = read<StoreConfig>('data/store.json');
 const catalog = read<Catalog>('data/catalog.json');
 
-function makeHost(options: { abortAtSleepCall?: number; controller?: AbortController; hangAtSleepCall?: number } = {}) {
+function makeHost(options: { abortAtSleepCall?: number; controller?: AbortController; hangAtSleepCall?: number; hangSpeech?: boolean } = {}) {
   const log: string[] = [];
   const rigs = new Map<string, { pose: string; talkUntil: number }>();
   for (const id of ['kasir', 'pramuniaga', 'npc-1', 'npc-4', 'kurir', 'bos']) rigs.set(id, { pose: 'idle', talkUntil: 0 });
@@ -74,7 +74,10 @@ function makeHost(options: { abortAtSleepCall?: number; controller?: AbortContro
       clearStoreInfo: () => undefined,
     },
     speech: {
-      speak: (req: { speaker: string; text: string }) => speechCalls.push({ speaker: req.speaker, text: req.text }),
+      speak: (req: { speaker: string; text: string }) => {
+        speechCalls.push({ speaker: req.speaker, text: req.text });
+        return options.hangSpeech ? new Promise<void>(() => undefined) : Promise.resolve();
+      },
       cancel: () => {
         speechCancelled += 1;
       },
@@ -144,7 +147,7 @@ describe('ActionExecutor seams', () => {
       ],
       actorGenerations: { kasir: 1 },
     };
-    const h = makeHost({ hangAtSleepCall: 2 });
+    const h = makeHost({ hangSpeech: true });
     const executor = new ActionExecutor(h.host);
     const outcome = await executor.execute(plan, new AbortController().signal);
     expect(outcome.status).toBe('failed');

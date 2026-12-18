@@ -237,7 +237,7 @@ export class ActionExecutor {
       }
       case 'speak': {
         const voice = this.voice(step.actorId);
-        this.host.speech.speak({
+        const done = this.host.speech.speak({
           speaker: this.speakerName(step.actorId),
           text: step.text,
           pitch: voice.pitch,
@@ -246,11 +246,10 @@ export class ActionExecutor {
         });
         const rig = this.host.actors.get(step.actorId);
         if (rig) {
-          rig.talkUntil = simTime + Math.min(step.timeoutMs / 1000, Math.max(1.5, step.text.length * 0.055));
+          rig.talkUntil = simTime + Math.min(step.timeoutMs / 1000, Math.max(1.5, step.text.length * 0.08));
           rig.pose = 'talk';
         }
-        const holdMs = Math.min(step.timeoutMs - 100, Math.max(1800, step.text.length * 55));
-        await this.sleep(holdMs, signal);
+        await done;
         this.host.ui.hideCaption();
         return;
       }
@@ -260,15 +259,14 @@ export class ActionExecutor {
           fictional_customer: 'Telepon · Pelanggan fiktif',
           fictional_delivery: 'Telepon · Kurir fiktif',
         };
-        this.host.speech.speak({
+        const done = this.host.speech.speak({
           speaker: roleLabel[step.callerRole] ?? 'Telepon',
           text: step.text,
           pitch: 0.85,
           rate: 1.0,
           locale: 'id-ID',
         });
-        const holdMs = Math.min(step.timeoutMs - 100, Math.max(1800, step.text.length * 55));
-        await this.sleep(holdMs, signal);
+        await done;
         this.host.ui.hideCaption();
         return;
       }
@@ -309,15 +307,14 @@ export class ActionExecutor {
       case 'store_info': {
         const answer = resolveStoreInfo(this.host.store.storeInfo, step.topic);
         this.host.ui.showStoreInfo(answer, step.topic);
-        this.host.speech.speak({
+        const done = this.host.speech.speak({
           speaker: this.speakerName(step.actorId),
           text: answer.tts,
           pitch: this.voice(step.actorId).pitch,
           rate: this.voice(step.actorId).rate,
           locale: 'id-ID',
         });
-        const holdMs = Math.min(step.timeoutMs - 100, Math.max(3000, answer.tts.length * 45));
-        await this.sleep(holdMs, signal);
+        await done;
         this.host.ui.clearStoreInfo();
         return;
       }

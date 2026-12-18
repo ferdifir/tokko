@@ -124,6 +124,22 @@
 - Catatan/risiko tersisa: pada HP, curl host ke `/scene/` bisa hang saat proses LinkTok di-freeze OS di background (temuan M0 tetap berlaku; membawa LinkTok ke foreground lalu kembali ke Chrome memulihkan sesi tanpa reload). Perubahan kecepatan jalan non-staf 0,83→1,15 hanya memengaruhi animasi gerak (shot statis V2 tidak berubah); screenshot desktop/compare tidak diulang setelah perubahan ini. Uji 4 jam, TTS audible, dan capture TikTok belum dilakukan.
 - Next action: review owner bukti M1 (HP + test 33/33 + ZIP baru); setelah gate M1 disetujui lanjut M2.
 
+## 2026-12-18 — Perbaikan overlap karakter & dialog terpotong (temuan owner di HP)
+
+- Masalah yang dilaporkan owner: (1) karakter bisa berhenti di titik yang sama sehingga tampak menyatu; (2) saat suara aktif, penjelasan terpotong diganti dialog/suara lain sebelum selesai.
+- Perubahan:
+  - `src/director/localPlanner.ts`: helper `spotTaken`/`pickSpot` — `tukar_uang`, `dua_pengunjung`, `visitor` memilih spot kosong (tidak menimpa aktor lain); `finish()` menghitung timeout bicara dari panjang teks (`100 ms/char + 600`, clamp 2500–14000) sehingga selaras dengan TTS HP (~97 ms/char); total tetap ≤45s (enter 9000, move gudang 11000, exit tukar/bos 8000–9000, store_info 15000).
+  - `src/audio/speech.ts`: `speak()` kini mengembalikan Promise yang resolve saat `utterance.onend/onerror` (atau durasi caption saat suara mati); teks >110 karakter memakai rate minimal 1.4; `cancel()` menyelesaikan promise pending.
+  - `src/scene/actionExecutor.ts`: step `speak`, `phone_voice`, `store_info` menunggu speech selesai sebelum lanjut/clear kartu; tidak ada lagi batas holdMs tetap yang memotong kalimat.
+  - `src/main.ts`: tombol suara tidak memutar sapaan pembuka jika scene sedang aktif (tidak memotong dialog berjalan).
+  - `src/world/actorController.ts`: soft separation antar aktor aktif (min 0.5 unit, kasir anchored) dan pramuniaga tidak memilih node itinerary yang sedang ditempati aktor lain.
+- Verifikasi aktual:
+  - `npx tsc --noEmit` bersih; `npx vitest run` **33/33 lulus**; `npx vite build` sukses (`index-BOx-OiRI.js`).
+  - Uji HP (TECNO LH6n, Chrome, build `index-BOx-OiRI.js`): `store_info` dengan suara aktif — kalimat pembuka + info toko berjalan penuh; caption & kartu Info Toko bertahan ±14,6 detik sampai TTS selesai (sebelumnya terpotong ±6,9 detik), scene selesai setelah suara habis, tidak ada dialog lain menimpa.
+  - Uji HP 90 detik dengan trigger `tukar_uang`, `dua_pengunjung`, `bos`, `salah_label`, `promo`: jarak minimum antar aktor aktif **0,486 unit** (ambang 0,5), 0 sampel pasangan <0,35, 0 duplikat waypoint non-staf, 0 error.
+  - ZIP diperbarui: `artifacts/tugu-malang-living-store-m1-dist.zip` 619.439 B, 45 file, SHA-256 `867b3a6aa5a8989b69dc59c3373d74116b20d4c7c624326d21d7e57fc5c25cba`.
+- Catatan: perubahan rate bicara hanya untuk teks panjang (>110 karakter, minimal 1,4) agar penjelasan panjang selesai dalam batas 15 detik per step; belum diuji pada perangkat TTS lain.
+
 ## Template catatan sesi (append)
 - Tanggal / commit / milestone:
 - Tujuan & perubahan (file):

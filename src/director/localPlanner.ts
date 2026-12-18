@@ -52,6 +52,11 @@ export class LocalPlanner {
     return [...set];
   }
 
+  /** Conservative wall-clock budget for a spoken line (phone TTS measured ~97ms/char). */
+  private speechTimeout(text: string): number {
+    return Math.max(2500, Math.min(14000, Math.ceil(text.length * 100 + 600)));
+  }
+
   private finish(
     state: WorldState,
     requestId: string,
@@ -60,7 +65,12 @@ export class LocalPlanner {
     storySummary: string,
     steps: SceneStep[],
   ): ScenePlan {
-    const used = this.usedActors(steps);
+    const timed = steps.map((st) => (
+      st.action === 'speak' || st.action === 'phone_voice'
+        ? { ...st, timeoutMs: this.speechTimeout(st.text) }
+        : st
+    ));
+    const used = this.usedActors(timed);
     return {
       schemaVersion: 2,
       sceneId: `${planKind}-${requestId}`,
@@ -70,7 +80,7 @@ export class LocalPlanner {
       title,
       storySummary,
       threadId: null,
-      steps,
+      steps: timed,
       actorGenerations: this.generation(state, used),
     };
   }
@@ -227,7 +237,7 @@ export class LocalPlanner {
     const steps: SceneStep[] = [
       { action: 'camera', timeoutMs: 1000, shot: 'door', durationMs: 500 },
       { action: 'speak', timeoutMs: 6000, actorId: 'kasir', text: 'Saya bantu tunjukkan alamat dan info tokonya, Kak.', tone: 'friendly' },
-      { action: 'store_info', timeoutMs: 12000, actorId: 'kasir', topic: 'all' },
+      { action: 'store_info', timeoutMs: 15000, actorId: 'kasir', topic: 'all' },
       { action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 },
     ];
     return this.finish(state, requestId, 'service', 'Info toko', 'Alamat, jam buka, dan kontak dari data owner.', steps);
@@ -247,9 +257,10 @@ export class LocalPlanner {
     if (isActive(state.actors.pramuniaga)) {
       steps.push({ action: 'animate', timeoutMs: 1200, actorId: 'pramuniaga', animation: 'wave', durationMs: 800 });
     }
-    steps.push({ action: 'enter', timeoutMs: 10000, actorId: 'kurir', targetId: 'junction' });
+    steps.push({ action: 'enter', timeoutMs: 9000, actorId: 'kurir', targetId: 'junction' });
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'cctv', durationMs: 500 });
-    steps.push({ action: 'move', timeoutMs: 12000, actorId: 'kurir', targetId: 'mini_display' });
+    const browseTarget = this.pickSpot(state, 'kurir', 'mini_display') ?? 'mini_display';
+    steps.push({ action: 'move', timeoutMs: 12000, actorId: 'kurir', targetId: browseTarget });
     steps.push({ action: 'exit', timeoutMs: 14000, actorId: 'kurir' });
     return this.finish(state, requestId, 'browse', 'Pengunjung masuk', 'Pengunjung virtual ilustratif masuk lewat pintu lalu melihat etalase; bukan identitas nyata.', steps.slice(0, 8));
   }
@@ -259,15 +270,15 @@ export class LocalPlanner {
     const kurir = state.actors.kurir;
     if (isActive(kurir)) {
       steps.push({ action: 'camera', timeoutMs: 800, shot: 'storage', targetId: 'storage_door', durationMs: 500 });
-      steps.push({ action: 'move', timeoutMs: 12000, actorId: 'kurir', targetId: 'storage_door' });
+      steps.push({ action: 'move', timeoutMs: 11000, actorId: 'kurir', targetId: 'storage_door' });
       steps.push({ action: 'exit', timeoutMs: 14000, actorId: 'kurir' });
       return this.finish(state, requestId, 'delivery', 'Kurir keluar', 'Kurir fiksi menyelesaikan pengantaran demo.', steps);
     }
     if (!this.canEnter(state, 'kurir')) return null;
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'door', durationMs: 500 });
-    steps.push({ action: 'enter', timeoutMs: 10000, actorId: 'kurir', targetId: 'junction' });
+    steps.push({ action: 'enter', timeoutMs: 9000, actorId: 'kurir', targetId: 'junction' });
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'cctv', durationMs: 500 });
-    steps.push({ action: 'move', timeoutMs: 12000, actorId: 'kurir', targetId: 'storage_door' });
+    steps.push({ action: 'move', timeoutMs: 11000, actorId: 'kurir', targetId: 'storage_door' });
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'storage', targetId: 'storage_door', durationMs: 500 });
     if (isActive(state.actors.pramuniaga)) {
       steps.push({
@@ -300,7 +311,7 @@ export class LocalPlanner {
     if (!active && !this.canEnter(state, 'bos')) return null;
     const steps: SceneStep[] = [];
     if (!active) {
-      steps.push({ action: 'enter', timeoutMs: 10000, actorId: 'bos', targetId: 'junction' });
+      steps.push({ action: 'enter', timeoutMs: 9000, actorId: 'bos', targetId: 'junction' });
     }
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'dialogue', durationMs: 600 });
     steps.push({ action: 'face', timeoutMs: 1200, actorId: 'bos', targetId: 'kasir' });
@@ -313,7 +324,7 @@ export class LocalPlanner {
       action: 'speak', timeoutMs: 6500, actorId: 'kasir',
       text: 'Belum ada data penjualan, Pak. Etalase sudah rapi dan kami siap memperkenalkan produknya.', tone: 'friendly',
     });
-    steps.push({ action: 'exit', timeoutMs: 14000, actorId: 'bos' });
+    steps.push({ action: 'exit', timeoutMs: 9000, actorId: 'bos' });
     return this.finish(state, requestId, 'story', 'Bos mengecek toko', 'Bos fiksi bertanya soal penjualan; staf menjawab jujur tanpa angka dan menawarkan etalase siap.', steps.slice(0, 8));
   }
 
@@ -323,13 +334,18 @@ export class LocalPlanner {
     const steps: SceneStep[] = [];
     let npcId: string;
     if (activeNpcs.length > 0) {
-      npcId = activeNpcs[activeNpcs.length - 1]!;
-      steps.push({ action: 'move', timeoutMs: 12000, actorId: npcId, targetId: 'counter_customer' });
+      const atCounter = activeNpcs.find((id) => state.actors[id]?.waypoint === 'counter_customer');
+      npcId = atCounter ?? activeNpcs[activeNpcs.length - 1]!;
+      const target = this.pickSpot(state, npcId, 'counter_customer') ?? 'counter_customer';
+      if (state.actors[npcId]?.waypoint !== target) {
+        steps.push({ action: 'move', timeoutMs: 13000, actorId: npcId, targetId: target });
+      }
     } else {
       const inactive = this.inactiveByRole(state, 'fictional_customer');
       if (!inactive.length || !this.canEnter(state, inactive[0]!)) return null;
       npcId = inactive[0]!;
-      steps.push({ action: 'enter', timeoutMs: 10000, actorId: npcId, targetId: 'counter_customer' });
+      const target = this.pickSpot(state, npcId, 'counter_customer') ?? 'counter_customer';
+      steps.push({ action: 'enter', timeoutMs: 9000, actorId: npcId, targetId: target });
     }
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'dialogue', durationMs: 600 });
     steps.push({
@@ -345,7 +361,7 @@ export class LocalPlanner {
       action: 'speak', timeoutMs: 4000, actorId: npcId,
       text: 'Baik, terima kasih infonya, Mbak.', tone: 'friendly',
     });
-    steps.push({ action: 'exit', timeoutMs: 14000, actorId: npcId });
+    steps.push({ action: 'exit', timeoutMs: 8000, actorId: npcId });
     return this.finish(state, requestId, 'social', 'Tukar uang', 'Tamu fiksi bertanya tukar uang; kasir menjawab tidak melayani transaksi dan menyebut etalase.', steps.slice(0, 8));
   }
 
@@ -358,12 +374,17 @@ export class LocalPlanner {
     if (activeNpcs.length >= 2) {
       a = activeNpcs[0]!;
       b = activeNpcs[1]!;
+      if (state.actors[a]?.waypoint === state.actors[b]?.waypoint) {
+        const target = this.pickSpot(state, b);
+        if (target) steps.push({ action: 'move', timeoutMs: 12000, actorId: b, targetId: target });
+      }
     } else if (activeNpcs.length === 1) {
       a = activeNpcs[0]!;
       const inactive = this.inactiveByRole(state, 'fictional_customer').filter((id) => id !== a);
       if (!inactive.length || !this.canEnter(state, inactive[0]!)) return null;
       b = inactive[0]!;
-      steps.push({ action: 'enter', timeoutMs: 10000, actorId: b, targetId: 'center_front' });
+      const target = this.pickSpot(state, b, 'center_front') ?? 'center_front';
+      steps.push({ action: 'enter', timeoutMs: 9000, actorId: b, targetId: target });
     } else {
       return null;
     }
@@ -427,6 +448,21 @@ export class LocalPlanner {
       if (a.lifecycle !== 'inactive' && a.role !== 'cashier' && a.role !== 'sales_assistant') used.add(a.waypoint);
     }
     const spot = BROWSE_SPOTS.find((s) => !used.has(s.id));
+    return spot?.id ?? null;
+  }
+
+  /** True when another occupied actor already stands at this spot. */
+  private spotTaken(state: WorldState, spotId: string, actorId: string): boolean {
+    return Object.entries(state.actors).some(
+      ([id, a]) => id !== actorId && a.lifecycle !== 'inactive' && a.waypoint === spotId,
+    );
+  }
+
+  /** Prefer a requested spot when free, otherwise pick any other unoccupied browse spot. */
+  private pickSpot(state: WorldState, actorId: string, preferred?: string): string | null {
+    if (preferred && !this.spotTaken(state, preferred, actorId)) return preferred;
+    const own = state.actors[actorId]?.waypoint;
+    const spot = BROWSE_SPOTS.find((s) => s.id !== own && !this.spotTaken(state, s.id, actorId));
     return spot?.id ?? null;
   }
 }

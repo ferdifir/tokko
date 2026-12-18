@@ -377,10 +377,13 @@ class Runtime {
     this.ui.setSoundUi(on);
     if (on) {
       this.speech.unlock();
-      this.speech.speak({ speaker: 'Mbak Nara', text: 'Selamat datang di toko virtual Tugu Malang.', pitch: 1.11, rate: 1.02 });
-      window.setTimeout(() => {
-        if (!this.currentPlanPromise) this.ui.hideCaption();
-      }, 3000);
+      if (!this.currentPlanPromise) {
+        void this.speech
+          .speak({ speaker: 'Mbak Nara', text: 'Selamat datang di toko virtual Tugu Malang.', pitch: 1.11, rate: 1.02 })
+          .then(() => {
+            if (!this.currentPlanPromise) this.ui.hideCaption();
+          });
+      }
     }
   }
 
