@@ -1,0 +1,308 @@
+import type { CameraConfig, CameraShotId, Product, StoreConfig, StoreInfoTopic } from '../config/types';
+import { formatIDR, resolveAssetUrl } from '../config/assets';
+import type { StoreInfoAnswer } from '../commerce/catalog';
+
+export interface UiCallbacks {
+  onShot: (id: CameraShotId, manual: boolean) => void;
+  onAutoToggle: () => void;
+  onSoundToggle: () => void;
+  onPauseToggle: () => void;
+  onQualityToggle: () => void;
+  onVisitor: () => void;
+  onPromo: () => void;
+  onPhone: () => void;
+  onDelivery: () => void;
+  onInfo: () => void;
+  onComment: (q: string) => void;
+  onWsToggle: () => void;
+}
+
+function el<T extends HTMLElement>(id: string): T {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`Elemen UI #${id} tidak ditemukan`);
+  return node as T;
+}
+
+export class OperatorUi {
+  readonly stage: HTMLElement;
+  readonly world: HTMLElement;
+  private panelOpen = false;
+  private uiTimer = 0;
+  private readonly shotLabel = el<HTMLSpanElement>('shotLabel');
+  private readonly caption = el<HTMLDivElement>('caption');
+  private readonly speakerEl = el<HTMLDivElement>('speaker');
+  private readonly lineEl = el<HTMLDivElement>('line');
+  private readonly product = el<HTMLDivElement>('product');
+  private readonly productImage = el<HTMLImageElement>('productImage');
+  private readonly productName = el<HTMLElement>('productName');
+  private readonly packEl = el<HTMLElement>('pack');
+  private readonly priceEl = el<HTMLElement>('price');
+  private readonly storeInfoEl = el<HTMLElement>('storeInfo');
+  private readonly menuPanel = el<HTMLDivElement>('menuPanel');
+  private readonly menuBtn = el<HTMLButtonElement>('menuBtn');
+  private readonly autoBtn = el<HTMLButtonElement>('autoBtn');
+  private readonly soundBtn = el<HTMLButtonElement>('soundBtn');
+  private readonly pauseBtn = el<HTMLButtonElement>('pauseBtn');
+  private readonly qualityBtn = el<HTMLButtonElement>('qualityBtn');
+  private readonly wsBtn = el<HTMLButtonElement>('wsBtn');
+  private readonly linkStatus = el<HTMLDivElement>('linkStatus');
+  private readonly cameraButtons = el<HTMLDivElement>('cameraButtons');
+  private readonly commentInput = el<HTMLInputElement>('commentInput');
+  private readonly controls = el<HTMLDivElement>('controls');
+  private readonly startHint = el<HTMLDivElement>('startHint');
+  private readonly loadEl = el<HTMLDivElement>('load');
+  private readonly errorEl = el<HTMLDivElement>('error');
+  private readonly statusEl = el<HTMLDivElement>('status');
+
+  constructor(
+    private readonly store: StoreConfig,
+    private readonly callbacks: UiCallbacks,
+  ) {
+    this.stage = el<HTMLElement>('stage');
+    this.world = el<HTMLElement>('world');
+    this.applyStoreInfoCard(store.storeInfo);
+    for (const cam of store.cameras) this.addCameraButton(cam);
+    this.wire();
+  }
+
+  private applyStoreInfoCard(info: StoreConfig['storeInfo']): void {
+    const parts = info.address.split(',').map((s) => s.trim()).filter(Boolean);
+    const head = parts[0] ?? info.address;
+    const rest = parts.slice(1);
+    const addrEl = this.storeInfoEl.querySelector('.infoAddr');
+    const descEl = this.storeInfoEl.querySelector('.infoDesc');
+    const timeEl = this.storeInfoEl.querySelector('.infoTime');
+    const phoneEl = this.storeInfoEl.querySelector('.infoPhone');
+    if (addrEl) addrEl.textContent = head;
+    if (descEl) {
+      descEl.textContent = '';
+      rest.forEach((line, i) => {
+        if (i > 0) descEl.appendChild(document.createElement('br'));
+        descEl.appendChild(document.createTextNode(line));
+      });
+    }
+    if (timeEl) {
+      timeEl.textContent = '';
+      const m = info.hoursDisplay.match(/^(.*?)(\d.*)$/);
+      if (m) {
+        timeEl.appendChild(document.createTextNode(m[1]!.trim() + ' '));
+        timeEl.appendChild(document.createElement('br'));
+        timeEl.appendChild(document.createTextNode(m[2]!));
+      } else {
+        timeEl.textContent = info.hoursDisplay;
+      }
+    }
+    if (phoneEl) phoneEl.textContent = info.contact;
+  }
+
+  private addCameraButton(cam: CameraConfig): void {
+    const labels: Record<string, string> = {
+      wide: 'Wide', cctv: 'CCTV', cashier: 'Kasir', shelf: 'Rak', door: 'Pintu',
+      storage: 'Gudang', product: 'Produk', dialogue: 'Dialog',
+    };
+    const b = document.createElement('button');
+    b.textContent = labels[cam.id] ?? cam.id;
+    b.type = 'button';
+    b.dataset.shot = cam.id;
+    b.addEventListener('click', () => this.callbacks.onShot(cam.id, true));
+    this.cameraButtons.appendChild(b);
+  }
+
+  private wire(): void {
+    this.menuBtn.onclick = () => this.togglePanel();
+    this.autoBtn.onclick = () => {
+      this.callbacks.onAutoToggle();
+      this.closePanel();
+    };
+    this.soundBtn.onclick = () => {
+      this.callbacks.onSoundToggle();
+      this.showControls();
+    };
+    this.pauseBtn.onclick = () => this.callbacks.onPauseToggle();
+    this.qualityBtn.onclick = () => this.callbacks.onQualityToggle();
+    el<HTMLButtonElement>('fullBtn').onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await this.stage.requestFullscreen();
+      } catch {
+        this.linkStatus.textContent = 'Fullscreen tidak didukung browser ini.';
+      }
+    };
+    el<HTMLButtonElement>('cleanBtn').onclick = () => {
+      document.body.classList.add('clean');
+      this.panelOpen = false;
+      this.menuPanel.hidden = true;
+    };
+    el<HTMLButtonElement>('visitorBtn').onclick = () => {
+      this.closePanel();
+      this.callbacks.onVisitor();
+    };
+    el<HTMLButtonElement>('promoBtn').onclick = () => {
+      this.closePanel();
+      this.callbacks.onPromo();
+    };
+    el<HTMLButtonElement>('infoBtn').onclick = () => {
+      this.closePanel();
+      this.callbacks.onInfo();
+    };
+    el<HTMLButtonElement>('phoneBtn').onclick = () => {
+      this.closePanel();
+      this.callbacks.onPhone();
+    };
+    el<HTMLButtonElement>('deliveryBtn').onclick = () => {
+      this.closePanel();
+      this.callbacks.onDelivery();
+    };
+    el<HTMLButtonElement>('wsBtn').onclick = () => this.callbacks.onWsToggle();
+    el<HTMLFormElement>('commentBox').onsubmit = (e) => {
+      e.preventDefault();
+      const q = this.commentInput.value.trim();
+      if (q) {
+        this.closePanel();
+        this.callbacks.onComment(q);
+        this.commentInput.value = '';
+      }
+    };
+    this.world.addEventListener('pointerdown', () => {
+      if (document.body.classList.contains('clean')) document.body.classList.remove('clean');
+      this.showControls();
+      if (this.panelOpen) this.closePanel();
+    });
+    window.addEventListener('keydown', (e) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (e.key === ' ') {
+        e.preventDefault();
+        this.showControls();
+      }
+      const i = Number(e.key) - 1;
+      const ids = this.store.cameras.map((c) => c.id);
+      if (i >= 0 && i < ids.length) this.callbacks.onShot(ids[i]!, true);
+    });
+  }
+
+  setShotLabel(shot: CameraShotId): void {
+    const meta: Record<string, { num: string; name: string }> = {
+      wide: { num: '01', name: 'WIDE' }, cctv: { num: '02', name: 'CCTV' },
+      cashier: { num: '03', name: 'KASIR' }, shelf: { num: '04', name: 'ETALASE' },
+      door: { num: '05', name: 'PINTU' }, storage: { num: '06', name: 'GUDANG' },
+      product: { num: '07', name: 'PRODUK' }, dialogue: { num: '08', name: 'DIALOG' },
+    };
+    const m = meta[shot] ?? { num: '01', name: 'WIDE' };
+    this.shotLabel.textContent = `CAM ${m.num} · ${m.name}`;
+    document.querySelectorAll<HTMLElement>('[data-shot]').forEach((e) => e.classList.toggle('active', e.dataset.shot === shot));
+  }
+
+  showCaption(speaker: string, text: string): void {
+    this.speakerEl.textContent = speaker;
+    this.lineEl.textContent = text;
+    this.caption.classList.add('visible');
+  }
+
+  hideCaption(): void {
+    this.caption.classList.remove('visible');
+  }
+
+  showProduct(product: Product): void {
+    this.productImage.src = resolveAssetUrl(product.image);
+    this.productImage.alt = `Foto referensi ${product.name}`;
+    this.productName.textContent = product.name;
+    this.packEl.textContent = product.pack;
+    this.priceEl.textContent = formatIDR(product.priceIDR);
+    this.product.classList.add('visible');
+  }
+
+  clearProduct(): void {
+    this.product.classList.remove('visible');
+  }
+
+  showStoreInfo(_answer: StoreInfoAnswer, topic: StoreInfoTopic): void {
+    this.clearProduct();
+    this.storeInfoEl.dataset.topic = topic;
+    this.storeInfoEl.classList.add('visible');
+  }
+
+  clearStoreInfo(): void {
+    this.storeInfoEl.classList.remove('visible');
+  }
+
+  showControls(): void {
+    this.controls.classList.remove('hide');
+    window.clearTimeout(this.uiTimer);
+    this.uiTimer = window.setTimeout(() => {
+      if (!this.panelOpen) this.controls.classList.add('hide');
+    }, 4500);
+  }
+
+  closePanel(): void {
+    this.panelOpen = false;
+    this.menuPanel.hidden = true;
+    this.menuBtn.setAttribute('aria-expanded', 'false');
+    this.showControls();
+  }
+
+  togglePanel(): void {
+    this.panelOpen = !this.panelOpen;
+    this.menuPanel.hidden = !this.panelOpen;
+    this.menuBtn.setAttribute('aria-expanded', String(this.panelOpen));
+    this.showControls();
+  }
+
+  setAutoUi(auto: boolean): void {
+    this.autoBtn.classList.toggle('active', auto);
+    this.autoBtn.textContent = auto ? 'AUTO' : 'MANUAL';
+  }
+
+  setSoundUi(on: boolean): void {
+    this.soundBtn.textContent = on ? 'Suara aktif' : 'Suara mati';
+    this.soundBtn.classList.toggle('active', on);
+  }
+
+  setPausedUi(paused: boolean): void {
+    this.pauseBtn.textContent = paused ? 'Lanjut scene' : 'Jeda scene';
+  }
+
+  setQualityUi(low: boolean): void {
+    this.qualityBtn.textContent = low ? 'Grafis: Ringan' : 'Grafis: Bayangan';
+  }
+
+  setWsUi(connected: boolean, status?: string): void {
+    this.wsBtn.textContent = connected ? 'LinkTok: putuskan' : 'LinkTok: hubungkan';
+    if (status !== undefined) this.linkStatus.textContent = status;
+    if (connected) {
+      const last = this.statusEl.lastChild;
+      if (last) last.textContent = 'TOKO VIRTUAL · DEMO';
+    }
+  }
+
+  setStatusText(text: string): void {
+    this.linkStatus.textContent = text;
+  }
+
+  setDemoStatus(text: string): void {
+    const last = this.statusEl.lastChild;
+    if (last) last.textContent = text;
+  }
+
+  hideLoad(): void {
+    this.loadEl.style.display = 'none';
+  }
+
+  fadeStartHint(): void {
+    this.startHint.style.opacity = '0';
+  }
+
+  showError(text: string): void {
+    this.loadEl.style.display = 'none';
+    this.errorEl.style.display = 'grid';
+    this.errorEl.textContent = text;
+  }
+
+  hidePanel(): void {
+    this.panelOpen = false;
+    this.menuPanel.hidden = true;
+  }
+
+  dispose(): void {
+    window.clearTimeout(this.uiTimer);
+  }
+}

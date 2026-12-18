@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 2,
+  "note": "Inspirasi, bukan daftar event final. Kombinasikan aksi tervalidasi; semua kejadian NPC adalah fiksi.",
+  "seeds": [
+    {
+      "kind": "ops",
+      "title": "Rapi etalase",
+      "premise": "Staff mengatur posisi kotak, bercanda tentang label miring.",
+      "commerceOpportunity": "offer optional: SKU dari rak yang dirapikan"
+    },
+    {
+      "kind": "phone",
+      "title": "Telepon bos",
+      "premise": "Telepon berdering, bos fiksi bertanya bagaimana penjualan atau strategi display; staf tidak tahu angka penjualan aktual.",
+      "commerceOpportunity": "pilih SKU yang lama tidak tampil"
+    },
+    {
+      "kind": "social",
+      "title": "Tukar uang",
+      "premise": "NPC fiksi bertanya apa bisa menukar uang, kasir ramah menjawab tanpa transaksi.",
+      "commerceOpportunity": "jika relevan, tunjukkan mini yang sesuai budget"
+    },
+    {
+      "kind": "delivery",
+      "title": "Kurir bingung pintu",
+      "premise": "Kurir/NPC fiksi datang membawa paket demo lalu bertanya lokasi gudang.",
+      "commerceOpportunity": "perkenalkan kategori bakpia saat lewat rak"
+    },
+    {
+      "kind": "social",
+      "title": "Turis mencari arah",
+      "premise": "NPC tanya arah; staf jawab alamat, jam buka dan kontak dari storeInfo.",
+      "commerceOpportunity": "compare kategori produk"
+    },
+    {
+      "kind": "story",
+      "title": "Karyawan baru",
+      "premise": "Nara mengajar cara menjelaskan pack dan harga dengan benar.",
+      "commerceOpportunity": "offer SKU yang mempunyai dua pack"
+    },
+    {
+      "kind": "ops",
+      "title": "Salah label",
+      "premise": "Staf melihat display miring, memperbaiki posisi. Tidak mengubah harga aktual.",
+      "commerceOpportunity": "show real photo and price via resolver"
+    },
+    {
+      "kind": "story",
+      "title": "Lonceng pintu misterius",
+      "premise": "Lonceng berbunyi, ternyata pramuniaga yang tak sengaja menyenggolnya.",
+      "commerceOpportunity": "return to ambient, no fake emergencies"
+    },
+    {
+      "kind": "social",
+      "title": "Hujan fiksi",
+      "premise": "NPC menunggu cuaca reda (tidak klaim cuaca nyata), memilih oleh-oleh sesuai kebutuhan.",
+      "commerceOpportunity": "offer budget combo"
+    },
+    {
+      "kind": "phone",
+      "title": "Pertanyaan titip oleh-oleh",
+      "premise": "Telepon fiksi menanyakan beda mini dan regular.",
+      "commerceOpportunity": "compare price and pack"
+    },
+    {
+      "kind": "browse",
+      "title": "Pelanggan lihat-lihat",
+      "premise": "CCTV virtual menyorot karakter browsing tanpa asumsi minat/ucapan.",
+      "commerceOpportunity": "after observation switch shelf to promo"
+    },
+    {
+      "kind": "promo",
+      "title": "Etalase rotasi",
+      "premise": "Staff memilih SKU dengan exposure paling tertinggal.",
+      "commerceOpportunity": "offer via local resolver"
+    },
+    {
+      "kind": "ops",
+      "title": "Pengecekan kemasan demo",
+      "premise": "Staf memeriksa kotak dan menyebut belum tahu stok aktual.",
+      "commerceOpportunity": "show actual name and pack"
+    },
+    {
+      "kind": "story",
+      "title": "Rapat display kilat",
+      "premise": "Bos fiksi minta ide agar orang mudah memilih oleh-oleh; staff menawarkan opsi budget.",
+      "commerceOpportunity": "offer, no sales count"
+    },
+    {
+      "kind": "social",
+      "title": "Salah sebut rasa",
+      "premise": "NPC fiksi keliru nama; staff koreksi dengan sopan, tidak mengejek.",
+      "commerceOpportunity": "resolve actual SKU name"
+    },
+    {
+      "kind": "ambient",
+      "title": "Ganti shift imajiner",
+      "premise": "Karyawan menyapa dan berjalan ke tugas berikut, tidak ada viewer action palsu.",
+      "commerceOpportunity": "occasional promo"
+    },
+    {
+      "kind": "story",
+      "title": "Bos datang memeriksa toko",
+      "premise": "Bos fiksi masuk lewat pintu, bertanya bagaimana penjualan, staf menjawab belum ada data lalu periksa display; bos keluar.",
+      "commerceOpportunity": "rotate SKU aging"
+    },
+    {
+      "kind": "social",
+      "title": "Dua teman berbeda selera",
+      "premise": "Dua NPC interaksi di aisle, staf membantu pilih lalu mereka pergi.",
+      "commerceOpportunity": "compare pack"
+    },
+    {
+      "kind": "ops",
+      "title": "Kemasan demo jatuh",
+      "premise": "Staf melihat kotak demo tidak pada tempat, ambil dan susun lagi; reaksi karakter.",
+      "commerceOpportunity": "optional detail produk"
+    },
+    {
+      "kind": "service",
+      "title": "Tanya info toko",
+      "premise": "Tamu/komentar meminta alamat, jam dan kontak; gunakan store_info.",
+      "commerceOpportunity": "owner supplied store info"
+    },
+    {
+      "kind": "story",
+      "title": "Pengunjung salah pintu",
+      "premise": "Tamu menuju gudang fiksi, staf memberi arah dan kembali ke aisle.",
+      "commerceOpportunity": "optional introduce store"
+    },
+    {
+      "kind": "ambient",
+      "title": "Tamu bergantian",
+      "premise": "Satu NPC keluar, NPC berbeda masuk beberapa saat kemudian, kamera pintu lalu CCTV.",
+      "commerceOpportunity": "periodic promo natural"
+    }
+  ]
+}

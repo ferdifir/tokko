@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "sceneId": "sc-service-12",
+  "requestId": "r43",
+  "worldRevision": 22,
+  "planKind": "service",
+  "title": "Bantu pilih paket",
+  "storySummary": "Pelayan memberikan pilihan berdasarkan hasil resolver. Tidak ada pemesanan.",
+  "threadId": null,
+  "steps": [
+    {
+      "action": "camera",
+      "timeoutMs": 1200,
+      "shot": "dialogue",
+      "durationMs": 500,
+      "targetId": "pramuniaga"
+    },
+    {
+      "action": "speak",
+      "timeoutMs": 8000,
+      "actorId": "pramuniaga",
+      "text": "Siap Kak, kita cari kombinasi sesuai anggaran. Tidak perlu menguras isi dompet!",
+      "tone": "funny"
+    },
+    {
+      "action": "camera",
+      "timeoutMs": 1200,
+      "shot": "product",
+      "durationMs": 500,
+      "targetId": "promo_table"
+    },
+    {
+      "action": "offer",
+      "timeoutMs": 12000,
+      "actorId": "pramuniaga",
+      "offerId": "offer-94k",
+      "style": "bundle"
+    }
+  ],
+  "actorGenerations": {
+    "pramuniaga": 1
+  }
+}

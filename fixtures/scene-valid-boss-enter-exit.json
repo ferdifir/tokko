@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 2,
+  "sceneId": "boss-enter-exit",
+  "requestId": "r45",
+  "worldRevision": 24,
+  "planKind": "story",
+  "title": "Bos mampir",
+  "storySummary": "Bos fiksi tanya penjualan lalu kembali keluar.",
+  "threadId": null,
+  "actorGenerations": {
+    "bos": 1,
+    "kasir": 1
+  },
+  "steps": [
+    {
+      "action": "camera",
+      "timeoutMs": 1000,
+      "shot": "door",
+      "durationMs": 500
+    },
+    {
+      "action": "enter",
+      "timeoutMs": 9000,
+      "actorId": "bos",
+      "targetId": "counter_customer"
+    },
+    {
+      "action": "face",
+      "timeoutMs": 1200,
+      "actorId": "bos",
+      "targetId": "kasir"
+    },
+    {
+      "action": "camera",
+      "timeoutMs": 1000,
+      "shot": "dialogue",
+      "durationMs": 500,
+      "targetId": "kasir"
+    },
+    {
+      "action": "speak",
+      "timeoutMs": 6000,
+      "actorId": "bos",
+      "text": "Bagaimana penjualan hari ini?",
+      "tone": "friendly"
+    },
+    {
+      "action": "speak",
+      "timeoutMs": 6000,
+      "actorId": "kasir",
+      "text": "Belum ada data transaksi di layar, Pak. Kita bantu orang kenal produk dulu.",
+      "tone": "friendly"
+    },
+    {
+      "action": "exit",
+      "timeoutMs": 12000,
+      "actorId": "bos"
+    }
+  ]
+}

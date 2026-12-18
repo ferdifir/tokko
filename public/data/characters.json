@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 2,
+  "fictional": true,
+  "characters": [
+    {
+      "id": "kasir",
+      "name": "Mbak Nara",
+      "role": "cashier",
+      "personality": "Ramah, cekatan, informatif, sedikit receh dan fokus kebutuhan/anggaran.",
+      "home": "counter_staff",
+      "pitch": 1.1,
+      "rate": 1.02,
+      "voiceLocale": "id-ID",
+      "appearanceId": "nara-red-hijab",
+      "persistent": true
+    },
+    {
+      "id": "pramuniaga",
+      "name": "Mas Dimas",
+      "role": "sales_assistant",
+      "personality": "Ceria, cepat merapikan display; lucu tanpa mempermalukan, tidak mengarang penjualan.",
+      "home": "staff_station",
+      "pitch": 0.95,
+      "rate": 1.03,
+      "voiceLocale": "id-ID",
+      "appearanceId": "dimas-red-uniform",
+      "persistent": true
+    },
+    {
+      "id": "bos",
+      "name": "Pak Tio (NPC)",
+      "role": "fictional_manager",
+      "personality": "Tegas ringan, perhatian pada kualitas layanan; tidak mewakili pemilik asli.",
+      "home": "entrance",
+      "pitch": 0.83,
+      "rate": 0.96,
+      "voiceLocale": "id-ID",
+      "pooled": true,
+      "appearanceId": "manager-brown"
+    },
+    {
+      "id": "npc-1",
+      "name": "Pelanggan NPC 1",
+      "role": "fictional_customer",
+      "personality": "Penasaran, komedi sehari-hari; bukan testimoni pembeli.",
+      "home": "entry_aisle",
+      "pitch": 1,
+      "rate": 1,
+      "voiceLocale": "id-ID",
+      "pooled": true,
+      "appearanceId": "visitor-blue-glasses"
+    },
+    {
+      "id": "npc-2",
+      "name": "Pelanggan NPC 2",
+      "role": "fictional_customer",
+      "personality": "Pendiam, mengeksplorasi etalase.",
+      "home": "entrance",
+      "pitch": 1.04,
+      "rate": 0.96,
+      "voiceLocale": "id-ID",
+      "pooled": true,
+      "appearanceId": "visitor-green-hijab"
+    },
+    {
+      "id": "npc-3",
+      "name": "Pelanggan NPC 3",
+      "role": "fictional_customer",
+      "personality": "Variasi penasaran, ramah, pendiam atau humor ringan",
+      "home": "entrance",
+      "pitch": 0.97,
+      "rate": 0.99,
+      "voiceLocale": "id-ID",
+      "pooled": true,
+      "appearanceId": "visitor-lilac"
+    },
+    {
+      "id": "npc-4",
+      "name": "Pelanggan NPC 4",
+      "role": "fictional_customer",
+      "personality": "Variasi penasaran, ramah, pendiam atau humor ringan",
+      "home": "entrance",
+      "pitch": 1.0,
+      "rate": 0.99,
+      "voiceLocale": "id-ID",
+      "pooled": true,
+      "appearanceId": "visitor-tan-backpack"
+    },
+    {
+      "id": "npc-5",
+      "name": "Pelanggan NPC 5",
+      "role": "fictional_customer",
+      "personality": "Variasi penasaran, ramah, pendiam atau humor ringan",
+      "home": "entrance",
+      "pitch": 1.03,
+      "rate": 0.99,
+      "voiceLocale": "id-ID",
+      "pooled": true,
+      "appearanceId": "visitor-gold"
+    },
+    {
+      "id": "npc-6",
+      "name": "Pelanggan NPC 6",
+      "role": "fictional_customer",
+      "personality": "Variasi penasaran, ramah, pendiam atau humor ringan",
+      "home": "entrance",
+      "pitch": 1.06,
+      "rate": 0.99,
+      "voiceLocale": "id-ID",
+      "pooled": true,
+      "appearanceId": "visitor-grey"
+    },
+    {
+      "id": "kurir",
+      "name": "Kurir NPC",
+      "role": "fictional_delivery",
+      "personality": "Ramah, praktis, sesekali salah pintu",
+      "home": "entrance",
+      "pitch": 0.91,
+      "rate": 1.04,
+      "voiceLocale": "id-ID",
+      "pooled": true,
+      "appearanceId": "courier-green"
+    }
+  ],
+  "visitorPool": {
+    "idPattern": "visitor-N",
+    "defaultAlias": "Pengunjung virtual",
+    "maxActorsByQualityReservedIncludingStaff": true,
+    "slots": [
+      "visitor-1",
+      "visitor-2",
+      "visitor-3",
+      "visitor-4"
+    ],
+    "role": "viewer_proxy",
+    "controlledBy": "presence_controller_only",
+    "neverSynthesizeSpeechForPassiveProxy": true
+  },
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "wave",
+    "talk",
+    "point",
+    "pick",
+    "place",
+    "phone",
+    "laugh",
+    "think",
+    "sweep",
+    "turn",
+    "hold",
+    "pack",
+    "handoff",
+    "nod"
+  ],
+  "emotions": [
+    "neutral",
+    "happy",
+    "puzzled",
+    "surprised",
+    "concerned"
+  ],
+  "lifecycle": [
+    "inactive",
+    "reserved",
+    "entering",
+    "active_browse",
+    "active_task",
+    "interacting",
+    "leaving"
+  ],
+  "poolPolicy": {
+    "initialDemoActiveActorCount": 4,
+    "runtimeTotalLimitFromQuality": true,
+    "incrementGenerationOnReuse": true,
+    "appearanceVariants": [
+      "visitor-blue-glasses",
+      "visitor-green-hijab",
+      "visitor-lilac",
+      "visitor-tan-backpack",
+      "visitor-gold",
+      "visitor-grey",
+      "manager-brown",
+      "courier-green"
+    ],
+    "aiMayEnterExitRoles": [
+      "fictional_customer",
+      "fictional_manager",
+      "fictional_delivery"
+    ]
+  }
+}

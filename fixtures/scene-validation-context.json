@@ -1,0 +1,126 @@
+{
+  "note": "Synthetic context for unit tests; not a real session Reserved slots are planning leases; all non-inactive slots count toward cap. Generation shown is reserved generation.",
+  "requestId": "r42",
+  "worldRevision": 21,
+  "actors": [
+    "kasir",
+    "pramuniaga",
+    "npc-1",
+    "npc-2",
+    "bos",
+    "kurir"
+  ],
+  "propIds": [
+    "phone",
+    "package_demo",
+    "basket",
+    "delivery_box",
+    "broom",
+    "door_bell",
+    "shopping_bag"
+  ],
+  "phoneAt": "counter_staff",
+  "actorWaypoints": {
+    "kasir": "counter_staff",
+    "pramuniaga": "staff_station",
+    "npc-1": "entry_aisle"
+  },
+  "offerIds": [
+    "offer-94k"
+  ],
+  "serviceRequest": {
+    "requestId": "r43",
+    "worldRevision": 22,
+    "offerId": "offer-94k"
+  },
+  "resolvedOffer": {
+    "id": "offer-94k",
+    "items": [
+      {
+        "skuId": "bakpia-kacang-hijau",
+        "quantity": 1,
+        "priceIDR": 27000
+      },
+      {
+        "skuId": "regular-avocado",
+        "quantity": 1,
+        "priceIDR": 37000
+      },
+      {
+        "skuId": "bakpia-keju",
+        "quantity": 1,
+        "priceIDR": 30000
+      }
+    ],
+    "totalIDR": 94000,
+    "budgetIDR": 100000,
+    "priceStatus": "source_reference_pending_owner_confirmation"
+  },
+  "socialRequest": {
+    "requestId": "r44",
+    "worldRevision": 23
+  },
+  "actorGenerations": {
+    "kasir": 1,
+    "pramuniaga": 1,
+    "npc-1": 1,
+    "npc-2": 1,
+    "bos": 1,
+    "kurir": 1
+  },
+  "actorState": {
+    "kasir": "active_task",
+    "pramuniaga": "active_task",
+    "npc-1": "active_browse",
+    "npc-2": "reserved",
+    "bos": "reserved",
+    "kurir": "reserved"
+  },
+  "maxActors": 6,
+  "capabilities": {
+    "cameraIds": [
+      "wide",
+      "cctv",
+      "cashier",
+      "shelf",
+      "door",
+      "storage",
+      "product",
+      "dialogue"
+    ],
+    "waypoints": [
+      "entrance",
+      "exit",
+      "entry_aisle",
+      "junction",
+      "center_front",
+      "aisle_center",
+      "rear_aisle",
+      "center_back",
+      "left_front",
+      "mini_display",
+      "left_rear",
+      "right_front",
+      "regular_display",
+      "right_rear",
+      "bakpia_display",
+      "storage_door",
+      "counter_customer",
+      "counter_walk",
+      "counter_staff",
+      "promo_table",
+      "staff_station"
+    ],
+    "enterableActorIds": [
+      "npc-2",
+      "bos",
+      "kurir"
+    ],
+    "soundIds": [
+      "door_bell",
+      "phone_ring",
+      "packaging",
+      "soft_reaction"
+    ]
+  }
+}

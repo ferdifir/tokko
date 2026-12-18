@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "sceneId": "bad-staff-exit",
+  "requestId": "r45",
+  "worldRevision": 24,
+  "planKind": "ops",
+  "title": "Invalid",
+  "storySummary": "Staf tetap tidak boleh dipaksa keluar oleh AI.",
+  "threadId": null,
+  "actorGenerations": {
+    "kasir": 1
+  },
+  "steps": [
+    {
+      "action": "exit",
+      "timeoutMs": 5000,
+      "actorId": "kasir"
+    }
+  ]
+}

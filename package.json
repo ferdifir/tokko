@@ -1,0 +1,29 @@
+{
+  "name": "tugu-malang-living-store",
+  "version": "0.2.0-m0",
+  "private": true,
+  "type": "module",
+  "description": "Tugu Malang AI Living Store — M0 foundation with approved V2 visual parity",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build",
+    "preview": "vite preview --base ./",
+    "verify:package": "python3 tools/verify_package.py",
+    "smoke": "node scripts/smoke.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "package:zip": "node scripts/package.mjs"
+  },
+  "dependencies": {
+    "three": "0.160.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "@types/three": "^0.160.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "5.7.2",
+    "vite": "6.0.7",
+    "vitest": "2.1.8"
+  }
+}

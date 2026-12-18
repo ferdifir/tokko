@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 2,
+  "sceneId": "sc-phone-1",
+  "requestId": "r42",
+  "worldRevision": 21,
+  "planKind": "phone",
+  "title": "Bos menelepon",
+  "storySummary": "Bos fiksi mengingatkan rotasi etalase, staf menjelaskan produk tanpa mengklaim penjualan.",
+  "threadId": "phone-1",
+  "steps": [
+    {
+      "action": "prop",
+      "timeoutMs": 1500,
+      "actorId": "kasir",
+      "propId": "phone",
+      "verb": "ring"
+    },
+    {
+      "action": "camera",
+      "timeoutMs": 1000,
+      "shot": "cashier",
+      "targetId": "kasir",
+      "durationMs": 500
+    },
+    {
+      "action": "prop",
+      "timeoutMs": 1800,
+      "actorId": "kasir",
+      "propId": "phone",
+      "verb": "pick"
+    },
+    {
+      "action": "phone_voice",
+      "timeoutMs": 6500,
+      "actorId": "kasir",
+      "callerRole": "fictional_manager",
+      "text": "Nara, bagaimana penjualan hari ini? Etalase sudah rapi?",
+      "tone": "curious"
+    },
+    {
+      "action": "speak",
+      "timeoutMs": 8500,
+      "actorId": "kasir",
+      "text": "Belum ada data transaksi, Pak. Kita kenalkan varian yang belum banyak ditampilkan dulu!",
+      "tone": "friendly"
+    },
+    {
+      "action": "prop",
+      "timeoutMs": 1800,
+      "actorId": "kasir",
+      "propId": "phone",
+      "verb": "place"
+    },
+    {
+      "action": "camera",
+      "timeoutMs": 1000,
+      "shot": "product",
+      "targetId": "promo_table",
+      "durationMs": 500
+    },
+    {
+      "action": "offer",
+      "timeoutMs": 12000,
+      "actorId": "kasir",
+      "skuIds": [
+        "regular-avocado"
+      ],
+      "style": "detail"
+    }
+  ],
+  "actorGenerations": {
+    "kasir": 1
+  }
+}

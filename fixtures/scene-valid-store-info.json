@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "sceneId": "store-info",
+  "requestId": "r45",
+  "worldRevision": 24,
+  "planKind": "service",
+  "title": "Tanya arah",
+  "storySummary": "Jawab info toko dari data owner.",
+  "threadId": null,
+  "actorGenerations": {
+    "kasir": 1
+  },
+  "steps": [
+    {
+      "action": "camera",
+      "timeoutMs": 1000,
+      "shot": "cashier",
+      "durationMs": 500,
+      "targetId": "kasir"
+    },
+    {
+      "action": "speak",
+      "timeoutMs": 6000,
+      "actorId": "kasir",
+      "text": "Saya bantu tunjukkan alamat tokonya, Kak.",
+      "tone": "friendly"
+    },
+    {
+      "action": "store_info",
+      "timeoutMs": 12000,
+      "actorId": "kasir",
+      "topic": "all"
+    }
+  ]
+}

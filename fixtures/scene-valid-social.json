@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 2,
+  "sceneId": "sc-social-1",
+  "requestId": "r44",
+  "worldRevision": 23,
+  "planKind": "social",
+  "title": "Tukar Uang NPC",
+  "storySummary": "Pelanggan NPC bertanya soal uang kecil; kasir bercanda sopan lalu menunjukkan etalase mini. Tidak ada transaksi.",
+  "threadId": null,
+  "steps": [
+    {
+      "action": "camera",
+      "timeoutMs": 1200,
+      "shot": "wide",
+      "durationMs": 500
+    },
+    {
+      "action": "move",
+      "timeoutMs": 12000,
+      "actorId": "npc-1",
+      "targetId": "counter_customer"
+    },
+    {
+      "action": "speak",
+      "timeoutMs": 7000,
+      "actorId": "npc-1",
+      "text": "Mas, bisa tukar uang kecil? Saya keburu bingung di depan rak.",
+      "tone": "curious"
+    },
+    {
+      "action": "emote",
+      "timeoutMs": 1500,
+      "actorId": "kasir",
+      "emotion": "puzzled",
+      "durationMs": 800
+    },
+    {
+      "action": "speak",
+      "timeoutMs": 8000,
+      "actorId": "kasir",
+      "text": "Wah, toko virtual ini tidak pegang uang tunai. Tapi kalau mau lihat pilihan mini, boleh banget!",
+      "tone": "funny"
+    },
+    {
+      "action": "offer",
+      "timeoutMs": 12000,
+      "actorId": "kasir",
+      "skuIds": [
+        "mini-avocado"
+      ],
+      "style": "detail"
+    }
+  ],
+  "actorGenerations": {
+    "kasir": 1,
+    "npc-1": 1
+  }
+}

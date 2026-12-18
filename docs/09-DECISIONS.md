@@ -1,0 +1,56 @@
+# 09 — Keputusan, asumsi, risiko
+
+## Confirmed from discussion
+1. Product purpose prioritizes marketing/sales, entertainment supportive.
+2. Entire room storefront visual, autonomous even idle, CCTV observation passive viewers, active viewer dialogue.
+3. Random events beyond fixed list; AI Director with heartbeat, memory/world state, not only comment replies.
+4. Full HP Android operational target using LinkTok; no PC as runtime.
+5. Develop in stages via Codex; user requested handoff docs and assets. API AI usage allowed; no claim LinkTok prohibits API.
+6. Owner approved V2 immersive portrait prototype as baseline: full-screen 3D store, seven angle, material/character/art composition and info signage. No redesign or visual regression.
+7. Owner wants actor number variable, autonomous random multi-character interactions and events beyond examples; see docs/11. Address, hours, phone supplied by owner stored canonically.
+
+## Proposed defaults, not owner-approved choices
+| Decision | Default recommendation | Alternative/trigger |
+|---|---|---|
+| Name | Tugu Malang AI Living Store | owner branding |
+| Stack | TS/Vite/Three WebGL | test M0; if module MIME problem, IIFE/static bundling; consider alternatives only if actual device incompatible |
+| Look | preserve V2 approved stylized human rigs/interior; improve detail when feasible | visual comparison every milestone; owner approval for material change |
+| Layout | V2 fictional store (~8.9×12m), 7 built-in shots + dialogue extension | adjust framing and nav without redesign; physical store not replicated |
+| Prefix | '..' explicit opt-in | all comment moderation switch |
+| Operator | human supervises; override/panic | permitted manual host-assist mode; no unattended public sale assumed |
+| AI calls | local heartbeat 1s; adaptive calls 20–45s; cap 60/h | latency, cost, provider constraints |
+| Provider | local demo first; approved hosted HTTPS gateway for master-key service | provider browser-scoped auth if supported; owner must approve external service, costs, privacy |
+| Audio | local Android Web Speech TTS + captions | approved cloud TTS only if capture/device fails or better quality needed |
+| Quality | medium cap 6 (2 persistent staff + 0–4 nonstaff), low 4 high 8; variable occupancy, 30fps goal | actual benchmark / adaptive cap |
+| CTA | disabled or reference ask-admin mode until configured | verify official seller listing/manual pin/approved channel |
+| Catalog | supplied three posters, source status unverified | owner validates price dates, photos, stock & official details |
+| Visitor | anonymized alias by default, visual proxy + TTL | optional username display with explicit operator/privacy setting |
+| Commerce | basket simulation, no payment/transact | later verified API separate project |
+| Reuse | modular catalog/branding, Tugu first | full multi-tenant engine deferred |
+| Runtime limits | 4h soak gate, initial ≤25 MB dist | adjust to device/import results |
+
+## Open questions (blocking milestone indicated)
+- M0: exact Android device(s), RAM/chip/OS and versions, screen-share eligibility, LinkTok actual imported folder/MIME/size support; owner test.
+- M1/M2: approved V2 layout/style fixed; real shop photos, logo vector, clean product photos/rights or licensed rig/audio only if needed for fidelity.
+- M4: AI vendor/model, per-session spend limit, latency tolerance, credential flow and approved data sharing. Confirm hosting/gateway allowed (remote only, full HP operational), or browser-scoped service; no assumption direct key works. If user chooses no paid AI, remain LocalPlanner and mark AI milestone pending.
+- M5/M6: current SKU prices, variants, pack count, shelf life/ingredients, inventory, formal permitted checkout/pin/route, contact/purchase route confirmation (phone already owner-supplied; not verified checkout), seller platform status. Who moderates/owns public stream? Actual policy for Indonesia/selected account.
+- M6: target device performance, audio capture, thermal safety, acceptance.
+If not blocking current milestone, use documented defaults and note assumptions. Ask only the needed question when gate arrives.
+
+## Risk register
+| Risk | Impact | Mitigation/gate |
+|---|---|---|
+| TikTok Shop AI/virtual-host/non-interactive restriction | high, account/product visibility | do not assume autonomous sales allowed; validate current policy with account/region, operator present, transparent label, manual host-assisted alternative or demo; stop if noncompliant |
+| GPU/heat while TikTok captures | high | M0 actual phone, simple geometry, quality tiers, 4h soak; terminate overheated test |
+| CORS/API auth/cost | high | external opt-in secure scoped auth/gateway; no master key front-end; budget/circuit fallback; re-evaluate after M0 |
+| No leave/unique membership/transactions | high for data correctness | aggregate/TTL illustration, no inferred order or sales |
+| Product facts/price stale | high | actual source + review flow, resolve locally, image price mismatch guard, no unsupported info |
+| TTS capture unavailable | medium/high | real recording test, subtitles, manual host/approved voice option |
+| Model plan invalid/hallucinates/spam | high | strict schema + semantic guards, curated commercial templates, preemption, fallback, prompt injection tests |
+| Asset import limits/MIME | medium/high | self-contained static, relative paths, minimal formats, M0 spike, IIFE alternative |
+| Long streams state leak | medium/high | one loop/planner, bounded queues/pools, cleanup, context handling, metrics/soak |
+| Privacy/chat abuse | high | moderation, redaction, pseudonyms, no raw logs, opt-in external text, operator mute/panic |
+| Art/brand copyright | high | owner authorization, reference only until approved, original 3D or documented licensed assets |
+| Scope creep | high | one milestone/gate, no premature multi-brand/physics/payment, version progress |
+
+ScenePlan v2 and store config schemaVersion 2 supersede old handoff v0.1; no client production repo exists in handoff. If Codex already developed v0.1, inspect repo and migrate incrementally, not destructive reset; never retain obsolete visual layout or fixed character roster.

@@ -1,0 +1,634 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tugu:scene-plan:v2",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "sceneId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "worldRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "planKind": {
+      "enum": [
+        "ambient",
+        "browse",
+        "service",
+        "phone",
+        "delivery",
+        "ops",
+        "social",
+        "story",
+        "promo"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "storySummary": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "threadId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "move"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "targetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "targetId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "animate"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "animation": {
+                "enum": [
+                  "idle",
+                  "walk",
+                  "browse",
+                  "wave",
+                  "talk",
+                  "point",
+                  "pick",
+                  "place",
+                  "phone",
+                  "laugh",
+                  "think",
+                  "sweep",
+                  "turn",
+                  "hold",
+                  "pack",
+                  "handoff",
+                  "nod"
+                ]
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 10000
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "animation",
+              "durationMs"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "emote"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "emotion": {
+                "enum": [
+                  "neutral",
+                  "happy",
+                  "puzzled",
+                  "surprised",
+                  "concerned"
+                ]
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 10000
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "emotion",
+              "durationMs"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "speak"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "tone": {
+                "enum": [
+                  "friendly",
+                  "funny",
+                  "curious",
+                  "calm",
+                  "surprised"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "text",
+              "tone"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "offer"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "skuIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "minItems": 1,
+                "maxItems": 3
+              },
+              "style": {
+                "enum": [
+                  "detail",
+                  "compare",
+                  "bundle"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "skuIds",
+              "style"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "offer"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "offerId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "style": {
+                "enum": [
+                  "detail",
+                  "compare",
+                  "bundle"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "offerId",
+              "style"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "camera"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "shot": {
+                "enum": [
+                  "wide",
+                  "cctv",
+                  "cashier",
+                  "shelf",
+                  "door",
+                  "storage",
+                  "product",
+                  "dialogue"
+                ]
+              },
+              "targetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 10000
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "shot",
+              "durationMs"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "prop"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "propId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "verb": {
+                "enum": [
+                  "pick",
+                  "place",
+                  "ring",
+                  "inspect"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "propId",
+              "verb"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "wait"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 10000
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "durationMs"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "enter"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "targetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "targetId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "exit"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "face"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "targetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "targetId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "store_info"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "topic": {
+                "enum": [
+                  "all",
+                  "address",
+                  "hours",
+                  "contact"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "topic"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "sfx"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "soundId": {
+                "enum": [
+                  "door_bell",
+                  "phone_ring",
+                  "packaging",
+                  "soft_reaction"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "soundId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "phone_voice"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "callerRole": {
+                "enum": [
+                  "fictional_manager",
+                  "fictional_customer",
+                  "fictional_delivery"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "tone": {
+                "enum": [
+                  "friendly",
+                  "funny",
+                  "curious",
+                  "calm",
+                  "surprised"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "callerRole",
+              "text",
+              "tone"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "actorGenerations": {
+      "type": "object",
+      "propertyNames": {
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "maxProperties": 12
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "sceneId",
+    "requestId",
+    "worldRevision",
+    "planKind",
+    "title",
+    "storySummary",
+    "threadId",
+    "steps",
+    "actorGenerations"
+  ],
+  "additionalProperties": false
+}

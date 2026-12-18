@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "sceneId": "sc-phone-1",
+  "requestId": "r42",
+  "worldRevision": 21,
+  "planKind": "phone",
+  "title": "Bos menelepon",
+  "storySummary": "Bos fiksi mengingatkan rotasi etalase, staf menjelaskan produk tanpa mengklaim penjualan.",
+  "threadId": "phone-1",
+  "steps": [
+    {
+      "action": "offer",
+      "timeoutMs": 12000,
+      "actorId": "kasir",
+      "skuIds": [
+        "fake-promo"
+      ],
+      "style": "detail"
+    },
+    {
+      "action": "speak",
+      "timeoutMs": 6000,
+      "actorId": "kasir",
+      "text": "Sudah terjual 500 hari ini.",
+      "tone": "funny"
+    }
+  ],
+  "actorGenerations": {
+    "kasir": 1
+  }
+}

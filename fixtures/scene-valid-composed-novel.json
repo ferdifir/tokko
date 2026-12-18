@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 2,
+  "sceneId": "novel-scene-bag",
+  "requestId": "r45",
+  "worldRevision": 24,
+  "planKind": "social",
+  "title": "Kantong belanja salah rak",
+  "storySummary": "NPC fiksi notice paper bag, kasir thanks and puts it back. Original composed beat, no real order.",
+  "threadId": null,
+  "actorGenerations": {
+    "kasir": 1,
+    "npc-1": 1
+  },
+  "steps": [
+    {
+      "action": "camera",
+      "timeoutMs": 1000,
+      "shot": "wide",
+      "durationMs": 500
+    },
+    {
+      "action": "move",
+      "timeoutMs": 10000,
+      "actorId": "npc-1",
+      "targetId": "counter_customer"
+    },
+    {
+      "action": "face",
+      "timeoutMs": 1200,
+      "actorId": "npc-1",
+      "targetId": "kasir"
+    },
+    {
+      "action": "speak",
+      "timeoutMs": 7000,
+      "actorId": "npc-1",
+      "text": "Mbak, kantong belanjanya hampir ikut saya lihat-lihat.",
+      "tone": "curious"
+    },
+    {
+      "action": "emote",
+      "timeoutMs": 1300,
+      "actorId": "kasir",
+      "emotion": "surprised",
+      "durationMs": 800
+    },
+    {
+      "action": "speak",
+      "timeoutMs": 7000,
+      "actorId": "kasir",
+      "text": "Wah, makasih sudah mengingatkan. Kantongnya saja sudah tak sabar jalan-jalan!",
+      "tone": "funny"
+    },
+    {
+      "action": "prop",
+      "timeoutMs": 1800,
+      "actorId": "kasir",
+      "propId": "shopping_bag",
+      "verb": "inspect"
+    }
+  ]
+}

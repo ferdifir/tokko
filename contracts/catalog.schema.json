@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tugu:catalog:v1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "brand": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "currency": {
+      "const": "IDR"
+    },
+    "priceStatus": {
+      "enum": [
+        "source_reference_pending_owner_confirmation",
+        "owner_confirmed"
+      ]
+    },
+    "transcribedDate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10
+    },
+    "priceEffectiveDate": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(mini|regular|bakpia)-[a-z0-9-]+$"
+          },
+          "category": {
+            "enum": [
+              "mini",
+              "regular",
+              "bakpia"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "pack": {
+            "enum": [
+              "Mini Pack",
+              "Regular Pack",
+              "Bakpia Bakar"
+            ]
+          },
+          "priceIDR": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "sourcePriceIDR": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "currency": {
+            "const": "IDR"
+          },
+          "image": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "imageKind": {
+            "enum": [
+              "source_pricelist_crop_with_price",
+              "owner_verified_photo",
+              "placeholder"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "sourceCropXYXY": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "available": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weightGrams": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allergens": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storageDays": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3650
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "productListingId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "listingUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "name",
+          "pack",
+          "priceIDR",
+          "sourcePriceIDR",
+          "currency",
+          "image",
+          "imageKind",
+          "source",
+          "sourceCropXYXY",
+          "available",
+          "weightGrams",
+          "ingredients",
+          "allergens",
+          "storageDays",
+          "productListingId",
+          "listingUrl"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "brand",
+    "currency",
+    "priceStatus",
+    "transcribedDate",
+    "priceEffectiveDate",
+    "products"
+  ],
+  "additionalProperties": false
+}

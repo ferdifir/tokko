@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "sceneId": "sc-phone-1",
+  "requestId": "r42",
+  "worldRevision": 21,
+  "planKind": "phone",
+  "title": "Bos menelepon",
+  "storySummary": "Bos fiksi mengingatkan rotasi etalase, staf menjelaskan produk tanpa mengklaim penjualan.",
+  "threadId": "phone-1",
+  "steps": [
+    {
+      "action": "eval",
+      "code": "alert(1)",
+      "timeoutMs": 1000
+    }
+  ],
+  "actorGenerations": {}
+}

@@ -1,0 +1,623 @@
+{
+  "schemaVersion": 2,
+  "units": "m",
+  "coordinateConvention": "Y up; floor XZ; front +Z. Approximate prototype V2 dimensions. Seed blocking only; validate all segments/actor radius against actual scene and reserved nodes.",
+  "room": {
+    "width": 8.9,
+    "depth": 12.0,
+    "height": 5.0,
+    "frontCutaway": true,
+    "floorWidth": 8.95,
+    "floorDepth": 18.0,
+    "floorCenterZ": 2.15
+  },
+  "zones": [
+    {
+      "id": "entrance",
+      "centerXZ": [
+        -1.25,
+        5.57
+      ],
+      "sizeXZ": [
+        1.7,
+        0.6
+      ]
+    },
+    {
+      "id": "mini_shelf",
+      "centerXZ": [
+        -3.68,
+        -0.18
+      ],
+      "sizeXZ": [
+        0.99,
+        10.3
+      ]
+    },
+    {
+      "id": "regular_shelf",
+      "centerXZ": [
+        3.68,
+        -1.65
+      ],
+      "sizeXZ": [
+        0.99,
+        7.55
+      ]
+    },
+    {
+      "id": "bakpia_shelf",
+      "centerXZ": [
+        0,
+        -5.44
+      ],
+      "sizeXZ": [
+        3.74,
+        0.93
+      ]
+    },
+    {
+      "id": "island_left",
+      "centerXZ": [
+        -1.16,
+        -0.98
+      ],
+      "sizeXZ": [
+        1.36,
+        4.27
+      ]
+    },
+    {
+      "id": "island_right",
+      "centerXZ": [
+        1.18,
+        -0.98
+      ],
+      "sizeXZ": [
+        1.36,
+        4.27
+      ]
+    },
+    {
+      "id": "cashier",
+      "centerXZ": [
+        2.68,
+        3.28
+      ],
+      "sizeXZ": [
+        2.41,
+        1.16
+      ]
+    },
+    {
+      "id": "promo",
+      "centerXZ": [
+        3.05,
+        4.62
+      ],
+      "sizeXZ": [
+        1.82,
+        1.05
+      ]
+    },
+    {
+      "id": "storage",
+      "centerXZ": [
+        3.25,
+        -4.54
+      ],
+      "sizeXZ": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "aisle",
+      "centerXZ": [
+        0,
+        -0.4
+      ],
+      "sizeXZ": [
+        0.98,
+        7.5
+      ]
+    }
+  ],
+  "waypoints": [
+    {
+      "id": "entrance",
+      "xz": [
+        -1.25,
+        5.57
+      ]
+    },
+    {
+      "id": "exit",
+      "xz": [
+        -1.25,
+        6.2
+      ]
+    },
+    {
+      "id": "entry_aisle",
+      "xz": [
+        -1.25,
+        3.3
+      ]
+    },
+    {
+      "id": "junction",
+      "xz": [
+        0,
+        2.12
+      ]
+    },
+    {
+      "id": "center_front",
+      "xz": [
+        0,
+        1.1
+      ]
+    },
+    {
+      "id": "aisle_center",
+      "xz": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "rear_aisle",
+      "xz": [
+        0,
+        -4.1
+      ]
+    },
+    {
+      "id": "center_back",
+      "xz": [
+        0,
+        -3.5
+      ]
+    },
+    {
+      "id": "left_front",
+      "xz": [
+        -2.52,
+        2.04
+      ]
+    },
+    {
+      "id": "mini_display",
+      "xz": [
+        -2.52,
+        -0.5
+      ]
+    },
+    {
+      "id": "left_rear",
+      "xz": [
+        -2.52,
+        -3.63
+      ]
+    },
+    {
+      "id": "right_front",
+      "xz": [
+        2.49,
+        1.52
+      ]
+    },
+    {
+      "id": "regular_display",
+      "xz": [
+        2.49,
+        -0.9
+      ]
+    },
+    {
+      "id": "right_rear",
+      "xz": [
+        2.49,
+        -3.6
+      ]
+    },
+    {
+      "id": "bakpia_display",
+      "xz": [
+        0.4,
+        -4.23
+      ]
+    },
+    {
+      "id": "storage_door",
+      "xz": [
+        2.56,
+        -4.5
+      ]
+    },
+    {
+      "id": "counter_customer",
+      "xz": [
+        1.08,
+        4.15
+      ]
+    },
+    {
+      "id": "counter_walk",
+      "xz": [
+        0.35,
+        2.38
+      ]
+    },
+    {
+      "id": "counter_staff",
+      "xz": [
+        2.7,
+        2.34
+      ],
+      "staffOnly": true
+    },
+    {
+      "id": "promo_table",
+      "xz": [
+        1.08,
+        4.92
+      ]
+    },
+    {
+      "id": "staff_station",
+      "xz": [
+        -2.52,
+        -2.35
+      ]
+    }
+  ],
+  "edges": [
+    [
+      "exit",
+      "entrance"
+    ],
+    [
+      "entrance",
+      "entry_aisle"
+    ],
+    [
+      "entry_aisle",
+      "junction"
+    ],
+    [
+      "entry_aisle",
+      "counter_customer"
+    ],
+    [
+      "counter_customer",
+      "promo_table"
+    ],
+    [
+      "junction",
+      "center_front"
+    ],
+    [
+      "center_front",
+      "aisle_center"
+    ],
+    [
+      "aisle_center",
+      "center_back"
+    ],
+    [
+      "center_back",
+      "rear_aisle"
+    ],
+    [
+      "rear_aisle",
+      "bakpia_display"
+    ],
+    [
+      "junction",
+      "left_front"
+    ],
+    [
+      "left_front",
+      "mini_display"
+    ],
+    [
+      "mini_display",
+      "staff_station"
+    ],
+    [
+      "staff_station",
+      "left_rear"
+    ],
+    [
+      "left_rear",
+      "rear_aisle"
+    ],
+    [
+      "junction",
+      "counter_walk"
+    ],
+    [
+      "counter_walk",
+      "right_front"
+    ],
+    [
+      "right_front",
+      "regular_display"
+    ],
+    [
+      "regular_display",
+      "right_rear"
+    ],
+    [
+      "right_rear",
+      "rear_aisle"
+    ],
+    [
+      "right_rear",
+      "storage_door"
+    ],
+    [
+      "counter_walk",
+      "counter_staff"
+    ]
+  ],
+  "props": [
+    {
+      "id": "phone",
+      "home": "counter_staff",
+      "verbs": [
+        "ring",
+        "pick",
+        "place",
+        "inspect"
+      ]
+    },
+    {
+      "id": "package_demo",
+      "home": "promo_table",
+      "verbs": [
+        "pick",
+        "place",
+        "inspect"
+      ]
+    },
+    {
+      "id": "basket",
+      "home": "entry_aisle",
+      "verbs": [
+        "pick",
+        "place",
+        "inspect"
+      ]
+    },
+    {
+      "id": "delivery_box",
+      "home": "storage_door",
+      "verbs": [
+        "pick",
+        "place",
+        "inspect"
+      ]
+    },
+    {
+      "id": "broom",
+      "home": "staff_station",
+      "verbs": [
+        "pick",
+        "place",
+        "inspect"
+      ]
+    },
+    {
+      "id": "door_bell",
+      "home": "entrance",
+      "verbs": [
+        "ring",
+        "inspect"
+      ]
+    },
+    {
+      "id": "shopping_bag",
+      "home": "counter_staff",
+      "verbs": [
+        "pick",
+        "place",
+        "inspect"
+      ]
+    }
+  ],
+  "cameras": [
+    {
+      "id": "wide",
+      "position": [
+        0.04,
+        12.5,
+        11.8
+      ],
+      "lookAt": [
+        0,
+        0.75,
+        -0.4
+      ],
+      "fovPortrait": 42,
+      "defaultHoldMs": 11000
+    },
+    {
+      "id": "cctv",
+      "position": [
+        -3.8,
+        7.65,
+        -4.55
+      ],
+      "lookAt": [
+        0.25,
+        0.45,
+        0.1
+      ],
+      "fovPortrait": 41,
+      "defaultHoldMs": 8000
+    },
+    {
+      "id": "cashier",
+      "position": [
+        1.11,
+        2.23,
+        4.56
+      ],
+      "lookAt": [
+        2.67,
+        1.43,
+        2.49
+      ],
+      "fovPortrait": 39,
+      "defaultHoldMs": 9000
+    },
+    {
+      "id": "shelf",
+      "position": [
+        -1.64,
+        2.46,
+        -0.6
+      ],
+      "lookAt": [
+        -2.71,
+        1.28,
+        -2.2
+      ],
+      "fovPortrait": 47,
+      "defaultHoldMs": 8000
+    },
+    {
+      "id": "door",
+      "position": [
+        -0.7,
+        2.75,
+        6.65
+      ],
+      "lookAt": [
+        -0.8,
+        1.03,
+        1.95
+      ],
+      "fovPortrait": 43,
+      "defaultHoldMs": 8000
+    },
+    {
+      "id": "storage",
+      "position": [
+        0.55,
+        2.95,
+        -2.8
+      ],
+      "lookAt": [
+        2.59,
+        1.14,
+        -4.42
+      ],
+      "fovPortrait": 45,
+      "defaultHoldMs": 7000
+    },
+    {
+      "id": "product",
+      "position": [
+        1.25,
+        2.75,
+        5.65
+      ],
+      "lookAt": [
+        3.03,
+        1.08,
+        4.45
+      ],
+      "fovPortrait": 47,
+      "defaultHoldMs": 8000
+    },
+    {
+      "id": "dialogue",
+      "position": [
+        0.2,
+        2.3,
+        4.85
+      ],
+      "lookAt": [
+        2.0,
+        1.24,
+        3.05
+      ],
+      "fovPortrait": 50,
+      "defaultHoldMs": 8000,
+      "note": "extension proposed two-shot seed; fit positions at runtime"
+    }
+  ],
+  "quality": {
+    "low": {
+      "maxActors": 4,
+      "dpr": 0.85,
+      "fps": 30
+    },
+    "medium": {
+      "maxActors": 6,
+      "dpr": 1.25,
+      "fps": 30
+    },
+    "high": {
+      "maxActors": 8,
+      "dpr": 1.45,
+      "fps": 30
+    }
+  },
+  "cameraMinHoldMs": 4000,
+  "roomFreshMs": 30000,
+  "viewerAliasTtlMs": 90000,
+  "maxAliasRecords": 300,
+  "defaults": {
+    "autoDirectorEnabled": true,
+    "heartbeatMs": 1000,
+    "apiMinIntervalMs": 15000,
+    "maxAiCallsPerHour": 60,
+    "maxPendingComments": 20,
+    "commentPrefix": "..",
+    "showViewerNames": false,
+    "isDemo": true,
+    "ctaVerified": false,
+    "externalAiEnabled": false,
+    "maxPlanSteps": 8,
+    "maxPlanTimeoutMs": 45000
+  },
+  "storeInfo": {
+    "source": "owner_supplied_2026-12-18",
+    "name": "Tugu Malang",
+    "address": "Jalan Raya Gending, 50 M Barat Pabrik Sasa, pas depan Puskesmas Gending, selatan jalan.",
+    "hoursDisplay": "Buka Setiap Hari 08.00–20.30 WIB",
+    "opensLocal": "08:00",
+    "closesLocal": "20:30",
+    "timezone": "Asia/Jakarta",
+    "contact": "082379790836",
+    "contactChannelVerifiedForCommerce": false,
+    "showInfoIntervalMs": [
+      120000,
+      240000
+    ]
+  },
+  "population": {
+    "staffCount": 2,
+    "maxViewerProxies": 4,
+    "recomputeMsRange": [
+      12000,
+      25000
+    ],
+    "npcDwellMsRange": [
+      25000,
+      120000
+    ],
+    "arrivalCooldownMsRange": [
+      4000,
+      12000
+    ],
+    "maxBoundaryTransitionsAtOnce": 1,
+    "reserveSpecialOrServiceSlotWhenPossible": true,
+    "actorRadiusSeedM": 0.3
+  }
+}

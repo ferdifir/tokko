@@ -1,0 +1,105 @@
+{
+  "note": "Expected local test scenario; timing compressed with fake clock. Feed real-shaped events through normal parser; control steps local-only. No public traffic.",
+  "quality": "medium",
+  "sequence": [
+    {
+      "atMs": 0,
+      "action": "init",
+      "assert": {
+        "persistentStaff": 2,
+        "maxActors": 6,
+        "localAutonomous": true
+      }
+    },
+    {
+      "atMs": 1000,
+      "event": {
+        "type": "room",
+        "count": 0
+      },
+      "assert": {
+        "presence": "EMPTY",
+        "viewerProxies": 0
+      }
+    },
+    {
+      "atMs": 40000,
+      "event": {
+        "type": "room",
+        "count": 3
+      },
+      "assert": {
+        "presence": "OBSERVE"
+      }
+    },
+    {
+      "atMs": 41000,
+      "event": {
+        "type": "join",
+        "username": "@fixture-a"
+      },
+      "assert": {
+        "passiveProxySpeech": 0
+      }
+    },
+    {
+      "atMs": 42000,
+      "event": {
+        "type": "join",
+        "username": "@fixture-a"
+      },
+      "assert": {
+        "maxAliasesForFixtureA": 1
+      }
+    },
+    {
+      "atMs": 45000,
+      "event": {
+        "type": "comment",
+        "username": "@fixture-a",
+        "message": ".. alamat toko dan jam buka?"
+      },
+      "assert": {
+        "intent": "store_info",
+        "grounded": true
+      }
+    },
+    {
+      "atMs": 60000,
+      "action": "burst_join",
+      "count": 100,
+      "assert": {
+        "maxActors": 6,
+        "maxAliasRecords": 300
+      }
+    },
+    {
+      "atMs": 75000,
+      "action": "quality",
+      "value": "low",
+      "assertAfterBoundary": {
+        "maxActors": 4
+      }
+    },
+    {
+      "atMs": 80000,
+      "event": {
+        "type": "room",
+        "count": 0
+      },
+      "assertAfterBoundary": {
+        "presence": "EMPTY",
+        "viewerProxies": 0
+      }
+    },
+    {
+      "atMs": 120000,
+      "action": "advance_clock",
+      "assert": {
+        "presence": "UNKNOWN",
+        "roomCount": null,
+        "localAutonomous": true
+      }
+    }
+  ]
+}

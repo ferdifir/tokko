@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "sceneId": "bad-generation",
+  "requestId": "r45",
+  "worldRevision": 24,
+  "planKind": "story",
+  "title": "Invalid",
+  "storySummary": "ID reuse membuat target salah.",
+  "threadId": null,
+  "actorGenerations": {
+    "npc-1": 0
+  },
+  "steps": [
+    {
+      "action": "speak",
+      "timeoutMs": 6000,
+      "actorId": "npc-1",
+      "text": "Halo!",
+      "tone": "friendly"
+    }
+  ]
+}

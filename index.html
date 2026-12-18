@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#5f1e1c">
+<link rel="icon" href="data:,">
+<title>Tugu Malang — Living Store 3D</title>
+<style>
+*{box-sizing:border-box} html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#181613;color:white;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}button,input{font:inherit}button{cursor:pointer;touch-action:manipulation;color:white;-webkit-tap-highlight-color:transparent}
+#stage{position:relative;width:100%;height:100%;height:100dvh;overflow:hidden;isolation:isolate;margin:auto;background:#aa8265;touch-action:none} @media(min-aspect-ratio:3/4){#stage{width:min(100vw,56.25dvh);height:100dvh}}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block;border:0;outline:none}#world canvas{width:100%!important;height:100%!important;display:block}
+#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 47%,rgba(53,25,12,.11) 100%)}
+#status{position:absolute;top:max(15px,env(safe-area-inset-top));left:12px;display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:6px;background:#422c23ae;backdrop-filter:blur(4px);border:1px solid #ffffff26;font-size:10px;letter-spacing:1px;font-weight:700;pointer-events:none;box-shadow:0 2px 8px #0002}
+.dot{background:#92d9a3;width:7px;height:7px;border-radius:50%;box-shadow:0 0 5px #92d9a3}
+#shotLabel{position:absolute;right:12px;top:max(15px,env(safe-area-inset-top));padding:6px 9px;border-radius:6px;background:#422c238f;font-size:10px;letter-spacing:.6px;pointer-events:none;color:#fff9eb}
+#caption{position:absolute;left:5%;right:5%;bottom:20%;padding:12px 13px;border-radius:10px;background:linear-gradient(110deg,#3f231eea,#38261ece);box-shadow:0 6px 20px #28140c55;border:1px solid #fff3;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .23s,transform .23s;max-width:480px;margin:auto;text-wrap:pretty}
+#caption.visible{opacity:1;transform:translateY(0)} #speaker{font-size:11px;font-weight:800;color:#ffd38b;letter-spacing:.45px;margin-bottom:4px;text-transform:uppercase}#line{font-size:14px;line-height:1.4;font-weight:550;text-shadow:0 1px 2px #0005}
+#product{position:absolute;left:5%;bottom:34%;width:90%;display:grid;grid-template-columns:38% 1fr;align-items:center;gap:12px;padding:10px;border-radius:10px;background:#fff8edee;color:#522521;box-shadow:0 6px 24px #3c241766;border:1px solid #fff;pointer-events:none;opacity:0;transform:translateY(-9px);transition:opacity .25s,transform .25s}
+#product.visible{opacity:1;transform:translateY(0)}#product img{width:100%;height:88px;object-fit:contain;border-radius:6px;background:#b61621}#product small{font-size:10px;font-weight:750;color:#95614b;text-transform:uppercase;letter-spacing:.7px}#product strong{font-size:17px;line-height:1.14;display:block;margin-top:3px}#product b{color:#ab171f;font-size:22px;display:block;margin-top:5px}#product em{font-size:10px;display:block;font-style:normal;color:#845a4c}
+#controls{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));right:12px;display:flex;gap:7px;align-items:center;z-index:6;transition:opacity .2s} #controls.hide{opacity:0;pointer-events:none}
+#controls button,.panel button{border:1px solid #ffffff36;background:#3c2b23b5;box-shadow:0 2px 6px #0002;border-radius:10px;padding:10px 13px;font-size:12px;font-weight:650;backdrop-filter:blur(7px)}
+#controls button.active,.panel button.active{background:#b62d34eb;border-color:#ffd5a9;color:white}
+#menuPanel{position:absolute;bottom:max(66px,env(safe-area-inset-bottom));left:12px;right:12px;z-index:5;padding:12px;background:#2e211ddd;border:1px solid #fff3;border-radius:13px;backdrop-filter:blur(14px);box-shadow:0 5px 25px #0005}
+#menuPanel[hidden]{display:none}.panelgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.panelgrid button{min-height:40px;padding:8px 4px}.section-label{font-size:11px;font-weight:750;color:#ffd38b;margin:0 0 8px;letter-spacing:.5px}.panel .section-label:not(:first-child){margin-top:12px}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{flex:1;white-space:nowrap}
+#startHint{position:absolute;left:50%;bottom:73px;transform:translateX(-50%);font-size:10px;color:#fff9d8;background:#422c2388;padding:5px 8px;border-radius:20px;white-space:nowrap;pointer-events:none;opacity:1;transition:opacity 1s}#error{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:35px;background:#381e19;font-size:15px}
+#storeInfo{position:absolute;left:5%;right:5%;top:12%;padding:13px 15px 12px;border-radius:12px;background:linear-gradient(135deg,#fff5e6f2,#f3dfc8ed);color:#572c28;box-shadow:0 7px 26px #39200e58;border:1px solid #fff9;pointer-events:none;opacity:0;transform:translateY(-8px);transition:opacity .3s,transform .3s}
+#storeInfo.visible{opacity:1;transform:translateY(0)}#storeInfo .infoHead{font-size:10px;letter-spacing:1px;font-weight:800;color:#a23332;text-transform:uppercase}
+#storeInfo .infoAddr{font-family:Georgia,serif;font-weight:700;font-size:21px;line-height:1.1;margin-top:5px;color:#6a252b}
+#storeInfo .infoDesc{font-size:12px;line-height:1.35;margin-top:5px;color:#6d5145}
+#storeInfo .infoMeta{border-top:1px solid #b7916758;padding-top:7px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px}
+#storeInfo .infoTime{font-weight:800;color:#2e6044}#storeInfo .infoPhone{font-size:16px;font-weight:800;color:#892a32}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#6d2822;color:#fff8ee;font-size:16px;font-weight:600;letter-spacing:.25px;z-index:20}
+#linkStatus{font-size:11px;color:#e3cfba;line-height:1.4;margin-top:9px} #commentBox{display:flex;gap:5px;margin-top:8px}#commentBox input{width:0;flex:1;border:1px solid #fff3;border-radius:8px;padding:8px;background:#fff1;color:#fff;min-height:40px} #commentBox input::placeholder{color:#d2b9a9}#commentBox button{padding:8px}
+body.clean #shotLabel,body.clean #controls,body.clean #menuPanel,body.clean #startHint{display:none!important}
+@media(max-height:650px){#product img{height:65px}#caption{bottom:18%}#menuPanel{max-height:65%;overflow:auto}}
+</style></head>
+<body><main id="stage" aria-label="Simulasi 3D toko oleh-oleh virtual">
+<div id="world"></div><div id="vignette"></div>
+<div id="status"><span class="dot"></span>TOKO VIRTUAL · DEMO</div><span id="shotLabel">CAM 01 · WIDE</span>
+<div id="product"><img id="productImage" alt="Foto referensi produk"><div><small id="pack"></small><strong id="productName"></strong><b id="price"></b><em>Harga referensi pricelist</em></div></div>
+<aside id="storeInfo" aria-label="Informasi toko">
+<div class="infoHead">TUGU MALANG · GENDING</div><div class="infoAddr">Jalan Raya Gending</div>
+<div class="infoDesc">50 M Barat Pabrik Sasa<br>Pas depan Puskesmas Gending, selatan jalan.</div>
+<div class="infoMeta"><div class="infoTime">Buka Setiap Hari<br>08.00–20.30 WIB</div><div><span style="font-size:10px;color:#77564a">KONTAK</span><br><span class="infoPhone">082379790836</span></div></div>
+</aside>
+<div id="caption" role="status" aria-live="polite"><div id="speaker"></div><div id="line"></div></div>
+<div id="startHint">Scene otomatis · ketuk untuk kontrol kamera</div>
+<div id="controls" class="hide"><button id="autoBtn" class="active" type="button">AUTO</button><button id="soundBtn" type="button">Suara mati</button><button id="menuBtn" type="button" aria-expanded="false">Kamera ☰</button></div>
+<div id="menuPanel" class="panel" hidden><div class="section-label">SUDUT KAMERA</div><div class="panelgrid" id="cameraButtons"></div>
+<div class="section-label">DEMO KEJADIAN</div><div class="actions"><button id="visitorBtn">+ Pengunjung</button><button id="phoneBtn">Telepon</button><button id="deliveryBtn">Kurir</button><button id="promoBtn">Promosi</button><button id="infoBtn">Info Toko</button></div>
+<form id="commentBox"><input id="commentInput" placeholder=".. budget 50 ribu" maxlength="120" aria-label="Simulasi komentar"><button>Uji</button></form>
+<div class="section-label">TAMPILAN &amp; KONEKSI</div><div class="actions"><button id="qualityBtn">Grafis: Bayangan</button><button id="fullBtn">Fullscreen</button><button id="cleanBtn">Bersih</button></div><div class="actions" style="margin-top:6px"><button id="wsBtn">LinkTok: hubungkan</button><button id="pauseBtn">Jeda scene</button></div><div id="linkStatus">Mode demo lokal • belum terhubung</div></div>
+<div id="load">Membuka toko virtual…</div><div id="error"><div><strong>Rendering 3D tidak tersedia.</strong><br><br>Aktifkan WebGL/akselerasi perangkat keras di browser, lalu muat ulang.</div></div>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body></html>
