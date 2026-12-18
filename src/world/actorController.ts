@@ -297,9 +297,11 @@ export class ActorController {
   }
 
   update(dt: number, simTime: number): void {
-    for (const rig of this.rigs.values()) {
+    for (const [id, rig] of this.rigs) {
       if (!rig.active) continue;
+      const wasWalking = !!rig.target;
       updateCharacterRig(rig, dt, simTime);
+      if (wasWalking && !rig.target) this.resolveArrival(id);
     }
   }
 

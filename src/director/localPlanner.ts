@@ -75,11 +75,6 @@ export class LocalPlanner {
     };
   }
 
-  private nonStaffActive(state: WorldState): string[] {
-    return Object.entries(state.actors)
-      .filter(([, a]) => isActive(a) && a.role === 'fictional_customer')
-      .map(([id]) => id);
-  }
 
   private activeByRole(state: WorldState, role: string): string[] {
     return Object.entries(state.actors)
@@ -99,14 +94,6 @@ export class LocalPlanner {
     return Object.values(state.actors).filter(isOccupied).length;
   }
 
-  private freeSlotSteps(state: WorldState, enteringActor: string): SceneStep[] {
-    const cap = state.population.cap;
-    if (this.occupiedCount(state) < cap) return [];
-    const candidates = this.nonStaffActive(state).filter((id) => id !== enteringActor);
-    if (!candidates.length) return [];
-    const victim = candidates.includes('npc-4') ? 'npc-4' : candidates[candidates.length - 1]!;
-    return [{ action: 'exit', timeoutMs: 8000, actorId: victim }];
-  }
 
   private canEnter(state: WorldState, actorId: string): boolean {
     const a = state.actors[actorId];
@@ -115,8 +102,7 @@ export class LocalPlanner {
     if (a.lifecycle === 'inactive' && isActive(a)) return false;
     const allowed = this.deps.characters.poolPolicy.aiMayEnterExitRoles;
     if (!allowed.includes(a.role)) return false;
-    if (this.occupiedCount(state) < state.population.cap) return true;
-    return this.nonStaffActive(state).some((id) => id !== actorId);
+    return this.occupiedCount(state) < state.population.cap;
   }
 
   /** Whether the planner can currently build a meaningful plan for this family. */
@@ -253,19 +239,18 @@ export class LocalPlanner {
     if (isActive(kurir)) {
       steps.push({ action: 'camera', timeoutMs: 800, shot: 'cctv', durationMs: 500 });
       steps.push({ action: 'wait', timeoutMs: 1500, durationMs: 1000 });
-      steps.push({ action: 'exit', timeoutMs: 9000, actorId: 'kurir' });
+      steps.push({ action: 'exit', timeoutMs: 14000, actorId: 'kurir' });
       return this.finish(state, requestId, 'browse', 'Pengunjung pulang', 'Pengunjung virtual ilustratif menyelesaikan kunjungan.', steps);
     }
     if (!this.canEnter(state, 'kurir')) return this.buildBrowse(state, requestId);
-    steps.push(...this.freeSlotSteps(state, 'kurir'));
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'door', durationMs: 500 });
     if (isActive(state.actors.pramuniaga)) {
       steps.push({ action: 'animate', timeoutMs: 1200, actorId: 'pramuniaga', animation: 'wave', durationMs: 800 });
     }
-    steps.push({ action: 'enter', timeoutMs: 8000, actorId: 'kurir', targetId: 'junction' });
+    steps.push({ action: 'enter', timeoutMs: 10000, actorId: 'kurir', targetId: 'junction' });
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'cctv', durationMs: 500 });
-    steps.push({ action: 'move', timeoutMs: 8000, actorId: 'kurir', targetId: 'mini_display' });
-    steps.push({ action: 'exit', timeoutMs: 9000, actorId: 'kurir' });
+    steps.push({ action: 'move', timeoutMs: 12000, actorId: 'kurir', targetId: 'mini_display' });
+    steps.push({ action: 'exit', timeoutMs: 14000, actorId: 'kurir' });
     return this.finish(state, requestId, 'browse', 'Pengunjung masuk', 'Pengunjung virtual ilustratif masuk lewat pintu lalu melihat etalase; bukan identitas nyata.', steps.slice(0, 8));
   }
 
@@ -274,16 +259,15 @@ export class LocalPlanner {
     const kurir = state.actors.kurir;
     if (isActive(kurir)) {
       steps.push({ action: 'camera', timeoutMs: 800, shot: 'storage', targetId: 'storage_door', durationMs: 500 });
-      steps.push({ action: 'move', timeoutMs: 8000, actorId: 'kurir', targetId: 'storage_door' });
-      steps.push({ action: 'exit', timeoutMs: 9000, actorId: 'kurir' });
+      steps.push({ action: 'move', timeoutMs: 12000, actorId: 'kurir', targetId: 'storage_door' });
+      steps.push({ action: 'exit', timeoutMs: 14000, actorId: 'kurir' });
       return this.finish(state, requestId, 'delivery', 'Kurir keluar', 'Kurir fiksi menyelesaikan pengantaran demo.', steps);
     }
     if (!this.canEnter(state, 'kurir')) return null;
-    steps.push(...this.freeSlotSteps(state, 'kurir'));
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'door', durationMs: 500 });
-    steps.push({ action: 'enter', timeoutMs: 8000, actorId: 'kurir', targetId: 'junction' });
+    steps.push({ action: 'enter', timeoutMs: 10000, actorId: 'kurir', targetId: 'junction' });
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'cctv', durationMs: 500 });
-    steps.push({ action: 'move', timeoutMs: 10000, actorId: 'kurir', targetId: 'storage_door' });
+    steps.push({ action: 'move', timeoutMs: 12000, actorId: 'kurir', targetId: 'storage_door' });
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'storage', targetId: 'storage_door', durationMs: 500 });
     if (isActive(state.actors.pramuniaga)) {
       steps.push({
@@ -291,7 +275,7 @@ export class LocalPlanner {
         text: 'Paket demo kita simpan dulu di gudang. Etalase siap menyambut pengunjung!', tone: 'friendly',
       });
     }
-    steps.push({ action: 'exit', timeoutMs: 9000, actorId: 'kurir' });
+    steps.push({ action: 'exit', timeoutMs: 14000, actorId: 'kurir' });
     return this.finish(state, requestId, 'delivery', 'Kurir datang', 'Kurir fiksi membawa paket demo ke gudang; bukan klaim restock nyata.', steps.slice(0, 8));
   }
 
@@ -316,8 +300,7 @@ export class LocalPlanner {
     if (!active && !this.canEnter(state, 'bos')) return null;
     const steps: SceneStep[] = [];
     if (!active) {
-      steps.push(...this.freeSlotSteps(state, 'bos'));
-      steps.push({ action: 'enter', timeoutMs: 9000, actorId: 'bos', targetId: 'junction' });
+      steps.push({ action: 'enter', timeoutMs: 10000, actorId: 'bos', targetId: 'junction' });
     }
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'dialogue', durationMs: 600 });
     steps.push({ action: 'face', timeoutMs: 1200, actorId: 'bos', targetId: 'kasir' });
@@ -330,7 +313,7 @@ export class LocalPlanner {
       action: 'speak', timeoutMs: 6500, actorId: 'kasir',
       text: 'Belum ada data penjualan, Pak. Etalase sudah rapi dan kami siap memperkenalkan produknya.', tone: 'friendly',
     });
-    steps.push({ action: 'exit', timeoutMs: 9000, actorId: 'bos' });
+    steps.push({ action: 'exit', timeoutMs: 14000, actorId: 'bos' });
     return this.finish(state, requestId, 'story', 'Bos mengecek toko', 'Bos fiksi bertanya soal penjualan; staf menjawab jujur tanpa angka dan menawarkan etalase siap.', steps.slice(0, 8));
   }
 
@@ -341,13 +324,12 @@ export class LocalPlanner {
     let npcId: string;
     if (activeNpcs.length > 0) {
       npcId = activeNpcs[activeNpcs.length - 1]!;
-      steps.push({ action: 'move', timeoutMs: 8000, actorId: npcId, targetId: 'counter_customer' });
+      steps.push({ action: 'move', timeoutMs: 12000, actorId: npcId, targetId: 'counter_customer' });
     } else {
       const inactive = this.inactiveByRole(state, 'fictional_customer');
       if (!inactive.length || !this.canEnter(state, inactive[0]!)) return null;
       npcId = inactive[0]!;
-      steps.push(...this.freeSlotSteps(state, npcId));
-      steps.push({ action: 'enter', timeoutMs: 9000, actorId: npcId, targetId: 'counter_customer' });
+      steps.push({ action: 'enter', timeoutMs: 10000, actorId: npcId, targetId: 'counter_customer' });
     }
     steps.push({ action: 'camera', timeoutMs: 800, shot: 'dialogue', durationMs: 600 });
     steps.push({
@@ -363,7 +345,7 @@ export class LocalPlanner {
       action: 'speak', timeoutMs: 4000, actorId: npcId,
       text: 'Baik, terima kasih infonya, Mbak.', tone: 'friendly',
     });
-    steps.push({ action: 'exit', timeoutMs: 9000, actorId: npcId });
+    steps.push({ action: 'exit', timeoutMs: 14000, actorId: npcId });
     return this.finish(state, requestId, 'social', 'Tukar uang', 'Tamu fiksi bertanya tukar uang; kasir menjawab tidak melayani transaksi dan menyebut etalase.', steps.slice(0, 8));
   }
 
@@ -381,8 +363,7 @@ export class LocalPlanner {
       const inactive = this.inactiveByRole(state, 'fictional_customer').filter((id) => id !== a);
       if (!inactive.length || !this.canEnter(state, inactive[0]!)) return null;
       b = inactive[0]!;
-      steps.push(...this.freeSlotSteps(state, b));
-      steps.push({ action: 'enter', timeoutMs: 9000, actorId: b, targetId: 'center_front' });
+      steps.push({ action: 'enter', timeoutMs: 10000, actorId: b, targetId: 'center_front' });
     } else {
       return null;
     }

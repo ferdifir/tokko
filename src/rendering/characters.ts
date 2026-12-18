@@ -326,7 +326,7 @@ export function createCharacterRig(kit: SceneKit, name: string, style: Character
     blinkAt: 2 + rnd(0, 5), blinkEnd: 0, limbs: { l: L, r: R }, sh, held, phoneHeld,
     home, state: 'idle', target: null, route: [], arrivalPose: 'idle', arrivalFace: null,
     next: 0, phase: Math.random() * Math.PI * 2, face, faceGoal: face,
-    speed: style.staff ? 0.94 : 0.83, pose: 'idle', poseUntil: 0, talkUntil: 0, active: true,
+    speed: style.staff ? 0.94 : 1.15, pose: 'idle', poseUntil: 0, talkUntil: 0, active: true,
     walking: false, talking: false, cycle: 0,
   };
 }
