@@ -1,0 +1,314 @@
+{
+  "name": "device-m4-live-provider",
+  "startedAt": "2026-12-19T06:55:04.874Z",
+  "stages": [
+    {
+      "at": "2026-12-19T06:55:07.962Z",
+      "stage": "enable-live-gateway",
+      "submit": {
+        "enabled": false,
+        "err": "",
+        "errHidden": true
+      },
+      "ai": {
+        "enabled": true,
+        "health": "unknown",
+        "callsHour": 0,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Siap · 0/4",
+      "tokenFieldAfterSubmit": "",
+      "storageHasToken": false
+    },
+    {
+      "at": "2026-12-19T06:55:26.533Z",
+      "stage": "live-provider-result",
+      "elapsedMs": 18569,
+      "entries": [
+        {
+          "at": "2026-12-19T06:55:26.014Z",
+          "type": "request",
+          "path": "/director/live",
+          "origin": "http://127.0.0.1:8080",
+          "repair": false,
+          "protocol": "tokko-director-v1",
+          "limits": {
+            "maxInputTokens": 2500,
+            "maxOutputTokens": 1000
+          },
+          "requestId": "local-2",
+          "worldRevision": 3,
+          "mode": "UNKNOWN",
+          "actors": 10,
+          "viewerKind": null,
+          "viewerTopic": null,
+          "viewerSkuIds": null,
+          "storyBeats": 1,
+          "storyKinds": [
+            "promo"
+          ],
+          "storyThreads": [],
+          "storySummaries": [],
+          "privateLeak": false,
+          "bodyBytes": 3362,
+          "reply": "live-plan",
+          "model": "solar-mini-4-5-free",
+          "sceneId": "oleh-001",
+          "planKind": "browse",
+          "steps": 3,
+          "modelStats": [
+            {
+              "model": "solar-mini-4-5-free",
+              "ms": 3425,
+              "http": 200,
+              "ok": true,
+              "tokens": 1047
+            }
+          ]
+        }
+      ],
+      "matchedScene": "oleh-001",
+      "ai": {
+        "enabled": true,
+        "health": "ready",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Aktif · 1/4",
+      "captionVisible": false,
+      "captionLine": "Mau pilih sendiri, Kak? Sebut nama produk atau budget-nya, nanti saya bantu carikan dari katalog.",
+      "lastPlanSummary": {
+        "model": "solar-mini-4-5-free",
+        "sceneId": "oleh-001",
+        "requestId": "local-2",
+        "worldRevision": 3,
+        "planKind": "browse",
+        "title": "Pelanggan menjelajahi rak oleh-oleh",
+        "storySummary": "Seorang pelanggan menjelajahi rak oleh-oleh dan berbincang singkat dengan kasir tentang pilihan yang ada.",
+        "actorGenerations": {
+          "pramuniaga": 1
+        },
+        "steps": [
+          {
+            "action": "camera",
+            "shot": "wide",
+            "durationMs": 2000,
+            "timeoutMs": 4000
+          },
+          {
+            "action": "animate",
+            "actorId": "pramuniaga",
+            "animation": "browse",
+            "durationMs": 3000,
+            "timeoutMs": 5000
+          },
+          {
+            "action": "speak",
+            "actorId": "pramuniaga",
+            "text": "Ada banyak pilihan oleh-oleh menarik di sini, silakan lihat dengan santai.",
+            "tone": "friendly",
+            "timeoutMs": 5000
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-19T06:55:29.423Z",
+      "stage": "ai-disabled",
+      "ai": {
+        "enabled": false,
+        "health": "unknown",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Lokal"
+    }
+  ],
+  "scene": {
+    "t": 19.8,
+    "active": "oleh-001",
+    "shot": "wide",
+    "ai": {
+      "enabled": true,
+      "health": "ready",
+      "callsHour": 1,
+      "pausedUntil": null
+    },
+    "aiLabel": "· Aktif · 1/4",
+    "aiError": "",
+    "aiErrorHidden": true,
+    "aiFormHidden": true,
+    "aiOffHidden": false,
+    "aiTokenValue": "",
+    "aiUrlValue": "",
+    "captionVisible": false,
+    "captionSpeaker": "Mbak Nara",
+    "captionLine": "Mau pilih sendiri, Kak? Sebut nama produk atau budget-nya, nanti saya bantu carikan dari katalog.",
+    "storeInfoVisible": false,
+    "storeInfoTime": "Buka Setiap Hari 08.00–20.30 WIB",
+    "storeInfoAddr": "Jalan Raya Gending",
+    "ws": "closed",
+    "mode": "UNKNOWN",
+    "room": null,
+    "pending": 0,
+    "paused": false,
+    "actors": 6,
+    "histLen": 1,
+    "histLast": "promo",
+    "moving": null,
+    "cast": "",
+    "propsPhone": "home",
+    "story": {
+      "threadId": null,
+      "summary": "",
+      "unresolved": []
+    },
+    "storage": [
+      [
+        "tokko.linktok.port",
+        "8080"
+      ]
+    ],
+    "session": [],
+    "menuOpen": false,
+    "aiDetailsOpen": false,
+    "hidden": false,
+    "vis": "visible",
+    "script": "http://127.0.0.1:8080/scene/assets/build/index-DdQUx4B5.js",
+    "storageHasToken": false,
+    "matchedPlan": {
+      "at": "2026-12-19T06:55:26.014Z",
+      "type": "request",
+      "path": "/director/live",
+      "origin": "http://127.0.0.1:8080",
+      "repair": false,
+      "protocol": "tokko-director-v1",
+      "limits": {
+        "maxInputTokens": 2500,
+        "maxOutputTokens": 1000
+      },
+      "requestId": "local-2",
+      "worldRevision": 3,
+      "mode": "UNKNOWN",
+      "actors": 10,
+      "viewerKind": null,
+      "viewerTopic": null,
+      "viewerSkuIds": null,
+      "storyBeats": 1,
+      "storyKinds": [
+        "promo"
+      ],
+      "storyThreads": [],
+      "storySummaries": [],
+      "privateLeak": false,
+      "bodyBytes": 3362,
+      "reply": "live-plan",
+      "model": "solar-mini-4-5-free",
+      "sceneId": "oleh-001",
+      "planKind": "browse",
+      "steps": 3,
+      "modelStats": [
+        {
+          "model": "solar-mini-4-5-free",
+          "ms": 3425,
+          "http": 200,
+          "ok": true,
+          "tokens": 1047
+        }
+      ]
+    }
+  },
+  "gatewayRequests": [
+    {
+      "at": "2026-12-19T06:55:26.014Z",
+      "type": "request",
+      "path": "/director/live",
+      "origin": "http://127.0.0.1:8080",
+      "repair": false,
+      "protocol": "tokko-director-v1",
+      "limits": {
+        "maxInputTokens": 2500,
+        "maxOutputTokens": 1000
+      },
+      "requestId": "local-2",
+      "worldRevision": 3,
+      "mode": "UNKNOWN",
+      "actors": 10,
+      "viewerKind": null,
+      "viewerTopic": null,
+      "viewerSkuIds": null,
+      "storyBeats": 1,
+      "storyKinds": [
+        "promo"
+      ],
+      "storyThreads": [],
+      "storySummaries": [],
+      "privateLeak": false,
+      "bodyBytes": 3362,
+      "reply": "live-plan",
+      "model": "solar-mini-4-5-free",
+      "sceneId": "oleh-001",
+      "planKind": "browse",
+      "steps": 3,
+      "modelStats": [
+        {
+          "model": "solar-mini-4-5-free",
+          "ms": 3425,
+          "http": 200,
+          "ok": true,
+          "tokens": 1047
+        }
+      ]
+    }
+  ],
+  "lastLivePlan": {
+    "plan": {
+      "schemaVersion": 2,
+      "sceneId": "oleh-001",
+      "requestId": "local-2",
+      "worldRevision": 3,
+      "planKind": "browse",
+      "title": "Pelanggan menjelajahi rak oleh-oleh",
+      "storySummary": "Seorang pelanggan menjelajahi rak oleh-oleh dan berbincang singkat dengan kasir tentang pilihan yang ada.",
+      "threadId": null,
+      "actorGenerations": {
+        "pramuniaga": 1
+      },
+      "steps": [
+        {
+          "action": "camera",
+          "shot": "wide",
+          "durationMs": 2000,
+          "timeoutMs": 4000
+        },
+        {
+          "action": "animate",
+          "actorId": "pramuniaga",
+          "animation": "browse",
+          "durationMs": 3000,
+          "timeoutMs": 5000
+        },
+        {
+          "action": "speak",
+          "actorId": "pramuniaga",
+          "text": "Ada banyak pilihan oleh-oleh menarik di sini, silakan lihat dengan santai.",
+          "tone": "friendly",
+          "timeoutMs": 5000
+        }
+      ]
+    },
+    "model": "solar-mini-4-5-free"
+  },
+  "endedAt": "2026-12-19T06:55:29.424Z",
+  "pageLogs": [
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/live"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/live"
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,358 @@
+{
+  "name": "device-m4-viewer-privacy-linktok",
+  "startedAt": "2026-12-19T06:50:22.687Z",
+  "stages": [
+    {
+      "at": "2026-12-19T06:50:25.787Z",
+      "stage": "enable-ok",
+      "submit": {
+        "enabled": false,
+        "err": "",
+        "errHidden": true
+      }
+    },
+    {
+      "at": "2026-12-19T06:50:25.799Z",
+      "stage": "inject-private-viewer-comment",
+      "result": {
+        "ok": true,
+        "event": {
+          "type": "comment",
+          "username": "@private_rahasia",
+          "message": ".. jam buka?"
+        }
+      }
+    },
+    {
+      "at": "2026-12-19T06:50:29.955Z",
+      "stage": "local-store-info-answer",
+      "ok": true,
+      "elapsedMs": 4155,
+      "active": "service-local-1",
+      "captionSpeaker": "Mbak Nara",
+      "captionLine": "Kami Buka Setiap Hari 08.00–20.30 WIB",
+      "storeInfoVisible": true,
+      "storeInfoTime": "Buka Setiap Hari 08.00–20.30 WIB",
+      "storeInfoAddr": "Jalan Raya Gending",
+      "expectedHours": "Buka Setiap Hari 08.00–20.30 WIB",
+      "expectedTts": "Kami Buka Setiap Hari 08.00–20.30 WIB"
+    },
+    {
+      "at": "2026-12-19T06:50:50.645Z",
+      "stage": "viewer-context-request",
+      "ok": true,
+      "elapsedMs": 19613,
+      "requests": [
+        {
+          "at": "2026-12-19T06:50:50.553Z",
+          "repair": false,
+          "reply": "valid",
+          "viewerKind": "store_info",
+          "viewerTopic": "hours",
+          "viewerSkuIds": [],
+          "privateLeak": false,
+          "sceneId": "ai-device-13-senja"
+        }
+      ],
+      "firstViewer": {
+        "at": "2026-12-19T06:50:50.553Z",
+        "type": "request",
+        "path": "/director/ok",
+        "origin": "http://127.0.0.1:8080",
+        "repair": false,
+        "protocol": "tokko-director-v1",
+        "limits": {
+          "maxInputTokens": 2500,
+          "maxOutputTokens": 1000
+        },
+        "requestId": "local-3",
+        "worldRevision": 10,
+        "mode": "UNKNOWN",
+        "actors": 10,
+        "viewerKind": "store_info",
+        "viewerTopic": "hours",
+        "viewerSkuIds": [],
+        "storyBeats": 2,
+        "storyKinds": [
+          "service",
+          "promo"
+        ],
+        "storyThreads": [],
+        "storySummaries": [],
+        "privateLeak": false,
+        "bodyBytes": 3442,
+        "reply": "valid",
+        "sceneId": "ai-device-13-senja",
+        "planKind": "story",
+        "steps": 4,
+        "actorId": "kasir",
+        "title": "Cerita senja di etalase",
+        "storySummary": "Kisah fiksi senja di toko oleh-oleh.",
+        "threadId": "fiksi-senja"
+      }
+    },
+    {
+      "at": "2026-12-19T06:50:51.881Z",
+      "stage": "viewer-context-ai-scene",
+      "ok": true,
+      "elapsedMs": 1235,
+      "active": "ai-device-13-senja",
+      "captionLine": "Suasana senja membuat cerita oleh-oleh terasa baru.",
+      "aiLabel": "· Aktif · 1/10"
+    },
+    {
+      "at": "2026-12-19T06:50:53.749Z",
+      "stage": "ai-disabled",
+      "ai": {
+        "enabled": false,
+        "health": "unknown",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Lokal"
+    },
+    {
+      "at": "2026-12-19T06:50:56.531Z",
+      "stage": "linktok-before",
+      "ws": "closed",
+      "mode": "UNKNOWN",
+      "linkStatus": "Mode demo lokal",
+      "linkDetails": "TikTok: demo lokal · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0"
+    },
+    {
+      "at": "2026-12-19T06:50:56.942Z",
+      "stage": "linktok-ws-open",
+      "ok": true,
+      "elapsedMs": 382,
+      "ws": "open",
+      "mode": "UNKNOWN",
+      "linkStatus": "LinkTok :8080 tersambung"
+    },
+    {
+      "at": "2026-12-19T06:51:13.221Z",
+      "stage": "linktok-session",
+      "linkStatus": "LinkTok :8080 tersambung",
+      "linkDetails": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 2 · Suka: 3 · Koin: 0",
+      "notice": {
+        "hidden": true,
+        "text": ""
+      },
+      "aggregate": {},
+      "samples": [
+        {
+          "el": 1,
+          "t": 2.5,
+          "ws": "open",
+          "mode": "UNKNOWN",
+          "room": null,
+          "actors": 6,
+          "histLen": 0,
+          "histLast": null,
+          "active": null,
+          "pending": 0
+        },
+        {
+          "el": 2,
+          "t": 3.5,
+          "ws": "open",
+          "mode": "UNKNOWN",
+          "room": null,
+          "actors": 6,
+          "histLen": 0,
+          "histLast": null,
+          "active": null,
+          "pending": 0
+        },
+        {
+          "el": 3,
+          "t": 4.5,
+          "ws": "open",
+          "mode": "UNKNOWN",
+          "room": null,
+          "actors": 6,
+          "histLen": 0,
+          "histLast": null,
+          "active": null,
+          "pending": 0
+        },
+        {
+          "el": 4,
+          "t": 5.5,
+          "ws": "open",
+          "mode": "UNKNOWN",
+          "room": null,
+          "actors": 6,
+          "histLen": 0,
+          "histLast": null,
+          "active": null,
+          "pending": 0
+        },
+        {
+          "el": 5,
+          "t": 6.6,
+          "ws": "open",
+          "mode": "UNKNOWN",
+          "room": null,
+          "actors": 6,
+          "histLen": 0,
+          "histLast": null,
+          "active": null,
+          "pending": 0
+        },
+        {
+          "el": 6,
+          "t": 7.6,
+          "ws": "open",
+          "mode": "OBSERVE",
+          "room": null,
+          "actors": 6,
+          "histLen": 0,
+          "histLast": null,
+          "active": null,
+          "pending": 0
+        },
+        {
+          "el": 7,
+          "t": 8.6,
+          "ws": "open",
+          "mode": "OBSERVE",
+          "room": null,
+          "actors": 6,
+          "histLen": 0,
+          "histLast": null,
+          "active": null,
+          "pending": 0
+        },
+        {
+          "el": 8,
+          "t": 9.6,
+          "ws": "open",
+          "mode": "OBSERVE",
+          "room": null,
+          "actors": 6,
+          "histLen": 0,
+          "histLast": null,
+          "active": null,
+          "pending": 0
+        },
+        {
+          "el": 9,
+          "t": 10.6,
+          "ws": "open",
+          "mode": "OBSERVE",
+          "room": null,
+          "actors": 6,
+          "histLen": 0,
+          "histLast": null,
+          "active": null,
+          "pending": 0
+        },
+        {
+          "el": 10,
+          "t": 11.6,
+          "ws": "open",
+          "mode": "OBSERVE",
+          "room": null,
+          "actors": 6,
+          "histLen": 0,
+          "histLast": null,
+          "active": null,
+          "pending": 0
+        },
+        {
+          "el": 11,
+          "t": 12.6,
+          "ws": "open",
+          "mode": "OBSERVE",
+          "room": null,
+          "actors": 6,
+          "histLen": 1,
+          "histLast": "promo",
+          "active": "promo-local-1",
+          "pending": 0
+        },
+        {
+          "el": 12,
+          "t": 13.6,
+          "ws": "open",
+          "mode": "OBSERVE",
+          "room": null,
+          "actors": 6,
+          "histLen": 1,
+          "histLast": "promo",
+          "active": "promo-local-1",
+          "pending": 0
+        },
+        {
+          "el": 13,
+          "t": 14.7,
+          "ws": "open",
+          "mode": "OBSERVE",
+          "room": null,
+          "actors": 6,
+          "histLen": 1,
+          "histLast": "promo",
+          "active": "promo-local-1",
+          "pending": 0
+        },
+        {
+          "el": 14,
+          "t": 15.7,
+          "ws": "open",
+          "mode": "OBSERVE",
+          "room": null,
+          "actors": 6,
+          "histLen": 1,
+          "histLast": "promo",
+          "active": "promo-local-1",
+          "pending": 0
+        },
+        {
+          "el": 15,
+          "t": 16.7,
+          "ws": "open",
+          "mode": "OBSERVE",
+          "room": null,
+          "actors": 6,
+          "histLen": 1,
+          "histLast": "promo",
+          "active": "promo-local-1",
+          "pending": 0
+        },
+        {
+          "el": 16,
+          "t": 17.7,
+          "ws": "open",
+          "mode": "OBSERVE",
+          "room": null,
+          "actors": 6,
+          "histLen": 1,
+          "histLast": "promo",
+          "active": "promo-local-1",
+          "pending": 0
+        }
+      ],
+      "wsStillOpen": true
+    },
+    {
+      "at": "2026-12-19T06:51:14.397Z",
+      "stage": "linktok-ws-closed",
+      "ok": true,
+      "elapsedMs": 57,
+      "ws": "closed",
+      "mode": "UNKNOWN"
+    }
+  ],
+  "endedAt": "2026-12-19T06:51:14.398Z",
+  "pageLogs": [
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/ok"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/ok"
+    }
+  ],
+  "passed": true
+}

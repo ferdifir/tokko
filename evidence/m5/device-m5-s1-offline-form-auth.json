@@ -1,0 +1,205 @@
+{
+  "name": "device-m4-offline-form-auth",
+  "startedAt": "2026-12-19T09:03:46.014Z",
+  "stages": [
+    {
+      "at": "2026-12-19T09:03:48.645Z",
+      "stage": "baseline-offline",
+      "t": 1,
+      "active": null,
+      "ai": {
+        "enabled": false,
+        "health": "unknown",
+        "callsHour": 0,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Lokal",
+      "histLen": 0,
+      "histLast": null,
+      "ws": "closed",
+      "storage": [
+        [
+          "tokko.linktok.port",
+          "8080"
+        ]
+      ],
+      "script": "http://127.0.0.1:8080/scene/assets/build/index-DVbgAKpd.js",
+      "gatewayEntries": 0,
+      "externalNetLogs": 0,
+      "hidden": false
+    },
+    {
+      "at": "2026-12-19T09:03:59.933Z",
+      "stage": "offline-local-alive",
+      "ok": true,
+      "elapsedMs": 10125,
+      "active": "promo-local-1",
+      "histLen": 1,
+      "histLast": "promo",
+      "t": 12.3
+    },
+    {
+      "at": "2026-12-19T09:04:01.126Z",
+      "stage": "ai-setup-panel",
+      "menuOpen": true,
+      "aiDetailsOpen": true,
+      "tokenLength": 11,
+      "url": "http://insecure.example/scene",
+      "formHidden": false
+    },
+    {
+      "at": "2026-12-19T09:04:01.706Z",
+      "stage": "reject-http-url",
+      "submit": {
+        "enabled": true,
+        "err": "Periksa URL HTTPS, token sesi dan batas panggilan.",
+        "errHidden": false
+      },
+      "ai": {
+        "enabled": false,
+        "health": "unknown",
+        "callsHour": 0,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Lokal",
+      "aiError": "Periksa URL HTTPS, token sesi dan batas panggilan.",
+      "aiErrorHidden": false,
+      "aiFormHidden": false,
+      "tokenAfter": "",
+      "gatewayDelta": 0
+    },
+    {
+      "at": "2026-12-19T09:04:01.898Z",
+      "stage": "submit-wrong-token",
+      "submit": {
+        "enabled": false,
+        "err": "Periksa URL HTTPS, token sesi dan batas panggilan.",
+        "errHidden": false
+      }
+    },
+    {
+      "at": "2026-12-19T09:04:14.094Z",
+      "stage": "auth-failure",
+      "ok": true,
+      "elapsedMs": 12194,
+      "ai": {
+        "enabled": true,
+        "health": "degraded",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Gateway bermasalah, mode lokal · 1/5",
+      "gateways": [
+        {
+          "at": "2026-12-19T09:04:14.004Z",
+          "type": "auth-reject",
+          "path": "/director/ok",
+          "origin": "http://127.0.0.1:8080",
+          "hasAuth": true
+        }
+      ],
+      "formHidden": true,
+      "aiOffHidden": false
+    },
+    {
+      "at": "2026-12-19T09:04:27.113Z",
+      "stage": "auth-no-retry-local-continues",
+      "gatewayAuthRejects": 1,
+      "ai": {
+        "enabled": true,
+        "health": "degraded",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Gateway bermasalah, mode lokal · 1/5",
+      "worldContinued": false,
+      "activeBefore": "social-local-3",
+      "activeAfter": "social-local-3",
+      "histBefore": 2,
+      "histAfter": 2
+    },
+    {
+      "at": "2026-12-19T09:04:27.530Z",
+      "stage": "disabled-after-auth",
+      "ai": {
+        "enabled": false,
+        "health": "unknown",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Lokal",
+      "formHidden": false,
+      "offHidden": true
+    }
+  ],
+  "reload": {
+    "ready": true,
+    "t": 1.0049000000000001,
+    "script": "http://127.0.0.1:8080/scene/assets/build/index-DVbgAKpd.js"
+  },
+  "baseline": {
+    "t": 1,
+    "active": null,
+    "shot": "wide",
+    "ai": {
+      "enabled": false,
+      "health": "unknown",
+      "callsHour": 0,
+      "pausedUntil": null
+    },
+    "aiLabel": "· Lokal",
+    "aiError": "",
+    "aiErrorHidden": true,
+    "aiFormHidden": false,
+    "aiOffHidden": true,
+    "aiTokenValue": "",
+    "aiUrlValue": "",
+    "captionVisible": false,
+    "captionSpeaker": "",
+    "captionLine": "",
+    "storeInfoVisible": false,
+    "storeInfoTime": "Buka Setiap Hari 08.00–20.30 WIB",
+    "storeInfoAddr": "Jalan Raya Gending",
+    "ws": "closed",
+    "mode": "UNKNOWN",
+    "room": null,
+    "pending": 0,
+    "paused": false,
+    "actors": 6,
+    "histLen": 0,
+    "histLast": null,
+    "moving": null,
+    "cast": "",
+    "propsPhone": "home",
+    "story": {
+      "threadId": null,
+      "summary": "",
+      "unresolved": []
+    },
+    "storage": [
+      [
+        "tokko.linktok.port",
+        "8080"
+      ]
+    ],
+    "session": [],
+    "menuOpen": false,
+    "aiDetailsOpen": false,
+    "hidden": false,
+    "vis": "visible",
+    "script": "http://127.0.0.1:8080/scene/assets/build/index-DVbgAKpd.js",
+    "storageHasToken": false
+  },
+  "endedAt": "2026-12-19T09:04:27.530Z",
+  "pageLogs": [
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/ok"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/ok"
+    }
+  ],
+  "passed": true
+}

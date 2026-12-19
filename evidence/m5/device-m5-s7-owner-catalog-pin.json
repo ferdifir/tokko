@@ -1,0 +1,145 @@
+{
+  "name": "device-m5-owner-catalog-pin",
+  "startedAt": "2026-12-19T09:21:22.060Z",
+  "stages": [
+    {
+      "at": "2026-12-19T09:21:25.507Z",
+      "stage": "synthetic-catalog-baseline",
+      "script": "http://127.0.0.1:8080/scene/assets/build/index-DVbgAKpd.js",
+      "priceStatus": "Harga referensi · katalog berlaku 2026-01-01, tinjau dulu",
+      "priceReviewDisabled": false,
+      "pinStatus": "Panduan belanja nonaktif · perlu LIVE dan listing terverifikasi",
+      "pinDisabled": true,
+      "unpinDisabled": true,
+      "ws": "closed",
+      "upstream": "unknown"
+    },
+    {
+      "at": "2026-12-19T09:21:25.827Z",
+      "stage": "owner-price-review",
+      "ok": true,
+      "elapsedMs": 178,
+      "priceStatus": "Harga ditinjau · berlaku 2026-01-01",
+      "priceReviewDisabled": true,
+      "pinStatus": "Panduan belanja nonaktif · perlu LIVE dan listing terverifikasi",
+      "pinDisabled": true,
+      "dialogOpened": true,
+      "dialogs": [
+        {
+          "type": "dialog",
+          "text": "confirm: Sudah meninjau harga, tanggal berlaku, dan foto pada katalog ini?"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-19T09:21:26.518Z",
+      "stage": "reviewed-price-product",
+      "ok": true,
+      "elapsedMs": 575,
+      "selected": "mini-avocado",
+      "productName": "Avocado",
+      "pack": "Mini Pack",
+      "price": "Rp 20.000",
+      "imageHidden": true,
+      "imageSrc": null,
+      "placeholderHidden": false,
+      "baseLabelHidden": true,
+      "active": "promo-local-1"
+    },
+    {
+      "at": "2026-12-19T09:21:27.512Z",
+      "stage": "mock-linktok-ws-open",
+      "ok": true,
+      "elapsedMs": 130,
+      "ws": "open",
+      "upstream": "unknown",
+      "linkStatus": "LinkTok :8080 tersambung",
+      "mockClients": 1
+    },
+    {
+      "at": "2026-12-19T09:21:28.625Z",
+      "stage": "upstream-connected",
+      "ok": true,
+      "elapsedMs": 1083,
+      "upstream": "connected",
+      "linkStatus": "LinkTok :8080 tersambung",
+      "linkDetails": "TikTok: terhubung · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0",
+      "pinStatus": "Panduan belanja nonaktif · perlu LIVE dan listing terverifikasi",
+      "pinDisabled": false,
+      "unpinDisabled": true,
+      "mockSent": 1
+    },
+    {
+      "at": "2026-12-19T09:21:29.001Z",
+      "stage": "manual-pin-confirmed",
+      "ok": true,
+      "elapsedMs": 152,
+      "pinStatus": "Panduan belanja aktif · Avocado Mini Pack",
+      "pinDisabled": false,
+      "unpinDisabled": false,
+      "dialogOpened": true,
+      "dialogs": [
+        "confirm: Sudah meninjau harga, tanggal berlaku, dan foto pada katalog ini?",
+        "confirm: SKU yang dipilih sudah dipin secara manual di fitur belanja LIVE?"
+      ]
+    },
+    {
+      "at": "2026-12-19T09:21:29.350Z",
+      "stage": "verified-checkout-guidance",
+      "ok": true,
+      "elapsedMs": 101,
+      "title": "Cara pemesanan",
+      "message": "Cek produk yang dipin di fitur belanja LIVE. Avocado · Mini Pack",
+      "cardControls": 0,
+      "ctaDisplayed": 1,
+      "mockSent": 1
+    },
+    {
+      "at": "2026-12-19T09:21:30.276Z",
+      "stage": "upstream-disconnect-clears-pin",
+      "ok": true,
+      "elapsedMs": 108,
+      "upstream": "disconnected",
+      "linkDetails": "TikTok: terputus · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0",
+      "pinStatus": "Panduan belanja nonaktif · perlu LIVE dan listing terverifikasi",
+      "pinDisabled": true,
+      "unpinDisabled": true,
+      "ctaBefore": 1
+    },
+    {
+      "at": "2026-12-19T09:21:30.415Z",
+      "stage": "checkout-gated-after-disconnect",
+      "ok": true,
+      "elapsedMs": 103,
+      "title": "Cara pemesanan",
+      "message": "Untuk cara pemesanan, silakan tanyakan kepada admin toko.",
+      "ctaDisplayed": 1,
+      "mockSent": 1
+    },
+    {
+      "at": "2026-12-19T09:21:30.588Z",
+      "stage": "linktok-closed",
+      "ok": true,
+      "elapsedMs": 104,
+      "ws": "closed"
+    }
+  ],
+  "reload": {
+    "ready": true,
+    "t": 1.2219000000000002,
+    "script": "http://127.0.0.1:8080/scene/assets/build/index-DVbgAKpd.js"
+  },
+  "endedAt": "2026-12-19T09:21:30.589Z",
+  "pageLogs": [
+    {
+      "type": "dialog",
+      "text": "confirm: Sudah meninjau harga, tanggal berlaku, dan foto pada katalog ini?"
+    },
+    {
+      "type": "dialog",
+      "text": "confirm: SKU yang dipilih sudah dipin secara manual di fitur belanja LIVE?"
+    }
+  ],
+  "passed": true,
+  "catalogRestored": true
+}

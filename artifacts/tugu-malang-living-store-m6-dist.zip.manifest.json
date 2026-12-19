@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
   "packageVersion": "0.2.0-m6",
-  "sourceHead": "93a587849dc88716a33bdb3ea7ebc56163c88a41",
-  "sourceHasChanges": true,
+  "sourceHead": "5c6729314ff0aec8dd3207ca589e25b26c64d686",
+  "sourceHasChanges": false,
   "lockSha256": "1772c696d1e2d086e9ad2b6ca6d84cc6cec35f7ac5e93c2ffc75aa7e046b5218",
   "archive": {
     "name": "tugu-malang-living-store-m6-dist.zip",
-    "bytes": 642973,
-    "sha256": "1b017888c686c6d1bf90b2f3e4efc74007389e86fa262995cd298d5c93b75c0d"
+    "bytes": 642990,
+    "sha256": "4d438514d2102c6813b084a62c1c59e4479e09c36953704f01cc6b89dc741aef"
   },
-  "distBytes": 1185540,
+  "distBytes": 1185871,
   "files": [
     {
-      "path": "assets/build/index-_0nPJAZC.js",
-      "bytes": 692258,
-      "sha256": "458b108b1618dabcd47b5bba1ce916d36ee7868a21e8df5e80e157da599c3235"
+      "path": "assets/build/index-DrEEw3At.js",
+      "bytes": 692589,
+      "sha256": "4c6b65c1fe79591524da92fad1beaa181044b74cc3f71437c353435bf14e2262"
     },
     {
       "path": "assets/products/bakpia-apel-malang.webp",
@@ -214,7 +214,7 @@
     {
       "path": "index.html",
       "bytes": 13708,
-      "sha256": "becfe720a8d58634da68423610d77f2288d5502f6d86b17ebc60cfdbf87a7237"
+      "sha256": "2e644a922e47336a7d055cd6b8f2b63e76a15dc9edda543273c8a69d0907893a"
     }
   ]
 }

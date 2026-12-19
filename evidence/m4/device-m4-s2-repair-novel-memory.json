@@ -1,0 +1,513 @@
+{
+  "name": "device-m4-repair-novel-memory",
+  "startedAt": "2026-12-19T06:42:01.110Z",
+  "stages": [
+    {
+      "at": "2026-12-19T06:42:03.969Z",
+      "stage": "enable-repair-gateway",
+      "submit": {
+        "enabled": false,
+        "err": "",
+        "errHidden": true
+      },
+      "ai": {
+        "enabled": true,
+        "health": "unknown",
+        "callsHour": 0,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Siap · 0/12",
+      "tokenFieldAfterSubmit": "",
+      "storageHasToken": false,
+      "tokenInStorage": false,
+      "tokenInSession": false
+    },
+    {
+      "at": "2026-12-19T06:42:19.671Z",
+      "stage": "first-ai-beat",
+      "ok": true,
+      "elapsedMs": 15699,
+      "active": "ai-device-2-embun",
+      "shot": "cashier",
+      "captionVisible": true,
+      "captionSpeaker": "Mbak Nara",
+      "captionLine": "Aroma oleh-oleh khas mengiringi cerita saat embun.",
+      "ai": {
+        "enabled": true,
+        "health": "ready",
+        "callsHour": 2,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Aktif · 2/12",
+      "repairPair": true,
+      "firstValid": {
+        "sceneId": "ai-device-2-embun",
+        "planKind": "browse",
+        "title": "Cerita embun di etalase",
+        "threadId": "fiksi-embun",
+        "storySummary": "Kisah fiksi embun di toko oleh-oleh."
+      },
+      "requests": [
+        {
+          "at": "2026-12-19T06:42:18.179Z",
+          "type": "request",
+          "path": "/director/repair",
+          "origin": "http://127.0.0.1:8080",
+          "repair": false,
+          "protocol": "tokko-director-v1",
+          "limits": {
+            "maxInputTokens": 2500,
+            "maxOutputTokens": 1000
+          },
+          "requestId": "local-2",
+          "worldRevision": 3,
+          "mode": "UNKNOWN",
+          "actors": 10,
+          "viewerKind": null,
+          "viewerTopic": null,
+          "viewerSkuIds": null,
+          "storyBeats": 1,
+          "storyKinds": [
+            "promo"
+          ],
+          "storyThreads": [],
+          "storySummaries": [],
+          "privateLeak": false,
+          "bodyBytes": 3362,
+          "reply": "repair-first-invalid"
+        },
+        {
+          "at": "2026-12-19T06:42:18.340Z",
+          "type": "request",
+          "path": "/director/repair",
+          "origin": "http://127.0.0.1:8080",
+          "repair": true,
+          "protocol": "tokko-director-v1",
+          "limits": {
+            "maxInputTokens": 2500,
+            "maxOutputTokens": 1000
+          },
+          "requestId": "local-2",
+          "worldRevision": 3,
+          "mode": "UNKNOWN",
+          "actors": 10,
+          "viewerKind": null,
+          "viewerTopic": null,
+          "viewerSkuIds": null,
+          "storyBeats": 1,
+          "storyKinds": [
+            "promo"
+          ],
+          "storyThreads": [],
+          "storySummaries": [],
+          "privateLeak": false,
+          "bodyBytes": 3361,
+          "reply": "repair-valid",
+          "sceneId": "ai-device-2-embun",
+          "planKind": "browse",
+          "steps": 4,
+          "actorId": "kasir",
+          "title": "Cerita embun di etalase",
+          "storySummary": "Kisah fiksi embun di toko oleh-oleh.",
+          "threadId": "fiksi-embun"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-19T06:42:25.541Z",
+      "stage": "first-ai-completed",
+      "ok": true,
+      "elapsedMs": 4640,
+      "activeAfter": null,
+      "t": 22.9
+    },
+    {
+      "at": "2026-12-19T06:43:29.044Z",
+      "stage": "second-ai-beat",
+      "ok": true,
+      "elapsedMs": 63502,
+      "active": "ai-device-5-angin",
+      "shot": "product",
+      "captionVisible": true,
+      "captionSpeaker": "Mbak Nara",
+      "captionLine": "Suasana angin membuat cerita oleh-oleh terasa baru.",
+      "ai": {
+        "enabled": true,
+        "health": "ready",
+        "callsHour": 5,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Aktif · 5/12",
+      "story": {
+        "threadId": null,
+        "summary": "",
+        "unresolved": []
+      },
+      "validCount": 2,
+      "secondValid": {
+        "sceneId": "ai-device-5-angin",
+        "planKind": "browse",
+        "title": "Cerita angin di etalase",
+        "threadId": "fiksi-angin",
+        "storySummary": "Kisah fiksi angin di toko oleh-oleh.",
+        "storyKinds": [
+          "promo",
+          "browse",
+          "ops",
+          "promo"
+        ],
+        "storyThreads": [
+          {
+            "id": "fiksi-embun",
+            "summary": "Kisah fiksi embun di toko oleh-oleh."
+          }
+        ],
+        "storySummaries": [
+          "Kisah fiksi embun di toko oleh-oleh."
+        ]
+      }
+    },
+    {
+      "at": "2026-12-19T06:43:29.045Z",
+      "stage": "novel-and-memory",
+      "firstSceneId": "ai-device-2-embun",
+      "secondSceneId": "ai-device-5-angin",
+      "firstCaption": "Aroma oleh-oleh khas mengiringi cerita saat embun.",
+      "secondCaption": "Suasana angin membuat cerita oleh-oleh terasa baru.",
+      "novel": true,
+      "memoryKinds": true,
+      "memoryThread": true,
+      "memorySummary": true,
+      "secondRequestStory": {
+        "kinds": [
+          "promo",
+          "browse",
+          "ops",
+          "promo"
+        ],
+        "threads": [
+          {
+            "id": "fiksi-embun",
+            "summary": "Kisah fiksi embun di toko oleh-oleh."
+          }
+        ],
+        "summaries": [
+          "Kisah fiksi embun di toko oleh-oleh."
+        ]
+      }
+    },
+    {
+      "at": "2026-12-19T06:43:30.018Z",
+      "stage": "disable-ai-mid-scene",
+      "activeBefore": "ai-device-5-angin",
+      "wasActiveAtDisable": true,
+      "cancelElapsedMs": 27,
+      "ok": true,
+      "ai": {
+        "enabled": false,
+        "health": "unknown",
+        "callsHour": 5,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Lokal",
+      "activeAfter": null,
+      "captionVisible": false,
+      "propsPhone": "home"
+    },
+    {
+      "at": "2026-12-19T06:43:30.964Z",
+      "stage": "local-resumes",
+      "ok": true,
+      "elapsedMs": 945,
+      "active": "promo-local-8",
+      "histLen": 5,
+      "histLast": "promo"
+    }
+  ],
+  "firstAiScene": {
+    "t": 17,
+    "active": "ai-device-2-embun",
+    "shot": "cashier",
+    "ai": {
+      "enabled": true,
+      "health": "ready",
+      "callsHour": 2,
+      "pausedUntil": null
+    },
+    "aiLabel": "· Aktif · 2/12",
+    "aiError": "",
+    "aiErrorHidden": true,
+    "aiFormHidden": true,
+    "aiOffHidden": false,
+    "aiTokenValue": "",
+    "aiUrlValue": "",
+    "captionVisible": true,
+    "captionSpeaker": "Mbak Nara",
+    "captionLine": "Aroma oleh-oleh khas mengiringi cerita saat embun.",
+    "storeInfoVisible": false,
+    "storeInfoTime": "Buka Setiap Hari 08.00–20.30 WIB",
+    "storeInfoAddr": "Jalan Raya Gending",
+    "ws": "closed",
+    "mode": "UNKNOWN",
+    "room": null,
+    "pending": 0,
+    "paused": false,
+    "actors": 6,
+    "histLen": 1,
+    "histLast": "promo",
+    "moving": null,
+    "cast": "",
+    "propsPhone": "home",
+    "story": {
+      "threadId": null,
+      "summary": "",
+      "unresolved": []
+    },
+    "storage": [
+      [
+        "tokko.linktok.port",
+        "8080"
+      ]
+    ],
+    "session": [],
+    "menuOpen": false,
+    "aiDetailsOpen": false,
+    "hidden": false,
+    "vis": "visible",
+    "script": "http://127.0.0.1:8080/scene/assets/build/index-DdQUx4B5.js",
+    "storageHasToken": false
+  },
+  "gatewayRequests": [
+    {
+      "at": "2026-12-19T06:42:18.179Z",
+      "type": "request",
+      "path": "/director/repair",
+      "origin": "http://127.0.0.1:8080",
+      "repair": false,
+      "protocol": "tokko-director-v1",
+      "limits": {
+        "maxInputTokens": 2500,
+        "maxOutputTokens": 1000
+      },
+      "requestId": "local-2",
+      "worldRevision": 3,
+      "mode": "UNKNOWN",
+      "actors": 10,
+      "viewerKind": null,
+      "viewerTopic": null,
+      "viewerSkuIds": null,
+      "storyBeats": 1,
+      "storyKinds": [
+        "promo"
+      ],
+      "storyThreads": [],
+      "storySummaries": [],
+      "privateLeak": false,
+      "bodyBytes": 3362,
+      "reply": "repair-first-invalid"
+    },
+    {
+      "at": "2026-12-19T06:42:18.340Z",
+      "type": "request",
+      "path": "/director/repair",
+      "origin": "http://127.0.0.1:8080",
+      "repair": true,
+      "protocol": "tokko-director-v1",
+      "limits": {
+        "maxInputTokens": 2500,
+        "maxOutputTokens": 1000
+      },
+      "requestId": "local-2",
+      "worldRevision": 3,
+      "mode": "UNKNOWN",
+      "actors": 10,
+      "viewerKind": null,
+      "viewerTopic": null,
+      "viewerSkuIds": null,
+      "storyBeats": 1,
+      "storyKinds": [
+        "promo"
+      ],
+      "storyThreads": [],
+      "storySummaries": [],
+      "privateLeak": false,
+      "bodyBytes": 3361,
+      "reply": "repair-valid",
+      "sceneId": "ai-device-2-embun",
+      "planKind": "browse",
+      "steps": 4,
+      "actorId": "kasir",
+      "title": "Cerita embun di etalase",
+      "storySummary": "Kisah fiksi embun di toko oleh-oleh.",
+      "threadId": "fiksi-embun"
+    },
+    {
+      "at": "2026-12-19T06:42:53.476Z",
+      "type": "request",
+      "path": "/director/repair",
+      "origin": "http://127.0.0.1:8080",
+      "repair": false,
+      "protocol": "tokko-director-v1",
+      "limits": {
+        "maxInputTokens": 2500,
+        "maxOutputTokens": 1000
+      },
+      "requestId": "local-4",
+      "worldRevision": 14,
+      "mode": "UNKNOWN",
+      "actors": 10,
+      "viewerKind": null,
+      "viewerTopic": null,
+      "viewerSkuIds": null,
+      "storyBeats": 3,
+      "storyKinds": [
+        "promo",
+        "browse",
+        "ops"
+      ],
+      "storyThreads": [
+        {
+          "id": "fiksi-embun",
+          "summary": "Kisah fiksi embun di toko oleh-oleh."
+        }
+      ],
+      "storySummaries": [
+        "Kisah fiksi embun di toko oleh-oleh."
+      ],
+      "privateLeak": false,
+      "bodyBytes": 3508,
+      "reply": "repair-first-invalid"
+    },
+    {
+      "at": "2026-12-19T06:43:27.417Z",
+      "type": "request",
+      "path": "/director/repair",
+      "origin": "http://127.0.0.1:8080",
+      "repair": false,
+      "protocol": "tokko-director-v1",
+      "limits": {
+        "maxInputTokens": 2500,
+        "maxOutputTokens": 1000
+      },
+      "requestId": "local-7",
+      "worldRevision": 24,
+      "mode": "UNKNOWN",
+      "actors": 10,
+      "viewerKind": null,
+      "viewerTopic": null,
+      "viewerSkuIds": null,
+      "storyBeats": 4,
+      "storyKinds": [
+        "promo",
+        "browse",
+        "ops",
+        "promo"
+      ],
+      "storyThreads": [
+        {
+          "id": "fiksi-embun",
+          "summary": "Kisah fiksi embun di toko oleh-oleh."
+        }
+      ],
+      "storySummaries": [
+        "Kisah fiksi embun di toko oleh-oleh."
+      ],
+      "privateLeak": false,
+      "bodyBytes": 3512,
+      "reply": "repair-first-invalid"
+    },
+    {
+      "at": "2026-12-19T06:43:27.570Z",
+      "type": "request",
+      "path": "/director/repair",
+      "origin": "http://127.0.0.1:8080",
+      "repair": true,
+      "protocol": "tokko-director-v1",
+      "limits": {
+        "maxInputTokens": 2500,
+        "maxOutputTokens": 1000
+      },
+      "requestId": "local-7",
+      "worldRevision": 24,
+      "mode": "UNKNOWN",
+      "actors": 10,
+      "viewerKind": null,
+      "viewerTopic": null,
+      "viewerSkuIds": null,
+      "storyBeats": 4,
+      "storyKinds": [
+        "promo",
+        "browse",
+        "ops",
+        "promo"
+      ],
+      "storyThreads": [
+        {
+          "id": "fiksi-embun",
+          "summary": "Kisah fiksi embun di toko oleh-oleh."
+        }
+      ],
+      "storySummaries": [
+        "Kisah fiksi embun di toko oleh-oleh."
+      ],
+      "privateLeak": false,
+      "bodyBytes": 3511,
+      "reply": "repair-valid",
+      "sceneId": "ai-device-5-angin",
+      "planKind": "browse",
+      "steps": 4,
+      "actorId": "kasir",
+      "title": "Cerita angin di etalase",
+      "storySummary": "Kisah fiksi angin di toko oleh-oleh.",
+      "threadId": "fiksi-angin"
+    }
+  ],
+  "endedAt": "2026-12-19T06:43:30.964Z",
+  "pageLogs": [
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/repair"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/repair"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/repair"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/repair"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/repair"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/repair"
+    },
+    {
+      "type": "warning",
+      "text": "[scene] delivery-local-5 failed: step timeout"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/repair"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/repair"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/repair"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/repair"
+    }
+  ],
+  "passed": true
+}

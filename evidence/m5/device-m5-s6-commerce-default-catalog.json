@@ -1,0 +1,251 @@
+{
+  "name": "device-m5-commerce-default-catalog",
+  "startedAt": "2026-12-19T09:17:36.568Z",
+  "stages": [
+    {
+      "at": "2026-12-19T09:17:40.051Z",
+      "stage": "baseline-default-catalog",
+      "script": "http://127.0.0.1:8080/scene/assets/build/index-DVbgAKpd.js",
+      "priceStatus": "Harga referensi · katalog owner belum dikonfirmasi",
+      "priceReviewDisabled": true,
+      "pinStatus": "Panduan belanja nonaktif · perlu LIVE dan listing terverifikasi",
+      "pinDisabled": true,
+      "reportSummary": "0 peristiwa · 0 tayangan produk · 0 ringkasan keranjang",
+      "storageKeys": [
+        "tokko.linktok.port"
+      ],
+      "archiveRaw": null,
+      "ai": {
+        "enabled": false,
+        "health": "unknown",
+        "callsHour": 0,
+        "pausedUntil": null
+      }
+    },
+    {
+      "at": "2026-12-19T09:17:40.203Z",
+      "stage": "basket-add-two",
+      "ok": true,
+      "elapsedMs": 6,
+      "title": "Keranjang simulasi · belum ada pesanan",
+      "message": "Produk ditambahkan ke keranjang simulasi.",
+      "items": [
+        "2 × Avocado Mini Pack · Rp 38.000"
+      ],
+      "subtotal": "Subtotal referensi Rp 38.000",
+      "cardHasAlias": false,
+      "agg": {
+        "service_ack": 1,
+        "cart_draft": 1
+      }
+    },
+    {
+      "at": "2026-12-19T09:17:58.296Z",
+      "stage": "basket-add-second-sku",
+      "ok": true,
+      "message": "Produk ditambahkan ke keranjang simulasi.",
+      "items": [
+        "2 × Avocado Mini Pack · Rp 38.000",
+        "1 × Brownies Keju Mini Pack · Rp 22.000"
+      ],
+      "subtotal": "Subtotal referensi Rp 60.000"
+    },
+    {
+      "at": "2026-12-19T09:18:08.725Z",
+      "stage": "basket-view",
+      "ok": true,
+      "title": "Keranjang simulasi · belum ada pesanan",
+      "message": "Ringkasan keranjang simulasi.",
+      "items": [
+        "2 × Avocado Mini Pack · Rp 38.000",
+        "1 × Brownies Keju Mini Pack · Rp 22.000"
+      ],
+      "subtotal": "Subtotal referensi Rp 60.000"
+    },
+    {
+      "at": "2026-12-19T09:18:19.152Z",
+      "stage": "basket-ambiguous",
+      "ok": true,
+      "message": "Pilih kemasan yang tepat: Avocado Mini Pack / Avocado Regular Pack.",
+      "subtotalUnchanged": true
+    },
+    {
+      "at": "2026-12-19T09:18:29.583Z",
+      "stage": "basket-remove-one",
+      "ok": true,
+      "message": "Keranjang simulasi diperbarui.",
+      "items": [
+        "1 × Avocado Mini Pack · Rp 19.000",
+        "1 × Brownies Keju Mini Pack · Rp 22.000"
+      ],
+      "subtotal": "Subtotal referensi Rp 41.000"
+    },
+    {
+      "at": "2026-12-19T09:18:40.004Z",
+      "stage": "basket-max-ten",
+      "ok": true,
+      "message": "Keranjang simulasi maksimal 10 kotak.",
+      "subtotal": "Subtotal referensi Rp 41.000",
+      "items": [
+        "1 × Avocado Mini Pack · Rp 19.000",
+        "1 × Brownies Keju Mini Pack · Rp 22.000"
+      ]
+    },
+    {
+      "at": "2026-12-19T09:18:50.420Z",
+      "stage": "basket-reset",
+      "ok": true,
+      "message": "Keranjang simulasi dikosongkan.",
+      "items": [],
+      "subtotal": "Subtotal referensi Rp 0",
+      "itemsHidden": true
+    },
+    {
+      "at": "2026-12-19T09:18:59.464Z",
+      "stage": "checkout-gated",
+      "ok": true,
+      "title": "Cara pemesanan",
+      "message": "Untuk cara pemesanan, silakan tanyakan kepada admin toko.",
+      "ctaDisplayed": 0,
+      "events": 21
+    },
+    {
+      "at": "2026-12-19T09:19:00.836Z",
+      "stage": "commerce-panel-gated",
+      "panel": {
+        "menuOpen": true,
+        "detailsOpen": true
+      },
+      "priceStatus": "Harga referensi · katalog owner belum dikonfirmasi",
+      "priceReviewDisabled": true,
+      "pinStatus": "Panduan belanja nonaktif · perlu LIVE dan listing terverifikasi",
+      "pinDisabled": true,
+      "unpinDisabled": true,
+      "reportSummary": "21 peristiwa · 0 tayangan produk · 7 ringkasan keranjang",
+      "reportSaveLabel": "Simpan agregat di perangkat",
+      "agg": {
+        "events": 21,
+        "byName": {
+          "service_ack": 8,
+          "cart_draft": 7,
+          "service_completed": 6
+        },
+        "exposuresBySku": {},
+        "sessions": [
+          "session-mxu7epx2-l9mhat"
+        ],
+        "note": "cta_displayed is a display event only; no clicks/orders/GMV derived."
+      }
+    },
+    {
+      "at": "2026-12-19T09:19:01.731Z",
+      "stage": "archive-save-consent",
+      "ok": true,
+      "elapsedMs": 102,
+      "reportSaveLabel": "Hapus arsip perangkat",
+      "commerceStatus": "Agregat sesi disimpan di perangkat.",
+      "storageKeys": [
+        "tokko.linktok.port",
+        "tokko.m5.aggregate-reports"
+      ],
+      "archiveBytes": 216,
+      "archiveContainsAlias": false,
+      "dialogOpened": true,
+      "dialogs": [
+        {
+          "type": "dialog",
+          "text": "confirm: Ubah penyimpanan laporan agregat di perangkat ini?"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-19T09:19:02.744Z",
+      "stage": "report-reset-consent",
+      "ok": true,
+      "reportSummary": "0 peristiwa · 0 tayangan produk · 0 ringkasan keranjang",
+      "reportSaveLabel": "Hapus arsip perangkat",
+      "storageKeys": [
+        "tokko.linktok.port",
+        "tokko.m5.aggregate-reports"
+      ],
+      "archiveBytes": 163,
+      "archiveByAliasLeak": false,
+      "aggByName": {},
+      "dialogOpened": true,
+      "dialogs": [
+        {
+          "type": "dialog",
+          "text": "confirm: Hapus laporan agregat sesi dan arsip perangkat?"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-19T09:19:03.007Z",
+      "stage": "archive-disable-consent",
+      "ok": true,
+      "reportSaveLabel": "Simpan agregat di perangkat",
+      "commerceStatus": "Arsip perangkat dihapus.",
+      "storageKeys": [
+        "tokko.linktok.port"
+      ],
+      "dialogOpened": true,
+      "dialogs": [
+        {
+          "type": "dialog",
+          "text": "confirm: Ubah penyimpanan laporan agregat di perangkat ini?"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-19T09:19:03.675Z",
+      "stage": "takeover",
+      "mode": "PAUSED",
+      "clean": true,
+      "cardHidden": true,
+      "subtitle": "Harga referensi · katalog owner belum dikonfirmasi",
+      "sound": "Suara mati",
+      "menuOpen": false,
+      "menuHiddenAttr": true,
+      "captionVisible": false,
+      "ai": {
+        "enabled": false,
+        "health": "unknown",
+        "callsHour": 0,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Lokal"
+    },
+    {
+      "at": "2026-12-19T09:19:04.925Z",
+      "stage": "takeover-restore",
+      "restored": {
+        "clean": false,
+        "menuHidden": true,
+        "controlsClass": ""
+      },
+      "mode": "UNKNOWN",
+      "sound": "Suara mati"
+    }
+  ],
+  "reload": {
+    "ready": true,
+    "t": 1.2943000000000007,
+    "script": "http://127.0.0.1:8080/scene/assets/build/index-DVbgAKpd.js"
+  },
+  "endedAt": "2026-12-19T09:19:04.926Z",
+  "pageLogs": [
+    {
+      "type": "dialog",
+      "text": "confirm: Ubah penyimpanan laporan agregat di perangkat ini?"
+    },
+    {
+      "type": "dialog",
+      "text": "confirm: Hapus laporan agregat sesi dan arsip perangkat?"
+    },
+    {
+      "type": "dialog",
+      "text": "confirm: Ubah penyimpanan laporan agregat di perangkat ini?"
+    }
+  ],
+  "passed": true
+}

@@ -53,6 +53,7 @@ class Runtime {
   private readonly ai = new AiDirector();
   private readonly memory = new DirectorMemory();
   private nextAiAt = 0;
+  private aiCastWaitSince: number | null = null;
   private manualRequest = 0;
   private reactions = new LinkTokReactions();
   private invalidEvents = 0;
@@ -873,7 +874,22 @@ class Runtime {
       return;
     }
     if (!this.renderer.cameraRig.auto) return;
-    if (this.simTime < this.nextDecisionAt || this.tryAiBeat()) return;
+    if (this.simTime < this.nextDecisionAt) return;
+    if (this.tryAiBeat()) {
+      this.aiCastWaitSince = null;
+      return;
+    }
+    // An AI heartbeat that is otherwise ready must not be starved by a
+    // population cast transition: let the transition settle briefly before
+    // the local planner consumes the beat slot. Bounded so a failed cast
+    // transition can never stall the local world.
+    if (this.ai.canRequest() && this.simTime >= this.nextAiAt
+      && this.scheduler.allowsRemoteBeat(this.state, this.simTime) && hasCastTransition(this.state)) {
+      this.aiCastWaitSince ??= this.simTime;
+      if (this.simTime - this.aiCastWaitSince < 12) return;
+    } else {
+      this.aiCastWaitSince = null;
+    }
     const pick = this.scheduler.pick(this.state, this.simTime, this.planner);
     if (!pick) return;
     this.currentIntentClass = 'ambient';

@@ -1,0 +1,193 @@
+{
+  "name": "device-m4-quota-invalid-timeout-panic",
+  "startedAt": "2026-12-19T09:06:33.399Z",
+  "stages": [
+    {
+      "at": "2026-12-19T09:06:52.753Z",
+      "stage": "session-cap-1",
+      "submit": {
+        "enabled": false,
+        "err": "",
+        "errHidden": true
+      },
+      "ok": true,
+      "elapsedMs": 16405,
+      "active": "ai-device-5-angin",
+      "ai": {
+        "enabled": true,
+        "health": "ready",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Batas sesi tercapai · 1/1",
+      "requestCount": 1,
+      "requests": [
+        {
+          "reply": "valid",
+          "sceneId": "ai-device-5-angin",
+          "planKind": "browse"
+        }
+      ],
+      "tokenField": "",
+      "storageHasToken": false
+    },
+    {
+      "at": "2026-12-19T09:07:18.743Z",
+      "stage": "session-cap-no-more-requests",
+      "requestCountAfter25s": 1,
+      "ai": {
+        "enabled": true,
+        "health": "ready",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Batas sesi tercapai · 1/1",
+      "active": "ops-local-3",
+      "histLenAfter": 2
+    },
+    {
+      "at": "2026-12-19T09:07:37.923Z",
+      "stage": "invalid-plan-fallback",
+      "submit": {
+        "enabled": false,
+        "err": "",
+        "errHidden": true
+      },
+      "ok": true,
+      "elapsedMs": 15951,
+      "ai": {
+        "enabled": true,
+        "health": "degraded",
+        "callsHour": 2,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Gateway bermasalah, mode lokal · 2/6",
+      "active": "phone-local-3",
+      "requests": [
+        {
+          "repair": false,
+          "reply": "invalid-plan",
+          "requestId": "local-2"
+        },
+        {
+          "repair": true,
+          "reply": "invalid-plan",
+          "requestId": "local-2"
+        }
+      ],
+      "tokenCleared": true
+    },
+    {
+      "at": "2026-12-19T09:07:38.957Z",
+      "stage": "invalid-local-continues",
+      "ok": true,
+      "elapsedMs": 6,
+      "active": "phone-local-3",
+      "histBefore": 2,
+      "histAfter": 2,
+      "histLast": "phone"
+    },
+    {
+      "at": "2026-12-19T09:08:05.649Z",
+      "stage": "gateway-timeout-fallback",
+      "submit": {
+        "enabled": false,
+        "err": "",
+        "errHidden": true
+      },
+      "ok": true,
+      "elapsedMs": 23440,
+      "ai": {
+        "enabled": true,
+        "health": "degraded",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Gateway bermasalah, mode lokal · 1/2",
+      "active": "social-local-3",
+      "requests": [
+        {
+          "reply": "slow-20s",
+          "requestId": "local-2"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-19T09:08:05.670Z",
+      "stage": "timeout-local-continues",
+      "ok": true,
+      "elapsedMs": 20,
+      "active": "social-local-3",
+      "histBefore": 2,
+      "histAfter": 2
+    },
+    {
+      "at": "2026-12-19T09:08:24.935Z",
+      "stage": "panic-during-ai",
+      "submit": {
+        "enabled": false,
+        "err": "",
+        "errHidden": true
+      },
+      "sceneId": "ai-device-9-lorong",
+      "aiBefore": "· Aktif · 1/5",
+      "aiAfter": "· Lokal",
+      "aiState": {
+        "enabled": false,
+        "health": "unknown",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "paused": true,
+      "mode": "PAUSED",
+      "activeAfter": null,
+      "captionVisible": false,
+      "propsPhone": "home",
+      "requests": 1
+    }
+  ],
+  "endedAt": "2026-12-19T09:08:26.112Z",
+  "pageLogs": [
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/ok"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/ok"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/invalid"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/invalid"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/invalid"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/invalid"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/slow"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/slow"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/ok"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/ok"
+    }
+  ],
+  "passed": true
+}

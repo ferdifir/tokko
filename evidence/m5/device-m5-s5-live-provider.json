@@ -1,0 +1,316 @@
+{
+  "name": "device-m4-live-provider",
+  "startedAt": "2026-12-19T09:22:04.704Z",
+  "stages": [
+    {
+      "at": "2026-12-19T09:22:07.936Z",
+      "stage": "enable-live-gateway",
+      "submit": {
+        "enabled": false,
+        "err": "",
+        "errHidden": true
+      },
+      "ai": {
+        "enabled": true,
+        "health": "unknown",
+        "callsHour": 0,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Siap · 0/4",
+      "tokenFieldAfterSubmit": "",
+      "storageHasToken": false
+    },
+    {
+      "at": "2026-12-19T09:22:27.440Z",
+      "stage": "live-provider-result",
+      "elapsedMs": 19502,
+      "entries": [
+        {
+          "at": "2026-12-19T09:22:27.045Z",
+          "type": "request",
+          "path": "/director/live",
+          "origin": "http://127.0.0.1:8080",
+          "repair": false,
+          "protocol": "tokko-director-v1",
+          "limits": {
+            "maxInputTokens": 2500,
+            "maxOutputTokens": 1000
+          },
+          "requestId": "local-2",
+          "worldRevision": 3,
+          "mode": "UNKNOWN",
+          "actors": 10,
+          "viewerKind": null,
+          "viewerTopic": null,
+          "viewerSkuIds": null,
+          "storyBeats": 1,
+          "storyKinds": [
+            "promo"
+          ],
+          "storyThreads": [],
+          "storySummaries": [],
+          "privateLeak": false,
+          "bodyBytes": 3362,
+          "reply": "live-plan",
+          "model": "solar-mini-4-5-free",
+          "sceneId": "oleh-toko-01",
+          "planKind": "browse",
+          "steps": 3,
+          "modelStats": [
+            {
+              "model": "solar-mini-4-5-free",
+              "ms": 3561,
+              "http": 200,
+              "ok": true,
+              "tokens": 1049
+            }
+          ]
+        }
+      ],
+      "matchedScene": "oleh-toko-01",
+      "ai": {
+        "enabled": true,
+        "health": "ready",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Aktif · 1/4",
+      "captionVisible": false,
+      "captionLine": "Mau pilih sendiri, Kak? Sebut nama produk atau budget-nya, nanti saya bantu carikan dari katalog.",
+      "lastPlanSummary": {
+        "model": "solar-mini-4-5-free",
+        "sceneId": "oleh-toko-01",
+        "requestId": "local-2",
+        "worldRevision": 3,
+        "planKind": "browse",
+        "title": "Pelanggan Menjelajahi Rak Oleh-Oleh",
+        "storySummary": "Seorang pelanggan menjelajahi rak oleh-oleh, melihat berbagai pilihan, dan berbincang singkat dengan kasir tentang apa yang ingin dibeli.",
+        "actorGenerations": {
+          "npc-1": 1
+        },
+        "steps": [
+          {
+            "action": "animate",
+            "actorId": "npc-1",
+            "animation": "browse",
+            "durationMs": 3000,
+            "timeoutMs": 5000
+          },
+          {
+            "action": "speak",
+            "actorId": "npc-1",
+            "text": "Saya sedang mencari oleh-oleh untuk hadiah keluarga.",
+            "tone": "curious",
+            "timeoutMs": 4000
+          },
+          {
+            "action": "animate",
+            "actorId": "npc-1",
+            "animation": "point",
+            "durationMs": 2000,
+            "timeoutMs": 3000
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-19T09:22:29.854Z",
+      "stage": "ai-disabled",
+      "ai": {
+        "enabled": false,
+        "health": "unknown",
+        "callsHour": 1,
+        "pausedUntil": null
+      },
+      "aiLabel": "· Lokal"
+    }
+  ],
+  "scene": {
+    "t": 20.9,
+    "active": "oleh-toko-01",
+    "shot": "wide",
+    "ai": {
+      "enabled": true,
+      "health": "ready",
+      "callsHour": 1,
+      "pausedUntil": null
+    },
+    "aiLabel": "· Aktif · 1/4",
+    "aiError": "",
+    "aiErrorHidden": true,
+    "aiFormHidden": true,
+    "aiOffHidden": false,
+    "aiTokenValue": "",
+    "aiUrlValue": "",
+    "captionVisible": false,
+    "captionSpeaker": "Mbak Nara",
+    "captionLine": "Mau pilih sendiri, Kak? Sebut nama produk atau budget-nya, nanti saya bantu carikan dari katalog.",
+    "storeInfoVisible": false,
+    "storeInfoTime": "Buka Setiap Hari 08.00–20.30 WIB",
+    "storeInfoAddr": "Jalan Raya Gending",
+    "ws": "closed",
+    "mode": "UNKNOWN",
+    "room": null,
+    "pending": 0,
+    "paused": false,
+    "actors": 6,
+    "histLen": 1,
+    "histLast": "promo",
+    "moving": null,
+    "cast": "",
+    "propsPhone": "home",
+    "story": {
+      "threadId": null,
+      "summary": "",
+      "unresolved": []
+    },
+    "storage": [
+      [
+        "tokko.linktok.port",
+        "8080"
+      ]
+    ],
+    "session": [],
+    "menuOpen": false,
+    "aiDetailsOpen": false,
+    "hidden": false,
+    "vis": "visible",
+    "script": "http://127.0.0.1:8080/scene/assets/build/index-DVbgAKpd.js",
+    "storageHasToken": false,
+    "matchedPlan": {
+      "at": "2026-12-19T09:22:27.045Z",
+      "type": "request",
+      "path": "/director/live",
+      "origin": "http://127.0.0.1:8080",
+      "repair": false,
+      "protocol": "tokko-director-v1",
+      "limits": {
+        "maxInputTokens": 2500,
+        "maxOutputTokens": 1000
+      },
+      "requestId": "local-2",
+      "worldRevision": 3,
+      "mode": "UNKNOWN",
+      "actors": 10,
+      "viewerKind": null,
+      "viewerTopic": null,
+      "viewerSkuIds": null,
+      "storyBeats": 1,
+      "storyKinds": [
+        "promo"
+      ],
+      "storyThreads": [],
+      "storySummaries": [],
+      "privateLeak": false,
+      "bodyBytes": 3362,
+      "reply": "live-plan",
+      "model": "solar-mini-4-5-free",
+      "sceneId": "oleh-toko-01",
+      "planKind": "browse",
+      "steps": 3,
+      "modelStats": [
+        {
+          "model": "solar-mini-4-5-free",
+          "ms": 3561,
+          "http": 200,
+          "ok": true,
+          "tokens": 1049
+        }
+      ]
+    }
+  },
+  "gatewayRequests": [
+    {
+      "at": "2026-12-19T09:22:27.045Z",
+      "type": "request",
+      "path": "/director/live",
+      "origin": "http://127.0.0.1:8080",
+      "repair": false,
+      "protocol": "tokko-director-v1",
+      "limits": {
+        "maxInputTokens": 2500,
+        "maxOutputTokens": 1000
+      },
+      "requestId": "local-2",
+      "worldRevision": 3,
+      "mode": "UNKNOWN",
+      "actors": 10,
+      "viewerKind": null,
+      "viewerTopic": null,
+      "viewerSkuIds": null,
+      "storyBeats": 1,
+      "storyKinds": [
+        "promo"
+      ],
+      "storyThreads": [],
+      "storySummaries": [],
+      "privateLeak": false,
+      "bodyBytes": 3362,
+      "reply": "live-plan",
+      "model": "solar-mini-4-5-free",
+      "sceneId": "oleh-toko-01",
+      "planKind": "browse",
+      "steps": 3,
+      "modelStats": [
+        {
+          "model": "solar-mini-4-5-free",
+          "ms": 3561,
+          "http": 200,
+          "ok": true,
+          "tokens": 1049
+        }
+      ]
+    }
+  ],
+  "lastLivePlan": {
+    "plan": {
+      "schemaVersion": 2,
+      "sceneId": "oleh-toko-01",
+      "requestId": "local-2",
+      "worldRevision": 3,
+      "planKind": "browse",
+      "title": "Pelanggan Menjelajahi Rak Oleh-Oleh",
+      "storySummary": "Seorang pelanggan menjelajahi rak oleh-oleh, melihat berbagai pilihan, dan berbincang singkat dengan kasir tentang apa yang ingin dibeli.",
+      "threadId": null,
+      "actorGenerations": {
+        "npc-1": 1
+      },
+      "steps": [
+        {
+          "action": "animate",
+          "actorId": "npc-1",
+          "animation": "browse",
+          "durationMs": 3000,
+          "timeoutMs": 5000
+        },
+        {
+          "action": "speak",
+          "actorId": "npc-1",
+          "text": "Saya sedang mencari oleh-oleh untuk hadiah keluarga.",
+          "tone": "curious",
+          "timeoutMs": 4000
+        },
+        {
+          "action": "animate",
+          "actorId": "npc-1",
+          "animation": "point",
+          "durationMs": 2000,
+          "timeoutMs": 3000
+        }
+      ]
+    },
+    "model": "solar-mini-4-5-free"
+  },
+  "endedAt": "2026-12-19T09:22:29.854Z",
+  "pageLogs": [
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/live"
+    },
+    {
+      "type": "net",
+      "text": "https://jacket-enforcer-superior.ngrok-free.dev/director/live"
+    }
+  ],
+  "passed": true
+}
