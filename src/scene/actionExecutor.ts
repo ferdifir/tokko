@@ -110,13 +110,16 @@ export class ActionExecutor {
     }
   }
 
-  async execute(plan: ScenePlan, signal: AbortSignal, shouldYield?: () => boolean): Promise<SceneOutcome> {
+  async execute(
+    plan: ScenePlan, signal: AbortSignal, shouldYield?: () => boolean, beforeStep?: (step: SceneStep) => boolean,
+  ): Promise<SceneOutcome> {
     const heldProps = new Map<string, string>();
     try {
       for (let i = 0; i < plan.steps.length; i++) {
         const step = plan.steps[i]!;
         if (signal.aborted || shouldYield?.()) throw new StepError('aborted', 'aborted before step');
-        await this.runStep(step, signal, heldProps);
+        if (beforeStep && !beforeStep(step)) throw new StepError('error', 'scene precondition changed');
+        await this.runStep(step, signal, heldProps, beforeStep !== undefined);
       }
       return { sceneId: plan.sceneId, status: 'completed' };
     } catch (err) {
@@ -139,8 +142,9 @@ export class ActionExecutor {
     }
   }
 
-  private async runStep(step: SceneStep, signal: AbortSignal, heldProps: Map<string, string>): Promise<void> {
+  private async runStep(step: SceneStep, signal: AbortSignal, heldProps: Map<string, string>, guardLifecycle: boolean): Promise<void> {
     if (signal.aborted) throw new StepError('aborted', 'aborted');
+    const stepAbort = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let reason: 'timeout' | 'aborted' | null = null;
     let onAbort: (() => void) | undefined;
@@ -148,18 +152,20 @@ export class ActionExecutor {
       timer = setTimeout(() => {
         reason = 'timeout';
         reject(new StepError('timeout', `step ${step.action} timeout`));
+        stepAbort.abort();
       }, step.timeoutMs);
     });
     const abortPromise = new Promise<never>((_, reject) => {
       onAbort = () => {
         reason = 'aborted';
         reject(new StepError('aborted', 'aborted'));
+        stepAbort.abort();
       };
       if (signal.aborted) onAbort();
       else signal.addEventListener('abort', onAbort, { once: true });
     });
     try {
-      await Promise.race([this.execStep(step, signal, heldProps), timeoutPromise, abortPromise]);
+      await Promise.race([this.execStep(step, stepAbort.signal, heldProps, guardLifecycle), timeoutPromise, abortPromise]);
     } finally {
       if (timer) clearTimeout(timer);
       if (onAbort) signal.removeEventListener('abort', onAbort);
@@ -167,22 +173,22 @@ export class ActionExecutor {
     }
   }
 
-  private async execStep(step: SceneStep, signal: AbortSignal, heldProps: Map<string, string>): Promise<void> {
+  private async execStep(step: SceneStep, signal: AbortSignal, heldProps: Map<string, string>, guardLifecycle: boolean): Promise<void> {
     const simTime = this.simTime();
     switch (step.action) {
       case 'move': {
         await this.host.actors.moveTo(step.actorId, step.targetId, simTime);
-        this.host.onActorLifecycle?.(step.actorId, 'active_browse', step.targetId);
+        if (!guardLifecycle || !signal.aborted) this.host.onActorLifecycle?.(step.actorId, 'active_browse', step.targetId);
         return;
       }
       case 'enter': {
         await this.host.actors.enter(step.actorId, step.targetId, simTime);
-        this.host.onActorLifecycle?.(step.actorId, 'active_browse', step.targetId);
+        if (!guardLifecycle || !signal.aborted) this.host.onActorLifecycle?.(step.actorId, 'active_browse', step.targetId);
         return;
       }
       case 'exit': {
         await this.host.actors.exit(step.actorId, simTime);
-        this.host.onActorLifecycle?.(step.actorId, 'inactive');
+        if (!guardLifecycle || !signal.aborted) this.host.onActorLifecycle?.(step.actorId, 'inactive');
         return;
       }
       case 'face': {

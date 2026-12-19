@@ -314,6 +314,79 @@ try {
   check('M3 no console or page errors during the LinkTok flow', liveErrors.length === 0, liveErrors.join(' | '));
   await live.close();
 
+  // M4 runs through the shipped operator form and a mock HTTPS gateway.
+  const director = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const requests = [];
+  const aiErrors = [];
+  director.on('pageerror', (error) => aiErrors.push(String(error)));
+  await director.route('https://director.example.test/scene', async (route) => {
+    const request = route.request();
+    const cors = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': 'authorization,content-type',
+      'access-control-allow-methods': 'POST, OPTIONS',
+    };
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: cors });
+      return;
+    }
+    const payload = request.postDataJSON();
+    requests.push(payload);
+    const cashier = payload.input.actors.find((actor) => actor.id === 'kasir');
+    const body = payload.repair ? {
+      schemaVersion: 2, sceneId: 'mock-ai-etalase', requestId: payload.input.requestId,
+      worldRevision: payload.input.worldRevision, planKind: 'phone', title: 'Etalase seperti cerita',
+      storySummary: 'Kasir memberi warna baru pada cerita etalase.', threadId: 'etalase-cerita',
+      actorGenerations: { kasir: cashier.generation },
+      steps: [
+        { action: 'prop', actorId: 'kasir', propId: 'phone', verb: 'pick', timeoutMs: 1500 },
+        { action: 'phone_voice', actorId: 'kasir', callerRole: 'fictional_manager', timeoutMs: 12000, tone: 'friendly', text: 'Ayo jadikan warna etalase seperti halaman buku cerita. Nanti ceritakan bagaimana susunan warnanya.' },
+        { action: 'prop', actorId: 'kasir', propId: 'phone', verb: 'place', timeoutMs: 1500 },
+        { action: 'camera', shot: 'shelf', durationMs: 800, timeoutMs: 1000 },
+      ],
+    } : { invalid: 'not a ScenePlan' };
+    await route.fulfill({ json: body, headers: cors });
+  });
+  await director.goto(base, { waitUntil: 'load' });
+  await director.waitForFunction(() => document.getElementById('load').style.display === 'none');
+  check('M4 AI starts disabled with no gateway traffic', (await director.evaluate(() => window.__livingStore.getState())).ai.enabled === false
+    && requests.length === 0);
+  await director.locator('#world canvas').click();
+  await director.click('#menuBtn');
+  await director.locator('#aiSetup summary').click();
+  await director.fill('#aiUrl', 'https://director.example.test/scene');
+  await director.fill('#aiLimit', '2');
+  await director.screenshot({ path: 'evidence/m4-director-setup.png' });
+  await director.fill('#aiToken', 'mock-ephemeral-token');
+  await director.locator('#aiForm button[type="submit"]').click();
+  check('M4 enable clears the session token from the operator form', await director.locator('#aiToken').inputValue() === '');
+  await director.evaluate(() => window.__livingStore.ingestLinkTok({
+    type: 'comment', username: '@private_fixture', message: '.. halo private fixture body',
+  }));
+  await director.waitForFunction(() => window.__livingStore.getState().active?.sceneId.startsWith('social-'));
+  check('M4 viewer greeting starts through the local plan', requests.length === 0);
+  await director.evaluate(() => window.__livingStore.setAuto(true));
+  await director.waitForFunction(() => document.getElementById('line')?.textContent.includes('halaman buku cerita'),
+    null, { timeout: 120_000 });
+  const posted = JSON.stringify(requests);
+  check('M4 director repairs and stages a novel gateway plan within the session cap',
+    requests.length === 2 && requests[0].repair === false && requests[1].repair === true
+      && (await director.evaluate(() => window.__livingStore.getState())).ai.callsHour === 2
+      && (await director.evaluate(() => window.__livingStore.getState())).props.phone.ownerActorId === 'kasir');
+  check('M4 gateway receives intent category with no private viewer content',
+    requests[0].input.viewer?.kind === 'greeting' && !posted.includes('private_fixture')
+      && !posted.includes('private fixture body') && !posted.includes('mock-ephemeral-token'));
+  await director.locator('#world canvas').click({ position: { x: 195, y: 300 } });
+  await director.click('#menuBtn');
+  await director.click('#panicBtn');
+  await director.waitForFunction(() => window.__livingStore.getState().props.phone.state === 'home');
+  check('M4 panic stops AI, returns the phone, and clears the caption', await director.evaluate(() => {
+    const state = window.__livingStore.getState();
+    return state.mode === 'PAUSED' && state.ai.enabled === false && state.props.phone.state === 'home'
+      && !document.getElementById('caption').classList.contains('visible');
+  }) && aiErrors.length === 0);
+  await director.close();
+
   await browser.close();
 } finally {
   await server.close();

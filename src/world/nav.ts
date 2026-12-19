@@ -51,8 +51,14 @@ export class NavGraph {
   }
 
   route(from: string, to: string, allowStaffOnly: boolean): string[] {
+    const route = this.findRoute(from, to, allowStaffOnly);
+    return route.length ? route : [to];
+  }
+
+  findRoute(from: string, to: string, allowStaffOnly: boolean): string[] {
+    if (!this.points.has(from) || !this.points.has(to)) return [];
+    if (!allowStaffOnly && (this.isStaffOnly(from) || this.isStaffOnly(to))) return [];
     if (from === to) return [to];
-    if (!this.points.has(from) || !this.points.has(to)) return [to];
     const queue: string[][] = [[from]];
     const seen = new Set([from]);
     while (queue.length) {
@@ -68,7 +74,7 @@ export class NavGraph {
         queue.push([...path, nb]);
       }
     }
-    return [to];
+    return [];
   }
 
   /** Waypoints a staff-only actor may use; used to validate staff routes. */

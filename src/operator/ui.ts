@@ -19,6 +19,8 @@ export interface UiCallbacks {
   onSkip: () => void;
   onClearQueue: () => void;
   onPanic: () => void;
+  onAiEnable: (endpoint: string, token: string, cap: number) => boolean;
+  onAiDisable: () => void;
 }
 
 function el<T extends HTMLElement>(id: string): T {
@@ -36,6 +38,11 @@ export class OperatorUi {
   private readonly notice = el<HTMLDivElement>('interactionNotice');
   private readonly skuSelect = el<HTMLSelectElement>('skuSelect');
   private readonly demoControls = el<HTMLDivElement>('demoControls');
+  private readonly aiSetup = el<HTMLDetailsElement>('aiSetup');
+  private readonly aiState = el<HTMLSpanElement>('aiState');
+  private readonly aiError = el<HTMLParagraphElement>('aiError');
+  private readonly aiForm = el<HTMLFormElement>('aiForm');
+  private readonly aiOffBtn = el<HTMLButtonElement>('aiOffBtn');
   private readonly linkDetails = el<HTMLDivElement>('linkDetails');
   private readonly shotLabel = el<HTMLSpanElement>('shotLabel');
   private readonly caption = el<HTMLDivElement>('caption');
@@ -143,7 +150,7 @@ export class OperatorUi {
     el<HTMLButtonElement>('cleanBtn').onclick = () => {
       document.body.classList.add('clean');
       this.panelOpen = false;
-      this.menuPanel.hidden = true;
+      this.closePanel();
     };
     el<HTMLButtonElement>('visitorBtn').onclick = () => {
       this.closePanel();
@@ -177,6 +184,25 @@ export class OperatorUi {
       this.controls.classList.add('hide');
       this.callbacks.onPanic();
     };
+    this.aiSetup.addEventListener('toggle', () => {
+      if (!this.aiSetup.open) {
+        el<HTMLInputElement>('aiToken').value = '';
+        this.setAiError('');
+      }
+    });
+    this.aiForm.onsubmit = (event) => {
+      event.preventDefault();
+      const token = el<HTMLInputElement>('aiToken');
+      const enabled = this.callbacks.onAiEnable(
+        el<HTMLInputElement>('aiUrl').value, token.value, el<HTMLInputElement>('aiLimit').valueAsNumber,
+      );
+      token.value = '';
+      if (enabled) {
+        this.aiForm.reset();
+        this.closePanel();
+      }
+    };
+    this.aiOffBtn.onclick = () => this.callbacks.onAiDisable();
     el<HTMLFormElement>('commentBox').onsubmit = (e) => {
       e.preventDefault();
       const q = this.commentInput.value.trim();
@@ -280,13 +306,19 @@ export class OperatorUi {
   closePanel(): void {
     this.panelOpen = false;
     this.menuPanel.hidden = true;
+    this.aiSetup.open = false;
+    el<HTMLInputElement>('aiToken').value = '';
     this.menuBtn.setAttribute('aria-expanded', 'false');
     this.showControls();
   }
 
   togglePanel(): void {
-    this.panelOpen = !this.panelOpen;
-    this.menuPanel.hidden = !this.panelOpen;
+    if (this.panelOpen) {
+      this.closePanel();
+      return;
+    }
+    this.panelOpen = true;
+    this.menuPanel.hidden = false;
     this.menuBtn.setAttribute('aria-expanded', String(this.panelOpen));
     this.showControls();
   }
@@ -316,6 +348,17 @@ export class OperatorUi {
 
   setLinkDetails(text: string): void {
     this.linkDetails.textContent = text;
+  }
+
+  setAiError(message: string): void {
+    this.aiError.textContent = message;
+    this.aiError.hidden = !message;
+  }
+
+  setAiUi(enabled: boolean, text: string): void {
+    this.aiState.textContent = `· ${text}`;
+    this.aiForm.hidden = enabled;
+    this.aiOffBtn.hidden = !enabled;
   }
 
   setProducts(products: Product[]): void {

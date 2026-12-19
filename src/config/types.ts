@@ -238,7 +238,7 @@ export interface WorldState {
   population: PopulationState;
   props: Record<string, { state: string; ownerActorId?: string }>;
   story: { threadId: string | null; summary: string; unresolved: string[] };
-  active: { sceneId: string; step: number; deadlineMs: number; interruptible: boolean; actors?: string[] } | null;
+  active: { sceneId: string; step: number; deadlineMs: number; interruptible: boolean; actors?: string[]; reservedActors?: string[] } | null;
   pendingComments: SanitizedIntent[];
   exposure: Record<string, { count: number; lastShownAt: number | null; visibleMs: number }>;
   ai: { enabled: boolean; health: 'unknown' | 'ready' | 'degraded'; callsHour: number; pausedUntil: number | null };

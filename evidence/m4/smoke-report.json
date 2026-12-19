@@ -1,0 +1,278 @@
+{
+  "generatedAt": "2026-12-19T05:24:01.397Z",
+  "checks": [
+    {
+      "name": "dist index.html exists and <5MB",
+      "ok": true,
+      "detail": "11147 bytes"
+    },
+    {
+      "name": "dist has 35 product webp",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dist data/store.json exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dist data/catalog.json exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dist data/characters.json exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dist data/scene-seeds.json exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dist script referenced relatively",
+      "ok": true,
+      "detail": "assets/build/index-CF2rDLCz.js"
+    },
+    {
+      "name": "no inline huge base64 product payload in index.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "MIME index",
+      "ok": true,
+      "detail": "200 text/html; charset=utf-8"
+    },
+    {
+      "name": "MIME script",
+      "ok": true,
+      "detail": "200 text/javascript; charset=utf-8"
+    },
+    {
+      "name": "MIME data",
+      "ok": true,
+      "detail": "200 application/json; charset=utf-8"
+    },
+    {
+      "name": "MIME webp",
+      "ok": true,
+      "detail": "200 image/webp"
+    },
+    {
+      "name": "canvas fills portrait viewport",
+      "ok": true,
+      "detail": "{\"stage\":{\"w\":432,\"h\":768},\"canvas\":{\"w\":432,\"h\":768},\"inner\":{\"w\":432,\"h\":768},\"infoAddr\":\"Jalan Raya Gending\",\"infoDesc\":\"50 M Barat Pabrik Sasapas depan Puskesmas Gendingselatan jalan.\",\"infoTime\":\"Buka Setiap Hari 08.00–20.30 WIB\",\"infoPhone\":\"082379790836\"}"
+    },
+    {
+      "name": "storeInfo card address exact",
+      "ok": true,
+      "detail": "Jalan Raya Gending | 50 M Barat Pabrik Sasapas depan Puskesmas Gendingselatan jalan."
+    },
+    {
+      "name": "storeInfo card hours exact",
+      "ok": true,
+      "detail": "Buka Setiap Hari 08.00–20.30 WIB"
+    },
+    {
+      "name": "storeInfo card contact exact",
+      "ok": true,
+      "detail": "082379790836"
+    },
+    {
+      "name": "promo shows Brownies Keju Regular Pack Rp42.000",
+      "ok": true,
+      "detail": "{\"name\":\"Brownies Keju\",\"pack\":\"Regular Pack\",\"price\":\"Rp 42.000\",\"src\":\"http://127.0.0.1:33189/scene/assets/products/regular-brownies-keju.webp\",\"loaded\":true,\"captionVisible\":false}"
+    },
+    {
+      "name": "promo image uses local product asset and loads",
+      "ok": true,
+      "detail": "http://127.0.0.1:33189/scene/assets/products/regular-brownies-keju.webp"
+    },
+    {
+      "name": "comment event parsed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "comment store_info shows exact owner data",
+      "ok": true,
+      "detail": "\nTUGU MALANG · GENDINGJalan Raya Gending\n50 M Barat Pabrik Sasapas depan Puskesmas Gendingselatan jalan.\nBuka Setiap Hari 08.00–20.30 WIBKONTAK082379790836\n"
+    },
+    {
+      "name": "pause sets PAUSED and button label",
+      "ok": true,
+      "detail": "{\"btn\":\"Lanjut scene\",\"mode\":\"PAUSED\"}"
+    },
+    {
+      "name": "sound unlock toggles TTS baseline + caption",
+      "ok": true,
+      "detail": "{\"btn\":\"Suara aktif\",\"caption\":\"Selamat datang di toko virtual Tugu Malang.\",\"visible\":false}"
+    },
+    {
+      "name": "LinkTok room/join/gift accepted, unknown/malformed rejected",
+      "ok": true,
+      "detail": "[true,true,true,false,false]"
+    },
+    {
+      "name": "room count updates world state",
+      "ok": true,
+      "detail": "{\"room\":5,\"mode\":\"OBSERVE\"}"
+    },
+    {
+      "name": "manual camera button switches shot and clears AUTO",
+      "ok": true,
+      "detail": "{\"label\":\"CAM 02 · CCTV\",\"activeShot\":\"cctv\",\"auto\":\"MANUAL\"}"
+    },
+    {
+      "name": "renderer draws scene (non-zero triangles)",
+      "ok": true,
+      "detail": "{\"calls\":323,\"triangles\":152844,\"lines\":0,\"points\":0,\"actors\":14}"
+    },
+    {
+      "name": "fixture replay through same handler does not throw",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture replay ends disconnected with no room claim",
+      "ok": true,
+      "detail": "{\"upstream\":\"disconnected\",\"room\":null}"
+    },
+    {
+      "name": "M2 budget bundle renders the resolved total and remainder",
+      "ok": true,
+      "detail": "Total Rp 50.000 · sisa Rp 0"
+    },
+    {
+      "name": "M2 clarification for \"untuk 3 orang\" appears in speech",
+      "ok": true,
+      "detail": "Saya belum bisa memastikan berapa kotak untuk jumlah orang itu; jumlah kotak bukan takaran porsi."
+    },
+    {
+      "name": "M2 resolver answer has no price notation in speech",
+      "ok": true,
+      "detail": "Untuk 3 orang, berapa kotak? Contoh untuk anggaran itu: Apel Malang (Mini Pack) + Apel Malang (Bakpia Bakar).. Jumlah 2 kotak."
+    },
+    {
+      "name": "M2 reporting recorded offer_resolved + exposure events",
+      "ok": true,
+      "detail": "{\"product_exposure_started\":2,\"product_exposed\":1,\"service_ack\":3,\"offer_resolved\":6}"
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no uncaught page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no external/remote asset fetch",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M3 loopback /live opens with upstream and room unknown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M3 fresh zero and LinkTok live status are distinct",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M3 positive room stays passive and illustrative proxy slots are capped",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M3 service keeps the current answer and queues at most 20 other viewers",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M3 live transport blocks local demo injection",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M3 reaction diagnostics are aggregate and app sends no WebSocket commands",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M3 panic clears queued comments and active overlays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M3 disconnect clears audience and upstream state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M3 reconnect opens a new socket with no stale room or queued service",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M3 operator forces an exact SKU using catalog data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M3 no console or page errors during the LinkTok flow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M4 AI starts disabled with no gateway traffic",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M4 enable clears the session token from the operator form",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M4 viewer greeting starts through the local plan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M4 director repairs and stages a novel gateway plan within the session cap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M4 gateway receives intent category with no private viewer content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M4 panic stops AI, returns the phone, and clears the caption",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "failures": [],
+  "stats": {
+    "calls": 323,
+    "triangles": 152844,
+    "lines": 0,
+    "points": 0,
+    "actors": 14
+  },
+  "timings": {
+    "loadMs": 3713,
+    "promoCardMs": 10991,
+    "storeInfoCardMs": 10733
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "viewports": {
+    "432x768": {
+      "wide": {
+        "width": 432,
+        "height": 768,
+        "meanAbsDiff": 0.61
+      },
+      "cctv": {
+        "width": 432,
+        "height": 768,
+        "meanAbsDiff": 1.42
+      },
+      "cashier": {
+        "width": 432,
+        "height": 768,
+        "meanAbsDiff": 1.64
+      },
+      "shelf": {
+        "width": 432,
+        "height": 768,
+        "meanAbsDiff": 7.58
+      },
+      "door": {
+        "width": 432,
+        "height": 768,
+        "meanAbsDiff": 0.8
+      },
+      "storage": {
+        "width": 432,
+        "height": 768,
+        "meanAbsDiff": 0.07
+      },
+      "product": {
+        "width": 432,
+        "height": 768,
+        "meanAbsDiff": 0.62
+      }
+    },
+    "390x844": {
+      "wide": {
+        "width": 390,
+        "height": 844,
+        "meanAbsDiff": 4.3
+      },
+      "cctv": {
+        "width": 390,
+        "height": 844,
+        "meanAbsDiff": 1.12
+      },
+      "cashier": {
+        "width": 390,
+        "height": 844,
+        "meanAbsDiff": 1.51
+      },
+      "shelf": {
+        "width": 390,
+        "height": 844,
+        "meanAbsDiff": 2.46
+      },
+      "door": {
+        "width": 390,
+        "height": 844,
+        "meanAbsDiff": 0.83
+      },
+      "storage": {
+        "width": 390,
+        "height": 844,
+        "meanAbsDiff": 0.1
+      },
+      "product": {
+        "width": 390,
+        "height": 844,
+        "meanAbsDiff": 0.52
+      }
+    }
+  },
+  "note": "mean abs diff per channel on 0-255 RGB scale; reference left, candidate right"
+}

@@ -155,11 +155,12 @@ export type DomainAction =
   | { type: 'set_ws'; state: 'connecting' | 'open' | 'closed'; nowMs: number }
   | { type: 'consume_comment'; id: string; nowMs?: number }
   | { type: 'clear_comments'; nowMs: number }
-  | { type: 'start_scene'; sceneId: string; deadlineMs: number; actors?: string[] }
+  | { type: 'start_scene'; sceneId: string; deadlineMs: number; actors?: string[]; reserveActors?: string[] }
   | { type: 'finish_scene'; sceneId: string }
   | { type: 'actor_patch'; actorId: string; patch: Partial<ActorState>; nowMs: number; generation?: number }
   | { type: 'pop_done'; actorId: string; generation: number; outcome: 'arrived' | 'moved' | 'left'; nowMs: number }
   | { type: 'prop_patch'; propId: string; state: string; ownerActorId?: string }
+  | { type: 'set_ai'; status: WorldState['ai'] }
   | { type: 'exposure_record'; skuIds: string[]; visibleMs: number; nowMs: number };
 
 export interface ReducerEnv {
@@ -274,7 +275,7 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
       if (pending.length !== state.pendingComments.length || mode !== state.mode || expired || actors !== state.actors) {
         next = bump(state, { pendingComments: pending, audience, actors, mode });
       }
-      if (!env.paused) {
+      if (!env.paused && !state.active?.reservedActors) {
         const simTimeMs = action.simTimeMs ?? now;
         const pop = populationTick(next, {
           store: env.store,
@@ -315,16 +316,37 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
       break;
     }
     case 'start_scene': {
+      const reservedActors = action.reserveActors;
+      let actors = state.actors;
+      if (reservedActors) {
+        const occupied = Object.values(actors).filter((actor) => actor.lifecycle !== 'inactive').length;
+        if (occupied + reservedActors.length > state.population.cap || new Set(reservedActors).size !== reservedActors.length
+          || reservedActors.some((id) => actors[id]?.lifecycle !== 'inactive' || !EXITABLE_ROLES.has(actors[id]!.role))) break;
+        actors = { ...actors };
+        for (const id of reservedActors) actors[id] = { ...actors[id]!, lifecycle: 'reserved' };
+      }
       next = bump(state, {
-        active: { sceneId: action.sceneId, step: 0, deadlineMs: action.deadlineMs, interruptible: true, actors: action.actors ?? [] },
+        actors,
+        active: { sceneId: action.sceneId, step: 0, deadlineMs: action.deadlineMs, interruptible: true, actors: action.actors, reservedActors },
       });
       break;
     }
     case 'finish_scene': {
       if (!state.active || state.active.sceneId !== action.sceneId) break;
-      next = bump(state, { active: null });
+      let actors = state.actors;
+      if (state.active.reservedActors?.length) {
+        actors = { ...actors };
+        for (const id of state.active.reservedActors) {
+          const actor = actors[id];
+          if (actor?.lifecycle === 'reserved') actors[id] = { ...actor, lifecycle: 'inactive', generation: actor.generation + 1 };
+        }
+      }
+      next = bump(state, { actors, active: null });
       break;
     }
+    case 'set_ai':
+      next = { ...state, ai: action.status };
+      break;
     case 'actor_patch': {
       const existing = state.actors[action.actorId];
       if (!existing) break;
@@ -339,7 +361,7 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
         patch.dwellUntil = undefined;
         patch.facing = undefined;
         patch.action = 'idle';
-      } else if (patch.lifecycle === 'active_browse' && existing.lifecycle === 'inactive') {
+      } else if (patch.lifecycle === 'active_browse' && ['inactive', 'entering', 'reserved'].includes(existing.lifecycle)) {
         patch.dwellUntil = action.nowMs + 45000;
         if (patch.facing === undefined) patch.facing = spotFacing(patch.waypoint ?? existing.waypoint);
       }

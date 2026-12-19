@@ -32,6 +32,7 @@
 #storeInfo .infoTime{font-weight:800;color:#2e6044}#storeInfo .infoPhone{font-size:16px;font-weight:800;color:#892a32}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:#6d2822;color:#fff8ee;font-size:16px;font-weight:600;letter-spacing:.25px;z-index:20}
 #interactionNotice{position:absolute;left:5%;right:5%;top:7%;width:max-content;max-width:90%;margin:auto;padding:6px 10px;border-radius:8px;background:#422c23df;color:#fff4de;font-size:12px;pointer-events:none}
+#aiSetup{margin-top:10px;color:#eee2d7;font-size:12px}#aiSetup summary{cursor:pointer;padding:8px 0}#aiSetup label{display:block;margin:6px 0}#aiSetup input{display:block;width:100%;min-height:36px;padding:6px;border:1px solid #fff3;border-radius:7px;background:#3c2b23;color:white}
 #linkDetails{font-size:11px;color:#e3cfba;margin:4px 0}
 #skuSelect{width:100%;min-height:40px;margin-bottom:6px;padding:6px;border:1px solid #fff3;border-radius:8px;color:#fff;background:#3c2b23}
 #linkStatus{font-size:11px;color:#e3cfba;line-height:1.4;margin-top:9px} #commentBox{display:flex;gap:5px;margin-top:8px}#commentBox input{width:0;flex:1;border:1px solid #fff3;border-radius:8px;padding:8px;background:#fff1;color:#fff;min-height:40px} #commentBox input::placeholder{color:#d2b9a9}#commentBox button{padding:8px}
@@ -58,6 +59,15 @@ body.clean #shotLabel,body.clean #controls,body.clean #menuPanel,body.clean #sta
 <div class="section-label">KONTROL OPERATOR</div>
 <select id="skuSelect" aria-label="Produk yang akan ditampilkan"></select>
 <div class="actions"><button id="forceSkuBtn">Tampilkan produk</button><button id="skipBtn">Lewati adegan</button><button id="clearQueueBtn">Kosongkan antrean</button><button id="panicBtn">Hentikan panggung</button></div>
+<details id="aiSetup"><summary>AI Director <span id="aiState">· Lokal</span></summary>
+<form id="aiForm" autocomplete="off">
+<label>URL gateway HTTPS<input id="aiUrl" type="url" maxlength="240" required></label>
+<label>Token sesi gateway<input id="aiToken" type="password" autocomplete="new-password" maxlength="2048" required></label>
+<label>Batas panggilan sesi<input id="aiLimit" type="number" min="1" max="60" value="30" required></label>
+<p>Aktifkan untuk membagikan kondisi toko dan kategori pertanyaan ke gateway ini.</p>
+<button type="submit">Aktifkan AI</button><p id="aiError" role="status" hidden></p>
+</form><button id="aiOffBtn" type="button" hidden>Matikan AI</button>
+</details>
 </div>
 <div id="load">Membuka toko virtual…</div><div id="error"><div><strong>Rendering 3D tidak tersedia.</strong><br><br>Aktifkan WebGL/akselerasi perangkat keras di browser, lalu muat ulang.</div></div>
 </main>

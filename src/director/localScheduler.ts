@@ -95,6 +95,18 @@ export class LocalScheduler {
     return simTimeSec >= this.nextInfoAt;
   }
 
+  allowsRemoteBeat(state: WorldState, simTimeSec: number): boolean {
+    return simTimeSec >= this.nextAt
+      && !this.needsProduct(simTimeSec, state)
+      && !this.needsInfo(simTimeSec, state)
+      && !this.needsAskHelp(simTimeSec, state)
+      && !(state.mode === 'OBSERVE' && simTimeSec - this.lastObservationAt >= 30);
+  }
+
+  noteRemoteBeat(plan: ScenePlan, simTimeSec: number): void {
+    if (this.isProductPlan(plan)) this.lastProductAt = simTimeSec;
+  }
+
   /**
    * Choose the next local beat if cadence allows. Returns null when it is not
    * time yet or no family is currently buildable.

@@ -1,5 +1,5 @@
 import type {
-  CameraShotId, PopulationEvent, Product, QualityTier, SanitizedIntent, ScenePlan, ValidationContext, WorldState,
+  CameraShotId, PopulationEvent, Product, QualityTier, SanitizedIntent, ScenePlan, SceneStep, ValidationContext, WorldState,
 } from './config/types';
 import { loadData, type LoadedData } from './config/loadData';
 import { StoreRenderer } from './rendering/storeRenderer';
@@ -18,7 +18,11 @@ import { LocalPlanner, type LocalKind } from './director/localPlanner';
 import { LocalScheduler } from './director/localScheduler';
 import { validateScenePlan } from './director/sceneValidator';
 import { ActionExecutor } from './scene/actionExecutor';
-import { hashSeed } from './world/population';
+import { hashSeed, isStaffRole } from './world/population';
+import { AiDirector } from './director/aiDirector';
+import { HttpsSceneGateway } from './director/aiGateway';
+import { buildDirectorInput, DirectorMemory } from './director/aiStory';
+import { hasCastTransition, inspectAiPlan, safeRoute, validPropStep } from './director/aiValidation';
 
 class Runtime {
   readonly renderer: StoreRenderer;
@@ -36,6 +40,10 @@ class Runtime {
   private startHintTimeout = 0;
   private readonly lifecycle = new AbortController();
   private viewerService = false;
+  private aiScene = false;
+  private readonly ai = new AiDirector();
+  private readonly memory = new DirectorMemory();
+  private nextAiAt = 0;
   private manualRequest = 0;
   private reactions = new LinkTokReactions();
   private invalidEvents = 0;
@@ -227,6 +235,7 @@ class Runtime {
     window.addEventListener('pagehide', (event) => {
       restoreLinkTok = event.persisted && this.linktok.isEnabled;
       this.linktok.stop();
+      this.ai.cancel();
       this.currentAbort?.abort();
       this.speech.cancel();
       if (!event.persisted) this.dispose();
@@ -238,7 +247,11 @@ class Runtime {
     }, options);
     document.addEventListener('visibilitychange', () => {
       this.lastFrame = performance.now();
-      if (document.hidden) this.speech.cancel();
+      if (document.hidden) {
+        this.ai.cancel();
+        if (this.aiScene) this.currentAbort?.abort();
+        this.speech.cancel();
+      }
     }, options);
     this.renderer.renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -250,6 +263,7 @@ class Runtime {
 
   private dispose(): void {
     this.disposed = true;
+    this.ai.disable();
     this.lifecycle.abort();
     clearTimeout(this.startHintTimeout);
     clearTimeout(this.initialInfoTimeout);
@@ -261,8 +275,13 @@ class Runtime {
   }
 
   dispatch(action: DomainAction): ReturnType<typeof reduce> {
-    const out = reduce(this.state, action, this.reducerEnv);
+    const previous = this.state;
+    const out = reduce(previous, action, this.reducerEnv);
     this.state = out.state;
+    if (previous.mode !== this.state.mode || previous.connection.ws !== this.state.connection.ws
+      || previous.connection.upstream !== this.state.connection.upstream) this.ai.cancel();
+    if (previous.connection.ws !== this.state.connection.ws || (action.type === 'linktok'
+      && action.event.type === 'status' && this.state.connection.upstream === 'disconnected')) this.memory.clearViewer();
     for (const ev of out.events) {
       if (ev.kind === 'pop_enter' || ev.kind === 'pop_exit' || ev.kind === 'pop_move') {
         void this.handlePopulationEvent(ev);
@@ -330,16 +349,17 @@ class Runtime {
       this.lastTickWall = now;
       this.dispatch({ type: 'tick', nowMs: now, simTimeMs: this.simTime * 1000 });
       this.updateLinkUi();
+      this.updateAiUi();
     }
     if (!this.paused) {
-      this.renderer.actors.ambientTick(this.simTime, this.renderer.cameraRig.activeShot);
+      if (!this.aiScene) this.renderer.actors.ambientTick(this.simTime, this.renderer.cameraRig.activeShot);
       this.renderer.update(dt, this.simTime);
       this.directorTick();
     }
     this.renderer.render();
   }
 
-  private validationContext(plan: ScenePlan): ValidationContext {
+  private validationContext(plan?: ScenePlan): ValidationContext {
     const { store, catalog, characters } = this.data;
     const allowedRoles = new Set(characters.poolPolicy.aiMayEnterExitRoles);
     const actorRoles: Record<string, string> = {};
@@ -354,10 +374,10 @@ class Runtime {
     }
     const propHome: Record<string, string> = {};
     for (const p of store.props) propHome[p.id] = p.home;
-    const offerStep = plan.steps.find((step) => step.action === 'offer' && 'offerId' in step);
+    const offerStep = plan?.steps.find((step) => step.action === 'offer' && 'offerId' in step);
     return {
-      expectedRequestId: plan.requestId,
-      expectedWorldRevision: plan.worldRevision,
+      expectedRequestId: plan?.requestId,
+      expectedWorldRevision: plan?.worldRevision,
       worldRevision: this.state.revision,
       actors: Object.keys(this.state.actors),
       actorGenerations,
@@ -380,7 +400,7 @@ class Runtime {
     };
   }
 
-  startPlan(plan: ScenePlan, source: 'director' | 'operator' | 'viewer' = 'director'): boolean {
+  startPlan(plan: ScenePlan, source: 'director' | 'operator' | 'viewer' | 'ai' = 'director'): boolean {
     if (this.paused || this.disposed || this.currentPlanPromise) return false;
     const check = validateScenePlan(plan, this.validationContext(plan));
     if (!check.ok) {
@@ -388,14 +408,20 @@ class Runtime {
       return false;
     }
     const viewerService = source === 'viewer';
+    const aiScene = source === 'ai';
+    const actors = Object.keys(plan.actorGenerations);
+    const reserveActors = aiScene ? plan.steps.flatMap((step) => step.action === 'enter' ? [step.actorId] : []) : undefined;
+    const deadlineMs = this.simTime * 1000 + plan.steps.reduce((sum, step) => sum + step.timeoutMs, 0);
+    this.dispatch({ type: 'start_scene', sceneId: plan.sceneId, deadlineMs, actors, reserveActors });
+    if (this.state.active?.sceneId !== plan.sceneId) return false;
     this.viewerService = viewerService;
+    this.aiScene = aiScene;
+    if (aiScene) this.updateLinkUi();
     clearTimeout(this.infoCardHideTimeout);
     this.ui.clearStoreInfo();
     const abort = new AbortController();
     this.currentAbort = abort;
     this.currentSceneId = plan.sceneId;
-    const deadlineMs = this.simTime * 1000 + plan.steps.reduce((s, st) => s + st.timeoutMs, 0);
-    this.dispatch({ type: 'start_scene', sceneId: plan.sceneId, deadlineMs, actors: Object.keys(plan.actorGenerations) });
     const intentClass = this.currentIntentClass;
     const startedAt = this.simTime * 1000;
     const offerSkus = plan.steps.flatMap((step) => {
@@ -404,27 +430,157 @@ class Runtime {
       return this.resolvedOffers.get(step.offerId)?.items.map((item) => item.skuId) ?? [];
     });
     const promise = this.executor.execute(
-      plan, abort.signal, () => source === 'director' && this.state.pendingComments.length > 0,
+      plan, abort.signal, () => (source === 'director' || aiScene) && this.state.pendingComments.length > 0,
+      aiScene ? (step) => this.prepareAiStep(plan, step) : undefined,
     ).then((outcome) => {
       if (this.currentAbort === abort) {
         this.currentAbort = null;
         this.currentSceneId = null;
         this.currentPlanPromise = null;
         this.viewerService = false;
+        this.aiScene = false;
+        if (aiScene) {
+          this.cleanAiActors(actors);
+          this.updateLinkUi();
+        }
         this.dispatch({ type: 'finish_scene', sceneId: plan.sceneId });
         this.scheduler.noteFinished(this.simTime);
+        if (outcome.status === 'completed' && this.state.ai.enabled) {
+          this.memory.record(plan, performance.now(), aiScene);
+          if (aiScene) this.scheduler.noteRemoteBeat(plan, this.simTime);
+        }
         if (viewerService && outcome.status === 'completed') {
           this.reporting.serviceCompleted(intentClass, this.simTime * 1000 - startedAt, this.simTime * 1000, offerSkus.length ? offerSkus : undefined);
         }
       }
-      if (outcome.status === 'failed') console.warn(`[scene] ${plan.sceneId} failed: ${outcome.reason}`);
+      if (outcome.status === 'failed') {
+        if (aiScene) console.warn('[director] AI scene stopped during execution.');
+        else console.warn(`[scene] ${plan.sceneId} failed: ${outcome.reason}`);
+      }
     });
     this.currentPlanPromise = promise;
     return true;
   }
 
+  private prepareAiStep(plan: ScenePlan, step: SceneStep): boolean {
+    if (this.state.active?.sceneId !== plan.sceneId) return false;
+    const { actors } = this.renderer;
+    const targetId = 'targetId' in step ? step.targetId : undefined;
+    const target = targetId ? this.state.actors[targetId] : undefined;
+    if (targetId && target && (target.generation !== plan.actorGenerations[targetId] || !target.lifecycle.startsWith('active'))) return false;
+    if (!('actorId' in step)) return true;
+    const actor = this.state.actors[step.actorId];
+    const rig = actors.get(step.actorId);
+    if (!actor || !rig || actor.generation !== plan.actorGenerations[step.actorId]) return false;
+    if (step.action === 'enter') {
+      if (actor.lifecycle !== 'reserved' || rig.active) return false;
+    } else if (!actor.lifecycle.startsWith('active') || !rig.active) return false;
+    if (step.action === 'enter' || step.action === 'move' || step.action === 'exit') {
+      const from = step.action === 'enter' ? 'exit'
+        : actors.nav.nearest(rig.g.position.x, rig.g.position.z, isStaffRole(actor.role));
+      const to = step.action === 'exit' ? 'exit' : step.targetId;
+      if (!safeRoute(actors.nav, from, to, actor.role, step.actorId)) return false;
+      if (step.action === 'enter' || step.action === 'exit') {
+        this.dispatch({
+          type: 'actor_patch', actorId: step.actorId, generation: actor.generation,
+          patch: { lifecycle: step.action === 'enter' ? 'entering' : 'leaving', action: 'walk' },
+          nowMs: this.simTime * 1000,
+        });
+      }
+    }
+    if (step.action === 'prop') {
+      const prop = this.state.props[step.propId];
+      if (!prop || !validPropStep(step, this.data.store)) return false;
+      if (step.verb === 'place') return prop.ownerActorId === step.actorId;
+      return prop.state === 'home';
+    }
+    if (step.action === 'phone_voice') return this.state.props.phone?.ownerActorId === step.actorId;
+    return true;
+  }
+
+  private cleanAiActors(ids: string[]): void {
+    for (const id of ids) {
+      const actor = this.state.actors[id];
+      if (actor?.lifecycle !== 'entering' && actor?.lifecycle !== 'leaving') continue;
+      this.renderer.actors.cancelMovement(id);
+      this.renderer.actors.setActive(id, false);
+      this.dispatch({
+        type: 'actor_patch', actorId: id, generation: actor.generation, patch: { lifecycle: 'inactive' },
+        nowMs: this.simTime * 1000,
+      });
+    }
+  }
+
+  enableAi(endpoint: string, token: string, cap: number): boolean {
+    try {
+      if (!Number.isInteger(cap) || cap < 1 || cap > 60) throw new Error('invalid limit');
+      this.ai.enable(new HttpsSceneGateway(endpoint, token), cap);
+      this.nextAiAt = this.simTime;
+      this.nextDecisionAt = Math.min(this.nextDecisionAt, this.simTime + 2);
+      this.updateAiUi();
+      return true;
+    } catch {
+      this.ui.setAiError('Periksa URL HTTPS, token sesi dan batas panggilan.');
+      return false;
+    }
+  }
+
+  disableAi(): void {
+    this.ai.disable();
+    this.memory.clearViewer();
+    if (this.aiScene) this.currentAbort?.abort();
+    this.updateAiUi();
+  }
+
+  private updateAiUi(): void {
+    const status = this.ai.status();
+    this.dispatch({ type: 'set_ai', status: {
+      enabled: status.enabled, health: status.health, callsHour: status.callsHour, pausedUntil: status.pausedUntil,
+    } });
+    const label = !status.enabled ? 'Lokal' : status.limited ? 'Batas sesi tercapai'
+      : status.health === 'degraded' ? 'Gateway bermasalah, mode lokal' : status.pending ? 'Menyiapkan adegan'
+        : status.health === 'ready' ? 'Aktif' : 'Siap';
+    this.ui.setAiUi(status.enabled, status.enabled ? `${label} · ${status.sessionCalls}/${status.sessionCap}` : label);
+  }
+
+  private tryAiBeat(): boolean {
+    if (this.ai.pending) return true;
+    if (!this.ai.canRequest() || this.simTime < this.nextAiAt || hasCastTransition(this.state)
+      || !this.scheduler.allowsRemoteBeat(this.state, this.simTime)) return false;
+    const now = performance.now();
+    const input = buildDirectorInput(
+      this.planner.nextRequestId(), this.state, this.validationContext(),
+      this.memory.snapshot(now), this.memory.viewerContext(now),
+    );
+    const run = this.state.runId;
+    const cap = this.state.population.cap;
+    const fresh = () => !this.disposed && !this.paused && !document.hidden && this.renderer.cameraRig.auto
+      && !this.currentPlanPromise && this.state.pendingComments.length === 0 && this.state.runId === run
+      && this.state.mode === input.mode && this.state.population.cap === cap && !hasCastTransition(this.state)
+      && this.scheduler.allowsRemoteBeat(this.state, this.simTime);
+    const result = this.ai.tryPlan(input, (raw) => fresh()
+      ? inspectAiPlan(raw, input, this.state, this.validationContext(), this.data.store, this.renderer.actors.nav)
+      : { kind: 'stale' });
+    if (!result) return false;
+    this.memory.clearViewer();
+    this.nextAiAt = this.simTime + 20 + Math.random() * 25;
+    this.updateAiUi();
+    void result.then((plan) => {
+      if (plan && fresh()) {
+        const check = inspectAiPlan(plan, input, this.state, this.validationContext(), this.data.store, this.renderer.actors.nav);
+        if (check.kind === 'valid') {
+          this.currentIntentClass = 'ambient';
+          this.startPlan(check.plan, 'ai');
+        }
+      }
+      if (!this.disposed) this.updateAiUi();
+    });
+    return true;
+  }
+
   private serveIntent(intent: SanitizedIntent): void {
     if (this.paused) return;
+    this.ai.cancel();
     this.dispatch({ type: 'consume_comment', id: intent.id, nowMs: performance.now() });
     this.updateLinkUi();
     const requestId = this.planner.nextRequestId();
@@ -433,7 +589,9 @@ class Runtime {
     this.reporting.serviceAck(intent.kind, atMs);
     if (intent.kind === 'store_info') {
       const plan = this.planner.buildStoreInfo(this.state, requestId, intent.topic ?? 'all');
-      this.startPlan(plan, 'viewer');
+      if (this.startPlan(plan, 'viewer') && this.state.ai.enabled) {
+        this.memory.noteViewer({ kind: intent.kind, topic: intent.topic, skuIds: [] }, performance.now());
+      }
       return;
     }
     let enriched = intent;
@@ -452,18 +610,21 @@ class Runtime {
       this.resolvedOffers.delete(first);
     }
     const plan = this.planner.buildService(this.state, requestId, enriched);
-    this.startPlan(plan, 'viewer');
+    if (this.startPlan(plan, 'viewer') && this.state.ai.enabled) {
+      const skuIds = draft.offers[0]?.items.map((item) => item.skuId) ?? [];
+      this.memory.noteViewer({ kind: intent.kind, skuIds }, performance.now());
+    }
   }
 
   private directorTick(): void {
-    if (this.paused || this.currentPlanPromise) return;
+    if (this.paused || document.hidden || this.currentPlanPromise) return;
     if (this.state.pendingComments.length > 0) {
       const intent = this.state.pendingComments[0]!;
       this.serveIntent(intent);
       return;
     }
     if (!this.renderer.cameraRig.auto) return;
-    if (this.simTime < this.nextDecisionAt) return;
+    if (this.simTime < this.nextDecisionAt || this.tryAiBeat()) return;
     const pick = this.scheduler.pick(this.state, this.simTime, this.planner);
     if (!pick) return;
     this.currentIntentClass = 'ambient';
@@ -488,6 +649,7 @@ class Runtime {
 
   private runManual(build: () => ScenePlan): void {
     if (this.paused || this.disposed) return;
+    this.ai.cancel();
     const request = ++this.manualRequest;
     const start = (): void => {
       if (request === this.manualRequest && !this.paused && !this.disposed) {
@@ -504,6 +666,7 @@ class Runtime {
   }
 
   skipScene(): void {
+    this.ai.cancel();
     this.manualRequest++;
     this.currentAbort?.abort();
   }
@@ -515,6 +678,7 @@ class Runtime {
   }
 
   panic(): void {
+    this.disableAi();
     this.setPaused(true);
     this.clearQueue();
     this.speech.setEnabled(false);
@@ -542,6 +706,7 @@ class Runtime {
     const auto = !this.renderer.cameraRig.auto;
     this.renderer.cameraRig.auto = auto;
     this.ui.setAutoUi(auto);
+    if (!auto) this.ai.cancel();
     if (auto) {
       this.renderer.cameraRig.shotLockUntil = 0;
       this.renderer.setShot('wide', this.simTime, false);
@@ -594,6 +759,8 @@ class Runtime {
   }
 
   setQuality(tier: QualityTier): void {
+    this.ai.cancel();
+    if (this.aiScene) this.currentAbort?.abort();
     this.renderer.setQuality(tier);
     this.dispatch({ type: 'set_quality', quality: tier });
     this.ui.setQualityUi(tier === 'low');
@@ -611,7 +778,7 @@ class Runtime {
     const { audience, connection, pendingComments } = this.state;
     const mode = !this.linktok.isEnabled ? 'DEMO'
       : connection.upstream === 'connected' ? 'LIVE LINKTOK' : 'LINKTOK';
-    this.ui.setDemoStatus(`TOKO VIRTUAL · ${mode}`);
+    this.ui.setDemoStatus(`TOKO VIRTUAL · ${mode}${this.aiScene ? ' · AI' : ''}`);
     const upstreamLabels = { unknown: 'belum diketahui', connected: 'terhubung', disconnected: 'terputus' };
     const room = audience.roomCount === null ? 'belum diketahui' : String(audience.roomCount);
     const { likes, totalCoins } = this.reactions.snapshot();
@@ -702,6 +869,8 @@ async function boot(): Promise<void> {
     onSkip: () => runtime?.skipScene(),
     onClearQueue: () => runtime?.clearQueue(),
     onPanic: () => runtime?.panic(),
+    onAiEnable: (endpoint, token, cap) => runtime?.enableAi(endpoint, token, cap) ?? false,
+    onAiDisable: () => runtime?.disableAi(),
   };
   const ui = new OperatorUi(data.store, callbacks);
   try {
