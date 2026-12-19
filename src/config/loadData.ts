@@ -26,5 +26,16 @@ export async function loadData(): Promise<LoadedData> {
   ]);
   if (store.schemaVersion !== 2) throw new Error('store.json schemaVersion harus 2');
   if (catalog.schemaVersion !== 1) throw new Error('catalog.json schemaVersion harus 1');
+  const ids = new Set<string>();
+  if (!Array.isArray(catalog.products)) throw new Error('Daftar produk katalog tidak valid.');
+  for (const product of catalog.products) {
+    if (!product || !/^(?:mini|regular|bakpia)-[a-z0-9-]+$/.test(product.id) || ids.has(product.id)
+      || !Number.isSafeInteger(product.priceIDR) || product.priceIDR < 0 || product.priceIDR > 100_000_000
+      || !Number.isSafeInteger(product.sourcePriceIDR) || product.sourcePriceIDR < 0 || product.sourcePriceIDR > 100_000_000
+      || product.currency !== 'IDR' || ![true, false, null].includes(product.available)) {
+      throw new Error('SKU atau harga katalog tidak valid.');
+    }
+    ids.add(product.id);
+  }
   return { store, catalog, characters, seeds };
 }

@@ -332,6 +332,15 @@ export class LocalPlanner {
    * speech and offer steps; `offer` references the resolved SKU ids so the
    * validator re-checks price consistency against the catalog snapshot.
    */
+  buildCommercePreview(state: WorldState, requestId: string, speech: string): ScenePlan {
+    return this.finish(state, requestId, 'service', 'Bantuan toko', 'Kasir membantu dengan informasi lokal.', [
+      { action: 'camera', shot: 'dialogue', durationMs: 500, timeoutMs: 1000 },
+      { action: 'speak', actorId: 'kasir', text: speech, tone: 'friendly', timeoutMs: 6000 },
+      { action: 'wait', durationMs: 5000, timeoutMs: 5500 },
+      { action: 'camera', shot: 'wide', durationMs: 500, timeoutMs: 1000 },
+    ]);
+  }
+
   buildService(state: WorldState, requestId: string, intent: SanitizedIntent): ScenePlan {
     const draft = intent.service ?? this.resolveIntent(intent, requestId)!;
     const steps: SceneStep[] = [];

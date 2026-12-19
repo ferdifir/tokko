@@ -8,6 +8,9 @@ import { SpeechService } from './audio/speech';
 import { CatalogService, resolveStoreInfo } from './commerce/catalog';
 import { ExposureTracker } from './commerce/exposure';
 import { ReportingLog } from './commerce/reporting';
+import { DraftBaskets } from './commerce/basket';
+import { CommerceApproval } from './commerce/approval';
+import { ReportArchive, reportFile } from './commerce/reportArchive';
 import type { ResolvedOffer } from './config/types';
 import type { CommerceAnswer } from './commerce/resolver';
 import { AliasRegistry, advanceSimTime, createInitialState, reduce, type DomainAction, type ReducerEnv } from './core/reducer';
@@ -30,6 +33,11 @@ class Runtime {
   readonly catalogService: CatalogService;
   readonly exposure: ExposureTracker;
   readonly reporting: ReportingLog;
+  private readonly baskets: DraftBaskets;
+  private readonly commerce: CommerceApproval;
+  private readonly archive: ReportArchive;
+  private saveReports: boolean;
+  private lastArchiveAt = 0;
   readonly planner: LocalPlanner;
   /** Resolved offers from recent service answers, keyed by offer id (validator uses this). */
   readonly resolvedOffers = new Map<string, ResolvedOffer>();
@@ -74,6 +82,12 @@ class Runtime {
     private readonly ui: OperatorUi,
   ) {
     const { store, catalog, characters } = data;
+    this.commerce = new CommerceApproval(catalog);
+    this.baskets = new DraftBaskets(catalog);
+    let storage: Storage | null = null;
+    try { storage = window.localStorage; } catch { /* Optional in restricted WebViews. */ }
+    this.archive = new ReportArchive(storage);
+    this.saveReports = this.archive.enabled;
     const self = this;
     for (const c of characters.characters) {
       this.characterNames[c.id] = c.name;
@@ -86,7 +100,7 @@ class Runtime {
     });
     this.catalogService = new CatalogService(catalog);
     this.exposure = new ExposureTracker(catalog);
-    this.reporting = new ReportingLog(`session-${Date.now().toString(36)}`);
+    this.reporting = new ReportingLog(`session-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
     this.planner = new LocalPlanner({ store, catalog, characters, catalogService: this.catalogService });
     const productLookup = new Map<string, Product>();
     for (const p of catalog.products) productLookup.set(p.id, p);
@@ -112,7 +126,7 @@ class Runtime {
         setShotLabel: (shot) => this.ui.setShotLabel(shot),
         showCaption: (speaker, text) => this.ui.showCaption(speaker, text),
         hideCaption: () => this.ui.hideCaption(),
-        showProduct: (product, offer) => this.ui.showProduct(product, offer ?? null),
+        showProduct: (product, offer) => this.ui.showProduct(product, offer, this.commerce.reviewedAt !== null),
         clearProduct: () => this.ui.clearProduct(),
         showStoreInfo: (answer, topic) => this.ui.showStoreInfo(answer, topic),
         clearStoreInfo: () => this.ui.clearStoreInfo(),
@@ -171,6 +185,7 @@ class Runtime {
 
     this.initView();
     this.installWindowHooks();
+    this.updateCommerceUi();
   }
 
   private initView(): void {
@@ -233,6 +248,8 @@ class Runtime {
     const options = { signal: this.lifecycle.signal };
     let restoreLinkTok = false;
     window.addEventListener('pagehide', (event) => {
+      this.flushReports();
+      this.baskets.clear();
       restoreLinkTok = event.persisted && this.linktok.isEnabled;
       this.linktok.stop();
       this.ai.cancel();
@@ -249,7 +266,8 @@ class Runtime {
       this.lastFrame = performance.now();
       if (document.hidden) {
         this.ai.cancel();
-        if (this.aiScene) this.currentAbort?.abort();
+        if (this.aiScene || this.viewerService) this.currentAbort?.abort();
+        this.ui.clearCommerce();
         this.speech.cancel();
       }
     }, options);
@@ -275,6 +293,12 @@ class Runtime {
   }
 
   dispatch(action: DomainAction): ReturnType<typeof reduce> {
+    if (action.type === 'set_ws' || (action.type === 'linktok' && action.event.type === 'status'
+      && action.event.state.trim().toLowerCase() === 'disconnected')) {
+      this.baskets.clear();
+      this.commerce.clearPin();
+      this.ui.clearCommerce();
+    }
     const previous = this.state;
     const out = reduce(previous, action, this.reducerEnv);
     this.state = out.state;
@@ -350,6 +374,12 @@ class Runtime {
       this.dispatch({ type: 'tick', nowMs: now, simTimeMs: this.simTime * 1000 });
       this.updateLinkUi();
       this.updateAiUi();
+      this.baskets.prune(now);
+      this.updateCommerceUi();
+      if (now - this.lastArchiveAt >= 15_000) {
+        this.lastArchiveAt = now;
+        this.flushReports();
+      }
     }
     if (!this.paused) {
       if (!this.aiScene) this.renderer.actors.ambientTick(this.simTime, this.renderer.cameraRig.activeShot);
@@ -419,6 +449,7 @@ class Runtime {
     if (aiScene) this.updateLinkUi();
     clearTimeout(this.infoCardHideTimeout);
     this.ui.clearStoreInfo();
+    this.ui.clearCommerce();
     const abort = new AbortController();
     this.currentAbort = abort;
     this.currentSceneId = plan.sceneId;
@@ -438,6 +469,7 @@ class Runtime {
         this.currentSceneId = null;
         this.currentPlanPromise = null;
         this.viewerService = false;
+        this.ui.clearCommerce();
         this.aiScene = false;
         if (aiScene) {
           this.cleanAiActors(actors);
@@ -558,6 +590,7 @@ class Runtime {
       && !this.currentPlanPromise && this.state.pendingComments.length === 0 && this.state.runId === run
       && this.state.mode === input.mode && this.state.population.cap === cap && !hasCastTransition(this.state)
       && this.scheduler.allowsRemoteBeat(this.state, this.simTime);
+    const failures = this.ai.failedPlans;
     const result = this.ai.tryPlan(input, (raw) => fresh()
       ? inspectAiPlan(raw, input, this.state, this.validationContext(), this.data.store, this.renderer.actors.nav)
       : { kind: 'stale' });
@@ -566,6 +599,7 @@ class Runtime {
     this.nextAiAt = this.simTime + 20 + Math.random() * 25;
     this.updateAiUi();
     void result.then((plan) => {
+      if (this.ai.failedPlans > failures) this.reporting.aiFallback('ambient', this.simTime * 1000);
       if (plan && fresh()) {
         const check = inspectAiPlan(plan, input, this.state, this.validationContext(), this.data.store, this.renderer.actors.nav);
         if (check.kind === 'valid') {
@@ -587,6 +621,10 @@ class Runtime {
     const atMs = this.simTime * 1000;
     this.currentIntentClass = intent.kind;
     this.reporting.serviceAck(intent.kind, atMs);
+    if (intent.kind === 'cart_draft' || intent.kind === 'order_help') {
+      this.serveCommerce(intent, requestId, atMs);
+      return;
+    }
     if (intent.kind === 'store_info') {
       const plan = this.planner.buildStoreInfo(this.state, requestId, intent.topic ?? 'all');
       if (this.startPlan(plan, 'viewer') && this.state.ai.enabled) {
@@ -616,6 +654,113 @@ class Runtime {
     }
   }
 
+  private serveCommerce(intent: SanitizedIntent, requestId: string, atMs: number): void {
+    if (intent.kind === 'cart_draft') {
+      const basket = this.baskets.apply(intent.viewerAlias, intent.query, performance.now());
+      this.aliasRegistry.keepBasket(intent.viewerAlias, basket.expiresAt);
+      const plan = this.planner.buildCommercePreview(this.state, requestId, 'Ini keranjang simulasi. Belum ada pesanan.');
+      if (this.startPlan(plan, 'viewer')) {
+        this.ui.showCommerce('Keranjang simulasi · belum ada pesanan', basket.message, basket, this.commerce.reviewedAt !== null);
+        this.reporting.cartDraft(basket.items.map((item) => item.product.id), atMs);
+      }
+      return;
+    }
+    const genericRequest = /^(?:(?:cara|mau)\s+)?(?:pesan|beli|order|checkout)[?.!]?$/i.test(intent.query);
+    const product = genericRequest ? this.commerce.activePin(this.liveCommerce()) : null;
+    const speech = product ? 'Cek produk yang dipin di fitur belanja LIVE.' : 'Untuk cara pemesanan, silakan tanyakan kepada admin toko.';
+    const plan = this.planner.buildCommercePreview(this.state, requestId, speech);
+    if (this.startPlan(plan, 'viewer')) {
+      this.ui.showCommerce('Cara pemesanan', product ? `${speech} ${product.name} · ${product.pack}` : speech);
+      if (product) this.reporting.ctaDisplayed(speech, atMs, intent.kind);
+    }
+  }
+
+  private liveCommerce(): boolean {
+    return this.linktok.isEnabled && this.state.connection.ws === 'open' && this.state.connection.upstream === 'connected';
+  }
+
+  private localDate(): string {
+    return new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+  }
+
+  private updateCommerceUi(): void {
+    const pin = this.commerce.activePin(this.liveCommerce());
+    if (!pin) this.commerce.clearPin();
+    const reviewed = this.commerce.reviewedAt !== null;
+    const date = this.commerce.ownerPriceDate;
+    const price = reviewed ? `Harga ditinjau · berlaku ${date}`
+      : date ? `Harga referensi · katalog berlaku ${date}, tinjau dulu` : 'Harga referensi · katalog owner belum dikonfirmasi';
+    this.ui.setCommerceSettings(price, !reviewed && this.commerce.canReview(this.localDate()),
+      pin ? `Panduan belanja aktif · ${pin.name} ${pin.pack}` : 'Panduan belanja nonaktif · perlu LIVE dan listing terverifikasi',
+      this.liveCommerce() && this.data.catalog.products.some((product) => this.commerce.eligible(product)), pin !== null);
+    const report = this.reporting.aggregate();
+    this.ui.setReportSummary(`${report.events} peristiwa · ${report.byName.product_exposed ?? 0} tayangan produk · ${report.byName.cart_draft ?? 0} ringkasan keranjang`, this.saveReports);
+  }
+
+  reviewPrices(): void {
+    if (!this.commerce.review(this.localDate(), Date.now())) return;
+    // All consumers share this catalog snapshot. Discard offers quoted before review.
+    this.skipScene();
+    this.resolvedOffers.clear();
+    this.ui.clearProduct();
+    this.updateCommerceUi();
+  }
+
+  confirmPin(sku: string | null): void {
+    if (this.viewerService && this.currentIntentClass === 'order_help') this.skipScene();
+    if (sku === null) {
+      this.commerce.clearPin();
+      this.ui.clearCommerce();
+    } else if (!this.commerce.confirmPin(sku, this.liveCommerce())) {
+      this.ui.setCommerceStatus('SKU belum memenuhi syarat listing aktif dan harga terverifikasi.');
+    } else {
+      this.ui.setCommerceStatus('');
+    }
+    this.updateCommerceUi();
+  }
+
+  private flushReports(): void {
+    if (!this.saveReports) return;
+    if (!this.archive.save(this.reporting.aggregate())) {
+      this.saveReports = false;
+      this.ui.setCommerceStatus('Laporan tetap tersedia untuk diunduh. Penyimpanan perangkat gagal.');
+    }
+  }
+
+  toggleReportStorage(): void {
+    if (this.saveReports) {
+      if (this.archive.clear()) {
+        this.saveReports = false;
+        this.ui.setCommerceStatus('Arsip perangkat dihapus.');
+      } else this.ui.setCommerceStatus('Arsip perangkat tidak dapat dihapus.');
+    } else {
+      this.saveReports = this.archive.save(this.reporting.aggregate());
+      this.ui.setCommerceStatus(this.saveReports ? 'Agregat sesi disimpan di perangkat.' : 'Penyimpanan perangkat tidak tersedia.');
+    }
+    this.updateCommerceUi();
+  }
+
+  exportReports(format: 'json' | 'csv'): void {
+    const report = this.reporting.aggregate();
+    this.ui.downloadReport(reportFile(this.saveReports ? this.archive.sessions(report) : [report], format), format);
+  }
+
+  resetReports(): void {
+    if (this.archive.enabled && !this.archive.clear()) {
+      this.ui.setCommerceStatus('Arsip perangkat tidak dapat dihapus.');
+      return;
+    }
+    this.reporting.reset();
+    this.flushReports();
+    this.updateCommerceUi();
+  }
+
+  takeover(): void {
+    this.panic();
+    this.renderer.cameraRig.auto = false;
+    this.ui.setAutoUi(false);
+  }
+
   private directorTick(): void {
     if (this.paused || document.hidden || this.currentPlanPromise) return;
     if (this.state.pendingComments.length > 0) {
@@ -643,7 +788,7 @@ class Runtime {
 
   forceProduct(sku: string): void {
     const product = this.productLookup.get(sku);
-    if (!product) return;
+    if (!product || product.available === false) return;
     this.runManual(() => this.planner.buildForcedProduct(this.state, product));
   }
 
@@ -667,6 +812,7 @@ class Runtime {
 
   skipScene(): void {
     this.ai.cancel();
+    this.ui.clearCommerce();
     this.manualRequest++;
     this.currentAbort?.abort();
   }
@@ -679,6 +825,7 @@ class Runtime {
 
   panic(): void {
     this.disableAi();
+    this.confirmPin(null);
     this.setPaused(true);
     this.clearQueue();
     this.speech.setEnabled(false);
@@ -805,6 +952,11 @@ class Runtime {
     const receivedAt = performance.now();
     const out = this.dispatch({ type: 'linktok', event, receivedAt });
     if (event.type === 'status') {
+      if (!this.liveCommerce()) {
+        this.commerce.clearPin();
+        if (this.viewerService && this.currentIntentClass === 'order_help') this.skipScene();
+        this.updateCommerceUi();
+      }
       if (this.state.connection.upstream === 'disconnected') {
         if (this.viewerService) this.currentAbort?.abort();
         this.ui.clearNotice();
@@ -869,6 +1021,12 @@ async function boot(): Promise<void> {
     onSkip: () => runtime?.skipScene(),
     onClearQueue: () => runtime?.clearQueue(),
     onPanic: () => runtime?.panic(),
+    onTakeover: () => runtime?.takeover(),
+    onReviewPrice: () => runtime?.reviewPrices(),
+    onPin: (sku) => runtime?.confirmPin(sku),
+    onReportSave: () => runtime?.toggleReportStorage(),
+    onReportExport: (format) => runtime?.exportReports(format),
+    onReportReset: () => runtime?.resetReports(),
     onAiEnable: (endpoint, token, cap) => runtime?.enableAi(endpoint, token, cap) ?? false,
     onAiDisable: () => runtime?.disableAi(),
   };
@@ -938,7 +1096,7 @@ async function boot(): Promise<void> {
     /** docs/06 reporting: internal event log snapshot + aggregate (no raw text). */
     reporting: () => runtime!.reporting.snapshot(),
     reportAggregate: () => runtime!.reporting.aggregate(),
-    resetReport: () => runtime!.reporting.reset(),
+    resetReport: () => runtime!.resetReports(),
   };
   (window as unknown as { __livingStore?: typeof api }).__livingStore = api;
 }

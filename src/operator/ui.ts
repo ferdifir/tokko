@@ -1,5 +1,7 @@
 import type { CameraConfig, CameraShotId, Product, ResolvedOffer, StoreConfig, StoreInfoTopic } from '../config/types';
 import { formatIDR, resolveAssetUrl } from '../config/assets';
+import { usableProductImage } from '../commerce/approval';
+import type { BasketView } from '../commerce/basket';
 import type { StoreInfoAnswer } from '../commerce/catalog';
 
 export interface UiCallbacks {
@@ -19,6 +21,12 @@ export interface UiCallbacks {
   onSkip: () => void;
   onClearQueue: () => void;
   onPanic: () => void;
+  onTakeover: () => void;
+  onReviewPrice: () => void;
+  onPin: (sku: string | null) => void;
+  onReportSave: () => void;
+  onReportExport: (format: 'json' | 'csv') => void;
+  onReportReset: () => void;
   onAiEnable: (endpoint: string, token: string, cap: number) => boolean;
   onAiDisable: () => void;
 }
@@ -49,6 +57,8 @@ export class OperatorUi {
   private readonly speakerEl = el<HTMLDivElement>('speaker');
   private readonly lineEl = el<HTMLDivElement>('line');
   private readonly product = el<HTMLDivElement>('product');
+  private readonly commerceCard = el<HTMLElement>('commerceCard');
+  private readonly photoPlaceholder = el<HTMLElement>('photoPlaceholder');
   private readonly productImage = el<HTMLImageElement>('productImage');
   private readonly productName = el<HTMLElement>('productName');
   private readonly packEl = el<HTMLElement>('pack');
@@ -184,6 +194,30 @@ export class OperatorUi {
       this.controls.classList.add('hide');
       this.callbacks.onPanic();
     };
+    el<HTMLButtonElement>('takeoverBtn').onclick = () => {
+      this.closePanel();
+      document.body.classList.add('clean');
+      this.callbacks.onTakeover();
+    };
+    el<HTMLButtonElement>('priceReviewBtn').onclick = () => {
+      if (window.confirm('Sudah meninjau harga, tanggal berlaku, dan foto pada katalog ini?')) this.callbacks.onReviewPrice();
+    };
+    el<HTMLButtonElement>('pinBtn').onclick = () => {
+      if (window.confirm('SKU yang dipilih sudah dipin secara manual di fitur belanja LIVE?')) this.callbacks.onPin(this.skuSelect.value);
+    };
+    el<HTMLButtonElement>('unpinBtn').onclick = () => this.callbacks.onPin(null);
+    el<HTMLButtonElement>('reportSaveBtn').onclick = () => {
+      if (window.confirm('Ubah penyimpanan laporan agregat di perangkat ini?')) this.callbacks.onReportSave();
+    };
+    el<HTMLButtonElement>('reportJsonBtn').onclick = () => {
+      if (window.confirm('Unduh laporan agregat sebagai JSON?')) this.callbacks.onReportExport('json');
+    };
+    el<HTMLButtonElement>('reportCsvBtn').onclick = () => {
+      if (window.confirm('Unduh laporan agregat sebagai CSV?')) this.callbacks.onReportExport('csv');
+    };
+    el<HTMLButtonElement>('reportResetBtn').onclick = () => {
+      if (window.confirm('Hapus laporan agregat sesi dan arsip perangkat?')) this.callbacks.onReportReset();
+    };
     this.aiSetup.addEventListener('toggle', () => {
       if (!this.aiSetup.open) {
         el<HTMLInputElement>('aiToken').value = '';
@@ -251,8 +285,12 @@ export class OperatorUi {
     this.caption.classList.remove('visible');
   }
 
-  showProduct(product: Product, offer?: ResolvedOffer | null): void {
-    this.productImage.src = resolveAssetUrl(product.image);
+  showProduct(product: Product, offer: ResolvedOffer | null | undefined, confirmed: boolean): void {
+    const image = usableProductImage(product);
+    this.productImage.hidden = !image;
+    this.photoPlaceholder.hidden = !!image;
+    if (image) this.productImage.src = resolveAssetUrl(image);
+    else this.productImage.removeAttribute('src');
     this.productImage.alt = `Foto referensi ${product.name}`;
     this.productName.textContent = product.name;
     this.packEl.textContent = product.pack;
@@ -266,7 +304,10 @@ export class OperatorUi {
       totalEl.style.display = multi ? '' : 'none';
     }
     const baseLabel = this.product.querySelector('.productBaseLabel');
-    if (baseLabel instanceof HTMLElement) baseLabel.style.display = multi ? 'none' : '';
+    if (baseLabel instanceof HTMLElement) {
+      baseLabel.hidden = confirmed;
+      baseLabel.textContent = product.priceIDR === product.sourcePriceIDR ? 'Harga referensi pricelist' : 'Harga referensi';
+    }
     if (moreEl instanceof HTMLElement) {
       const extra = items.length - 1;
       const lines = extra > 0
@@ -279,6 +320,55 @@ export class OperatorUi {
       moreEl.style.display = lines.length ? '' : 'none';
     }
     this.product.classList.add('visible');
+  }
+
+  showCommerce(title: string, message: string, basket?: BasketView, confirmed = false): void {
+    el<HTMLElement>('commerceTitle').textContent = title;
+    el<HTMLElement>('commerceMessage').textContent = message;
+    const list = el<HTMLUListElement>('basketItems');
+    list.replaceChildren();
+    for (const { product, quantity } of basket?.items ?? []) {
+      const line = document.createElement('li');
+      line.textContent = `${quantity} × ${product.name} ${product.pack} · ${formatIDR(product.priceIDR * quantity)}`;
+      list.append(line);
+    }
+    list.hidden = list.childElementCount === 0;
+    const subtotal = el<HTMLElement>('basketSubtotal');
+    subtotal.hidden = !basket;
+    subtotal.textContent = basket
+      ? `Subtotal${confirmed ? '' : ' referensi'} ${formatIDR(basket.subtotal)}` : '';
+    this.commerceCard.hidden = false;
+  }
+
+  clearCommerce(): void {
+    this.commerceCard.hidden = true;
+    el<HTMLUListElement>('basketItems').replaceChildren();
+  }
+
+  setCommerceSettings(price: string, canReview: boolean, pin: string, canPin: boolean, pinned: boolean): void {
+    el<HTMLElement>('priceReviewStatus').textContent = price;
+    el<HTMLButtonElement>('priceReviewBtn').disabled = !canReview;
+    el<HTMLElement>('pinStatus').textContent = pin;
+    el<HTMLButtonElement>('pinBtn').disabled = !canPin;
+    el<HTMLButtonElement>('unpinBtn').disabled = !pinned;
+  }
+
+  setReportSummary(summary: string, saved: boolean): void {
+    el<HTMLElement>('reportSummary').textContent = summary;
+    el<HTMLButtonElement>('reportSaveBtn').textContent = saved ? 'Hapus arsip perangkat' : 'Simpan agregat di perangkat';
+  }
+
+  setCommerceStatus(text: string): void {
+    el<HTMLElement>('commerceOperatorStatus').textContent = text;
+  }
+
+  downloadReport(content: string, format: 'json' | 'csv'): void {
+    const url = URL.createObjectURL(new Blob([content], { type: format === 'json' ? 'application/json' : 'text/csv' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `tokko-laporan.${format}`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   clearProduct(): void {

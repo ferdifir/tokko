@@ -2,7 +2,7 @@ import type {
   ActorState, Catalog, CharactersConfig, LinkTokEvent, Mode, PopulationEvent, QualityTier,
   SanitizedIntent, StoreConfig, WorldState,
 } from '../config/types';
-import { buildIntent, sanitizeComment, sanitizeUsername, isSafeDisplayText } from '../security/sanitize';
+import { buildIntent, sanitizeComment, normalizeWhitespace, isSafeDisplayText } from '../security/sanitize';
 import {
   EXITABLE_ROLES, createPopulationState, createProxyActors, populationTick, spotFacing,
 } from '../world/population';
@@ -14,6 +14,7 @@ export interface AliasRecord {
   firstSeenAt: number;
   lastSeenAt: number;
   lastAcceptedAt?: number;
+  basketUntil?: number;
 }
 
 export class AliasRegistry {
@@ -27,16 +28,12 @@ export class AliasRegistry {
   }
 
   touch(username: string, now: number, allowProxy = true): AliasRecord {
-    const key = sanitizeUsername(username).toLowerCase();
+    const key = normalizeWhitespace(username).toLowerCase();
     const existing = this.records.get(key);
-    if (existing) {
-      existing.lastSeenAt = now;
-      return existing;
-    }
-    if (this.records.size >= this.maxRecords) this.evictOldest();
-    const usedSlots = new Set(Array.from(this.records.values()).map((r) => r.proxySlot).filter(Boolean));
-    let proxySlot: string | null = null;
-    if (allowProxy) {
+    if (!existing && this.records.size >= this.maxRecords) this.evictOldest();
+    let proxySlot = existing?.proxySlot ?? null;
+    if (allowProxy && !proxySlot) {
+      const usedSlots = new Set(Array.from(this.records.values()).map((r) => r.proxySlot).filter(Boolean));
       for (let i = 1; i <= this.maxProxies; i++) {
         const slot = `visitor-${i}`;
         if (!usedSlots.has(slot)) {
@@ -44,6 +41,11 @@ export class AliasRegistry {
           break;
         }
       }
+    }
+    if (existing) {
+      existing.lastSeenAt = now;
+      existing.proxySlot = proxySlot;
+      return existing;
     }
     const alias = `Pengunjung #${this.nextNumber++}`;
     const record: AliasRecord = { usernameKey: key, alias, proxySlot, firstSeenAt: now, lastSeenAt: now };
@@ -55,11 +57,23 @@ export class AliasRegistry {
     let removed = 0;
     for (const [key, rec] of this.records) {
       if (now - rec.lastSeenAt > this.ttlMs) {
-        this.records.delete(key);
-        removed++;
+        if ((rec.basketUntil ?? 0) > now) rec.proxySlot = null;
+        else {
+          this.records.delete(key);
+          removed++;
+        }
       }
     }
     return removed;
+  }
+
+  keepBasket(alias: string, until: number | null): void {
+    for (const record of this.records.values()) {
+      if (record.alias === alias) {
+        record.basketUntil = until ?? undefined;
+        break;
+      }
+    }
   }
 
   all(): AliasRecord[] {

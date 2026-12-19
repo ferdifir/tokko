@@ -40,8 +40,8 @@ export class CatalogService {
     arr = arr.filter((p) => p.priceIDR <= budget && p.available !== false);
     if (!arr.length) return { product: null, nextIndex: lastIndex };
     if (q) return { product: [...arr].sort((a, b) => b.priceIDR - a.priceIDR)[0] ?? null, nextIndex: lastIndex };
-    const nextIndex = (lastIndex + 7) % this.catalog.products.length;
-    return { product: this.catalog.products[nextIndex] ?? null, nextIndex };
+    const nextIndex = (lastIndex + 7) % arr.length;
+    return { product: arr[nextIndex] ?? null, nextIndex };
   }
 
   resolveSkuOffer(skuIds: string[], _style: 'detail' | 'compare' | 'bundle'): ResolvedOffer | null {

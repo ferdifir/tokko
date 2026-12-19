@@ -387,6 +387,87 @@ try {
   }) && aiErrors.length === 0);
   await director.close();
 
+  // M5 uses a synthetic owner-reviewed catalog and a simulated LinkTok socket.
+  const commerce = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const commerceSockets = [];
+  const commerceErrors = [];
+  commerce.on('pageerror', (error) => commerceErrors.push(String(error)));
+  commerce.on('dialog', (dialog) => dialog.accept());
+  const demoCatalog = JSON.parse(fs.readFileSync('data/catalog.json', 'utf8'));
+  demoCatalog.priceStatus = 'owner_confirmed';
+  demoCatalog.priceEffectiveDate = '2026-01-01';
+  Object.assign(demoCatalog.products.find((product) => product.id === 'mini-avocado'), {
+    priceIDR: 20000, available: true, productListingId: '123456789',
+  });
+  await commerce.route('**/data/catalog.json', (route) => route.fulfill({ json: demoCatalog }));
+  await commerce.routeWebSocket(/^ws:\/\/127\.0\.0\.1:808[0-9]\/live$/, (socket) => commerceSockets.push(socket));
+  await commerce.goto(base, { waitUntil: 'load' });
+  await commerce.waitForFunction(() => document.getElementById('load').style.display === 'none');
+  await commerce.evaluate(() => {
+    window.__livingStore.setAuto(false);
+    window.__livingStore.ingestLinkTok({ type: 'comment', username: '@basket_private_fixture', message: '.. tambah mini avocado 2' });
+  });
+  await commerce.waitForSelector('#commerceCard:not([hidden])');
+  const card = commerce.locator('#commerceCard');
+  check('M5 normal comment flow shows a two-box simulation and exact reference subtotal',
+    (await card.textContent()).includes('belum ada pesanan') && (await card.textContent()).includes('2 × Avocado')
+      && (await commerce.locator('#basketSubtotal').textContent()).includes('40.000')
+      && !(await card.textContent()).includes('basket_private_fixture'));
+  await commerce.screenshot({ path: 'evidence/m5-basket-simulation.png' });
+
+  const openCommerceMenu = async () => {
+    await commerce.locator('#world canvas').click({ position: { x: 195, y: 300 } });
+    await commerce.click('#menuBtn');
+    if (await commerce.locator('#commerceSetup').getAttribute('open') === null) {
+      await commerce.locator('#commerceSetup summary').click();
+    }
+  };
+  await openCommerceMenu();
+  check('M5 checkout guidance starts gated even with configured listing data',
+    await commerce.locator('#pinBtn').isDisabled());
+  await commerce.click('#priceReviewBtn');
+  check('M5 owner price requires explicit operator review',
+    (await commerce.locator('#priceReviewStatus').textContent()).includes('Harga ditinjau'));
+  await commerce.evaluate(() => window.__livingStore.ingestLinkTok({
+    type: 'comment', username: '@help_fixture', message: '.. checkout',
+  }));
+  await commerce.waitForFunction(() => document.getElementById('commerceMessage').textContent.includes('admin toko'));
+  check('M5 unverified checkout uses staff guidance with zero CTA displays',
+    (await commerce.evaluate(() => window.__livingStore.reportAggregate().byName.cta_displayed ?? 0)) === 0);
+
+  await commerce.selectOption('#skuSelect', 'mini-avocado');
+  await commerce.click('#forceSkuBtn');
+  await commerce.waitForFunction(() => document.getElementById('product').classList.contains('visible'));
+  check('M5 changed price hides its price-list crop and displays the current reviewed price',
+    await commerce.locator('#photoPlaceholder').isVisible()
+      && await commerce.locator('#productImage').getAttribute('src') === null
+      && (await commerce.locator('#price').textContent()).includes('20.000'));
+  await openCommerceMenu();
+  await commerce.click('#wsBtn');
+  await commerce.waitForFunction(() => window.__livingStore.getState().connection.ws === 'open');
+  check('M5 open LinkTok socket alone does not authorize checkout guidance', await commerce.locator('#pinBtn').isDisabled());
+  commerceSockets.at(-1).send(JSON.stringify({ type: 'status', state: 'connected' }));
+  await commerce.waitForFunction(() => !document.getElementById('pinBtn').disabled);
+  await commerce.click('#pinBtn');
+  commerceSockets.at(-1).send(JSON.stringify({ type: 'comment', username: '@shop_fixture', message: '.. pesan' }));
+  await commerce.waitForFunction(() => document.getElementById('commerceMessage').textContent.includes('fitur belanja LIVE'));
+  check('M5 verified native guidance records one display with no checkout action',
+    (await commerce.evaluate(() => window.__livingStore.reportAggregate().byName.cta_displayed)) === 1
+      && await card.locator('a, button, form').count() === 0);
+
+  await commerce.click('#reportSaveBtn');
+  const [csv] = await Promise.all([commerce.waitForEvent('download'), commerce.click('#reportCsvBtn')]);
+  const content = fs.readFileSync(await csv.path(), 'utf8');
+  check('M5 consent stores aggregate reports and CSV carries no viewer identity',
+    content.includes(',event,cta_displayed,1') && !content.includes('basket_private_fixture')
+      && await commerce.evaluate(() => !!localStorage.getItem('tokko.m5.aggregate-reports')));
+  await commerce.click('#takeoverBtn');
+  check('M5 human takeover pauses, mutes and clears commerce',
+    await commerce.evaluate(() => window.__livingStore.getState().mode === 'PAUSED'
+      && document.body.classList.contains('clean') && document.getElementById('commerceCard').hidden
+      && document.getElementById('soundBtn').textContent === 'Suara mati') && commerceErrors.length === 0);
+  await commerce.close();
+
   await browser.close();
 } finally {
   await server.close();

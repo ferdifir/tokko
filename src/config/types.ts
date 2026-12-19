@@ -157,7 +157,7 @@ export type LinkTokEvent =
 
 export type SanitizedIntentKind =
   | 'product_detail' | 'compare' | 'recommendation' | 'budget_bundle'
-  | 'order_help' | 'store_info' | 'greeting' | 'social' | 'clarify';
+  | 'order_help' | 'store_info' | 'greeting' | 'social' | 'clarify' | 'cart_draft';
 
 export type ServiceNote =
   | 'allergen_unknown' | 'shelf_life_unknown' | 'ingredients_unknown' | 'stock_unknown'

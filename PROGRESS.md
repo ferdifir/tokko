@@ -10,7 +10,8 @@
 | 2026-12-19 | M2 Commerce & presentation | **Implemented + diuji di HP LinkTok nyata; gate tinggal review owner** | Resolver deterministik 35 SKU (budget bundler, compare, theme, unknown-fact jujur), exposure debt ≥6s, 7 build theme, reporting 8 event, storeInfo berkala 2–4 menit + cadence promo 60–90s; tsc clean, vitest 62/62, smoke 35/35, screenshot parity 14/14, simulasi 60 menit 35/35 SKU; HP TECNO LH6n: 61,3 fps, kartu offer bundle/ambiguitas/compare/10k/info toko, LinkTok `/live`→`service-local` kartu 2× Mini 44k, exposure 6000 ms, max gap produk 52,3 s; ZIP `artifacts/tugu-malang-living-store-m2-dist.zip` (SHA-256 `38bbc490…`) |
 | 2026-12-19 | M3 LinkTok & operator | **Implementasi + uji HP (LinkTok `test` action, reconnect/port, burst, WebView internal); gate capture LIVE nyata belum** | Reconnect loopback, antrean layanan, observasi CCTV, reaksi terbatas, kontrol operator dan ZIP impor M3. HP TECNO LH6n: 7 tipe event via LinkTok `/live`, stop/start reconnect 116 ms, failover port 8081 3,19 dtk, burst 201 event/1,54 dtk antrean puncak 5, WebView internal full-bleed + WS + TTS native; bukti `evidence/device/m3-*`, `evidence/m3/device-*-report.json`. |
 | 2026-12-19 | M4 AI Director | Implementasi cloud dan probe KiosAPI selesai, gate integrasi perangkat menunggu | Gateway HTTPS opt-in, ScenePlan v2, memori fiksi, validasi actor dan fallback lokal. Hasil probe provider tersedia di `evidence/m4/provider-probe.json`. |
-| — | M5–M6 | Belum dimulai | Fitur dan uji rilis berikutnya. |
+| 2026-12-19 | M5 Conversion & robustness | Implementasi cloud, gate owner/perangkat menunggu | Keranjang simulasi, review harga, panduan pin manual, takeover, dan ekspor agregat. |
+| — | M6 | Belum dimulai | Uji rilis dan kesiapan produksi. |
 
 ## 2026-12-18 — M0 Foundation / visual parity (port V2 + runtime skeleton)
 
@@ -271,3 +272,16 @@
 - `bash /workspace/scratch/tokko/check-browser.sh smoke` lulus 52/52 di `/scene/`. Mock HTTPS menerima kategori saja, mengirim respons awal invalid, lalu rencana telepon baru setelah repair. Runtime merender dialog, menghitung kuota 2 panggilan, dan mengembalikan telepon serta menghapus caption saat panic. [Laporan smoke](evidence/m4/smoke-report.json) · [Panel konfigurasi sebelum token diisi](evidence/m4/director-setup-mock.png).
 - `bash /workspace/scratch/tokko/check-browser.sh visual` lulus pada kedua viewport portrait, menghasilkan 14 pasangan V2 tanpa error console atau fetch aset eksternal. [432×768](evidence/m4/432x768-wide-side-by-side.png) · [390×844](evidence/m4/390x844-wide-side-by-side.png) · [Laporan visual](evidence/m4/screenshot-report.json).
 - `npm run package:zip -- m4` menghasilkan [ZIP impor M4](artifacts/tugu-malang-living-store-m4-dist.zip), 636.912 B dan 45 entri. Checksum, tes integritas ZIP, dan pembandingan byte terhadap 41 file build lulus. SHA-256 `cff0d719e0bc39b56171b7cca10ae91502f850c5da9a5ae45a46ece619e5d40b`.
+
+
+## 2026-12-19 WIB · M5 Conversion dan robustness
+
+- Draf keranjang per alias mendukung tambah/hapus/lihat/reset, SKU dan pack eksplisit, harga lokal integer, batas sepuluh kotak, TTL idle lima menit, serta cleanup transport. Draf tampil tanpa nama akun dan tanpa membuat transaksi.
+- Review operator memakai tanggal dan status katalog owner. Kartu memberi label referensi sebelum review dan mengganti crop yang memuat harga lama dengan placeholder. Store info tetap dapat ditampilkan operator saat LinkTok aktif.
+- Panduan belanja memerlukan upstream LIVE, SKU dengan listing terverifikasi dan tersedia, harga ditinjau, serta konfirmasi pin manual. Saat syarat belum terpenuhi, permintaan checkout mendapat arahan tanya admin. Operator dapat mengambil alih dan membersihkan panggung dalam satu langkah.
+- Arsip agregat bersifat opsional dan scoped ke origin perangkat. Ekspor JSON/CSV dan reset memakai konfirmasi. Metrik mencatat tayangan, layanan, draf simulasi, dan fallback AI tanpa identitas viewer.
+- Gate owner/perangkat masih menunggu katalog/listing yang disetujui, rehearsal satu jam pada Android dan LinkTok, kebijakan platform, dan capture TikTok portrait/audio. Uji cloud memakai event sintetis dan jam simulasi dipercepat.
+- `npm run typecheck`, `npm test` (82/82, 13 berkas, termasuk rehearsal satu jam dengan clock dipercepat), `npm run build`, serta `npm run verify:package` (termasuk JSON Schema) lulus. Vite memberi peringatan ukuran chunk JS sekitar 680 kB.
+- `bash /workspace/scratch/tokko/check-browser.sh smoke` lulus 61/61 pada `/scene/`, termasuk 9 verifikasi M5 pada katalog sintetis. [Laporan smoke](evidence/m5/smoke-report.json) · [Draf keranjang](evidence/m5/basket-simulation.png).
+- `bash /workspace/scratch/tokko/check-browser.sh visual` menghasilkan 14 perbandingan V2 pada 432×768 dan 390×844 dengan canvas penuh, tanpa error console maupun fetch aset eksternal. [432×768](evidence/m5/432x768-wide-side-by-side.png) · [390×844](evidence/m5/390x844-wide-side-by-side.png) · [Laporan visual](evidence/m5/screenshot-report.json).
+- `npm run package:zip -- m5` menghasilkan [ZIP impor M5](artifacts/tugu-malang-living-store-m5-dist.zip) dengan 45 entri dan 642.116 B. Hash, integritas ZIP, serta pembandingan byte terhadap 41 file build lulus. SHA-256 `a0a97b459428c700c7bfa2e897a35dbab82bcbb884c1575307c3dbc9d490c9e2`.

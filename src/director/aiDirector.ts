@@ -19,6 +19,7 @@ export class AiDirector {
   private pausedUntil = 0;
   private healthy = false;
   private authFailed = false;
+  failedPlans = 0;
 
   constructor(private readonly now = () => performance.now()) {}
 
@@ -110,6 +111,7 @@ export class AiDirector {
   }
 
   private recordFailure(): void {
+    this.failedPlans++;
     const now = this.now();
     this.healthy = false;
     this.failures = this.failures.filter((at) => now - at < FAILURE_WINDOW);

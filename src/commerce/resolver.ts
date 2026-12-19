@@ -404,7 +404,7 @@ function bundleLabel(items: ResolvedOfferItem[], products: Product[]): string {
 
 export type ResolveKind =
   | 'product_detail' | 'compare' | 'recommendation' | 'budget_bundle'
-  | 'order_help' | 'greeting' | 'social' | 'clarify' | 'store_info';
+  | 'order_help' | 'greeting' | 'social' | 'clarify' | 'store_info' | 'cart_draft';
 
 export interface CommerceAnswer {
   kind: ResolveKind;
@@ -426,11 +426,16 @@ export interface ResolverDeps {
 
 export class CommerceResolver {
   private catalog: Catalog;
-  private readonly priceStatus: string;
+  private get priceStatus(): string {
+    return this.deps.priceStatus ?? this.catalog.priceStatus;
+  }
+
+  private get priceLabel(): string {
+    return this.priceStatus === 'owner_confirmed' ? 'Harga' : 'Harga referensi';
+  }
 
   constructor(private readonly deps: ResolverDeps) {
     this.catalog = deps.catalog;
-    this.priceStatus = deps.priceStatus ?? deps.catalog.priceStatus;
   }
 
   /** Runtime catalog replacement (owner confirms prices/availability) revalidates offers. */
@@ -520,12 +525,9 @@ export class CommerceResolver {
       };
     }
     if (kind === 'order_help') {
-      const cta = this.deps.store.defaults.ctaVerified
-        ? 'Cara pesan mengikuti kanal resmi yang tertera di toko.'
-        : 'Untuk cara pesan, silakan tanyakan ke admin toko.';
       return {
         kind,
-        speech: `Keranjang dan pembelian belum aktif di demo ini; ${cta}`,
+        speech: 'Keranjang ini simulasi. Untuk cara pemesanan, silakan tanyakan ke admin toko.',
         offers: [],
         notes: ['cta_unverified'],
       };
@@ -536,7 +538,7 @@ export class CommerceResolver {
       if (budget !== undefined) {
         const cheap = this.cheapest();
         if (budget < (cheap?.priceIDR ?? Infinity)) {
-          const alt = cheap ? ` Harga referensi termurah di katalog ada di kartu produk: ${cheap.name} ${cheap.pack}.` : '';
+          const alt = cheap ? ` ${this.priceLabel} termurah di katalog ada di kartu produk: ${cheap.name} ${cheap.pack}.` : '';
           return {
             kind: 'budget_bundle',
             speech: `Maaf Kak, belum ada produk yang masuk anggaran itu di katalog referensi.${alt}`,
@@ -652,7 +654,7 @@ export class CommerceResolver {
         const offer = this.makeOffer([{ skuId: pick.id, quantity: 1, priceIDR: pick.priceIDR }], 'recommendation', pick.name);
         return {
           kind,
-          speech: normalizeWhitespace(`Pilihan referensi: ${pick.name}, ${pick.pack}. Harga referensinya ada di kartu produk. ${priceStatusNote}`),
+          speech: normalizeWhitespace(`Pilihan referensi: ${pick.name}, ${pick.pack}. ${this.priceLabel} ada di kartu produk. ${priceStatusNote}`),
           offers: [offer],
           notes: [],
         };
@@ -674,7 +676,7 @@ export class CommerceResolver {
           const parts = sorted.map((p) => `${p.pack}`);
           return {
             kind: 'compare',
-            speech: normalizeWhitespace(`Beda kemasannya saja, Kak: ${group.name} — ${parts.join(' dan ')}. Harga referensi per kotak ada di kartu harga. `),
+            speech: normalizeWhitespace(`Beda kemasannya saja, Kak: ${group.name} — ${parts.join(' dan ')}. ${this.priceLabel} per kotak ada di kartu harga. `),
             offers: [offer],
             notes: [],
           };
@@ -694,7 +696,7 @@ export class CommerceResolver {
         );
         return {
           kind: 'compare',
-          speech: normalizeWhitespace(`Contoh perbandingan pack: Mini Pack ${mini.name} vs Regular Pack ${regular.name}. Harga referensi per kotak ada di kartu harga.`),
+          speech: normalizeWhitespace(`Contoh perbandingan pack: Mini Pack ${mini.name} vs Regular Pack ${regular.name}. ${this.priceLabel} per kotak ada di kartu harga.`),
           offers: [offer],
           notes: [],
         };
@@ -716,7 +718,7 @@ export class CommerceResolver {
         const parts = sorted.map((p) => `${p.pack}`);
         return {
           kind: 'product_detail',
-          speech: normalizeWhitespace(`${group.name} ada dua kemasan, Kak: ${parts.join(' dan ')}. Mau Mini atau Regular? Harga referensi per kotak ada di kartu harga.`),
+          speech: normalizeWhitespace(`${group.name} ada dua kemasan, Kak: ${parts.join(' dan ')}. Mau Mini atau Regular? ${this.priceLabel} per kotak ada di kartu harga.`),
           offers: [offer],
           notes: ['ambiguous_pack'],
         };
@@ -725,7 +727,7 @@ export class CommerceResolver {
       const offer = this.makeOffer([{ skuId: p.id, quantity: 1, priceIDR: p.priceIDR }], 'detail', p.name);
       return {
         kind: 'product_detail',
-        speech: normalizeWhitespace(`${p.name}, ${p.pack}. Harga referensinya ada di kartu produk. ${priceStatusNote}`),
+        speech: normalizeWhitespace(`${p.name}, ${p.pack}. ${this.priceLabel} ada di kartu produk. ${priceStatusNote}`),
         offers: [offer],
         notes: [],
       };
@@ -746,7 +748,7 @@ export class CommerceResolver {
         );
         return {
           kind: 'compare',
-          speech: normalizeWhitespace(`Contoh perbandingan pack: Mini Pack ${mini2.name} vs Regular Pack ${regular2.name}. Harga referensi per kotak ada di kartu harga.`),
+          speech: normalizeWhitespace(`Contoh perbandingan pack: Mini Pack ${mini2.name} vs Regular Pack ${regular2.name}. ${this.priceLabel} per kotak ada di kartu harga.`),
           offers: [offer],
           notes: [],
         };
@@ -787,7 +789,7 @@ export class CommerceResolver {
     const parts = sorted.map((p) => `${p.pack}`);
     return {
       kind,
-      speech: normalizeWhitespace(`Saran untuk Kakak: ${group.name} — ${parts.join(' dan ')}. Harga referensi per kotak ada di kartu harga.`),
+      speech: normalizeWhitespace(`Saran untuk Kakak: ${group.name} — ${parts.join(' dan ')}. ${this.priceLabel} per kotak ada di kartu harga.`),
       offers: [offer],
       notes: sorted.length > 1 ? ['ambiguous_pack'] : [],
     };

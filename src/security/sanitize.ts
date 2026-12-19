@@ -34,6 +34,8 @@ export function containsInjection(raw: string): boolean {
 export function isSafeDisplayText(raw: string): boolean {
   if (containsInjection(raw)) return false;
   if (/<[a-z][\s\S]*>/i.test(raw)) return false;
+  if (/https?:|www\.|\b[^\s@]+@[^\s@]+\.[a-z]{2,}\b|\b\d{9,}\b/i.test(raw)) return false;
+  if (/\b(?:nomor rekening|kirim otp|bajingan|goblok|kntl|kontol)\b/i.test(raw)) return false;
   if (/[\u202a-\u202e\u2066-\u2069]/.test(raw)) return false;
   return true;
 }
@@ -70,6 +72,8 @@ function parseBudget(q: string): number | undefined {
 
 export function classifyIntent(raw: string): { kind: SanitizedIntentKind; topic?: StoreInfoTopic; budgetIDR?: number } {
   const q = normalizeWhitespace(raw).replace(/^\.\.\s*/, '').toLowerCase();
+  if (/^(?:tambah|hapus)(?:\s|$)|^(?:keranjang|reset keranjang)[?.!]*$/.test(q)) return { kind: 'cart_draft' };
+  if (/^(?:(?:cara|mau)\s+)?(?:pesan|checkout|order)(?:\s|$)/.test(q)) return { kind: 'order_help' };
   const budgetIDR = parseBudget(q);
   if (/(alamat|lokasi|dimana|di mana|jam buka|buka jam|jam berapa|tutup|kontak|nomor|telepon|wa|whatsapp)/i.test(q)) {
     const topic: StoreInfoTopic =

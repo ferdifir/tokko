@@ -33,6 +33,10 @@
 #load{position:absolute;inset:0;display:grid;place-items:center;background:#6d2822;color:#fff8ee;font-size:16px;font-weight:600;letter-spacing:.25px;z-index:20}
 #interactionNotice{position:absolute;left:5%;right:5%;top:7%;width:max-content;max-width:90%;margin:auto;padding:6px 10px;border-radius:8px;background:#422c23df;color:#fff4de;font-size:12px;pointer-events:none}
 #aiSetup{margin-top:10px;color:#eee2d7;font-size:12px}#aiSetup summary{cursor:pointer;padding:8px 0}#aiSetup label{display:block;margin:6px 0}#aiSetup input{display:block;width:100%;min-height:36px;padding:6px;border:1px solid #fff3;border-radius:7px;background:#3c2b23;color:white}
+#commerceCard{position:absolute;left:5%;right:5%;top:13%;max-height:57%;overflow:auto;touch-action:pan-y;padding:12px 14px;border-radius:12px;background:#fff5e6f5;color:#572c28;border:1px solid #fff9;font-size:13px}
+#commerceCard h2{font-size:15px;margin:0 0 6px}#commerceCard p,#commerceCard ul{margin:6px 0}#commerceCard ul{padding-left:18px}
+#commerceSetup{margin-top:10px;font-size:12px;color:#eee2d7}#commerceSetup summary{cursor:pointer;padding:8px 0}#commerceSetup p{margin:6px 0}
+#product .photoPlaceholder{background:#ead7bf;border-radius:6px;min-height:65px;align-content:center;text-align:center;font-size:11px}
 #linkDetails{font-size:11px;color:#e3cfba;margin:4px 0}
 #skuSelect{width:100%;min-height:40px;margin-bottom:6px;padding:6px;border:1px solid #fff3;border-radius:8px;color:#fff;background:#3c2b23}
 #linkStatus{font-size:11px;color:#e3cfba;line-height:1.4;margin-top:9px} #commentBox{display:flex;gap:5px;margin-top:8px}#commentBox input{width:0;flex:1;border:1px solid #fff3;border-radius:8px;padding:8px;background:#fff1;color:#fff;min-height:40px} #commentBox input::placeholder{color:#d2b9a9}#commentBox button{padding:8px}
@@ -42,23 +46,32 @@ body.clean #shotLabel,body.clean #controls,body.clean #menuPanel,body.clean #sta
 <body><main id="stage" aria-label="Simulasi 3D toko oleh-oleh virtual">
 <div id="world"></div><div id="vignette"></div>
 <div id="status"><span class="dot"></span>TOKO VIRTUAL · DEMO</div><span id="shotLabel">CAM 01 · WIDE</span>
-<div id="product"><img id="productImage" alt="Foto referensi produk"><div><small id="pack"></small><strong id="productName"></strong><b id="price"></b><em class="productTotal" id="productTotal" style="display:none;font-weight:800;color:#7a2a22;font-size:12px;margin-top:2px"></em><em class="productMore" id="productMore" style="display:none;font-size:10px;line-height:1.25;margin-top:2px"></em><em class="productBaseLabel">Harga referensi pricelist</em></div></div>
+<div id="product"><img id="productImage" alt="Foto referensi produk"><span id="photoPlaceholder" class="photoPlaceholder" hidden>Foto tidak tersedia</span><div><small id="pack"></small><strong id="productName"></strong><b id="price"></b><em class="productTotal" id="productTotal" style="display:none;font-weight:800;color:#7a2a22;font-size:12px;margin-top:2px"></em><em class="productMore" id="productMore" style="display:none;font-size:10px;line-height:1.25;margin-top:2px"></em><em class="productBaseLabel">Harga referensi pricelist</em></div></div>
 <aside id="storeInfo" aria-label="Informasi toko">
 <div class="infoHead">TUGU MALANG · GENDING</div><div class="infoAddr">Jalan Raya Gending</div>
 <div class="infoDesc">50 M Barat Pabrik Sasa<br>Pas depan Puskesmas Gending, selatan jalan.</div>
 <div class="infoMeta"><div class="infoTime">Buka Setiap Hari<br>08.00–20.30 WIB</div><div><span style="font-size:10px;color:#77564a">KONTAK</span><br><span class="infoPhone">082379790836</span></div></div>
+</aside>
+<aside id="commerceCard" aria-live="polite" hidden>
+<h2 id="commerceTitle"></h2><p id="commerceMessage"></p><ul id="basketItems" hidden></ul><p id="basketSubtotal" hidden></p>
 </aside>
 <div id="interactionNotice" role="status" hidden></div>
 <div id="caption" role="status" aria-live="polite"><div id="speaker"></div><div id="line"></div></div>
 <div id="startHint">Scene otomatis · ketuk untuk kontrol kamera</div>
 <div id="controls" class="hide"><button id="autoBtn" class="active" type="button">AUTO</button><button id="soundBtn" type="button">Suara mati</button><button id="menuBtn" type="button" aria-expanded="false">Kamera ☰</button></div>
 <div id="menuPanel" class="panel" hidden><div class="section-label">SUDUT KAMERA</div><div class="panelgrid" id="cameraButtons"></div>
-<div id="demoControls"><div class="section-label">DEMO KEJADIAN</div><div class="actions"><button id="visitorBtn">+ Pengunjung</button><button id="phoneBtn">Telepon</button><button id="deliveryBtn">Kurir</button><button id="promoBtn">Promosi</button><button id="infoBtn">Info Toko</button></div>
+<div id="demoControls"><div class="section-label">DEMO KEJADIAN</div><div class="actions"><button id="visitorBtn">+ Pengunjung</button><button id="phoneBtn">Telepon</button><button id="deliveryBtn">Kurir</button><button id="promoBtn">Promosi</button></div>
 <form id="commentBox"><input id="commentInput" placeholder=".. budget 50 ribu" maxlength="120" aria-label="Simulasi komentar"><button>Uji</button></form></div>
 <div class="section-label">TAMPILAN &amp; KONEKSI</div><div class="actions"><button id="qualityBtn">Grafis: Bayangan</button><button id="fullBtn">Fullscreen</button><button id="cleanBtn">Bersih</button></div><div class="actions" style="margin-top:6px"><button id="wsBtn">LinkTok: hubungkan</button><button id="pauseBtn">Jeda scene</button></div><div id="linkStatus">Mode demo lokal</div><div id="linkDetails"></div>
 <div class="section-label">KONTROL OPERATOR</div>
 <select id="skuSelect" aria-label="Produk yang akan ditampilkan"></select>
-<div class="actions"><button id="forceSkuBtn">Tampilkan produk</button><button id="skipBtn">Lewati adegan</button><button id="clearQueueBtn">Kosongkan antrean</button><button id="panicBtn">Hentikan panggung</button></div>
+<div class="actions"><button id="forceSkuBtn">Tampilkan produk</button><button id="infoBtn">Info toko</button><button id="skipBtn">Lewati adegan</button><button id="clearQueueBtn">Kosongkan antrean</button><button id="panicBtn">Hentikan panggung</button><button id="takeoverBtn">Ambil alih manual</button></div>
+<details id="commerceSetup"><summary>Katalog, belanja &amp; laporan</summary>
+<p id="priceReviewStatus"></p><div class="actions"><button id="priceReviewBtn">Konfirmasi tinjauan harga</button></div>
+<p id="pinStatus"></p><div class="actions"><button id="pinBtn">Konfirmasi SKU dipin</button><button id="unpinBtn" disabled>Matikan panduan belanja</button></div>
+<p id="reportSummary"></p><div class="actions"><button id="reportSaveBtn">Simpan agregat di perangkat</button><button id="reportJsonBtn">Unduh JSON</button><button id="reportCsvBtn">Unduh CSV</button><button id="reportResetBtn">Reset laporan</button></div>
+<p id="commerceOperatorStatus" role="status"></p>
+</details>
 <details id="aiSetup"><summary>AI Director <span id="aiState">· Lokal</span></summary>
 <form id="aiForm" autocomplete="off">
 <label>URL gateway HTTPS<input id="aiUrl" type="url" maxlength="240" required></label>

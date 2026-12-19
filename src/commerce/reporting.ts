@@ -116,7 +116,7 @@ export class ReportingLog {
   /** JSON aggregate for operator export (confirmation handled by the operator). */
   aggregate(): ReportCounts {
     return {
-      events: this.events.length,
+      events: Object.values(this.counts).reduce((sum, count) => sum + count, 0),
       byName: { ...this.counts },
       exposuresBySku: { ...this.exposures },
       sessions: [this.sessionId],

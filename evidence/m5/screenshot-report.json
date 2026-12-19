@@ -1,0 +1,130 @@
+{
+  "generatedAt": "2026-12-19T07:11:58.430Z",
+  "candidateUrl": "http://127.0.0.1:40695/scene/",
+  "viewports": {
+    "432x768": {
+      "width": 432,
+      "height": 768,
+      "shots": [
+        "wide",
+        "cctv",
+        "cashier",
+        "shelf",
+        "door",
+        "storage",
+        "product",
+        "dialogue"
+      ]
+    },
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "shots": [
+        "wide",
+        "cctv",
+        "cashier",
+        "shelf",
+        "door",
+        "storage",
+        "product",
+        "dialogue"
+      ]
+    }
+  },
+  "externalRequests": [],
+  "consoleErrors": [],
+  "checks": [
+    {
+      "target": "reference",
+      "viewport": "432x768",
+      "box": {
+        "stage": {
+          "x": 0,
+          "y": 0,
+          "w": 432,
+          "h": 768
+        },
+        "canvas": {
+          "x": 0,
+          "y": 0,
+          "w": 432,
+          "h": 768
+        },
+        "inner": {
+          "w": 432,
+          "h": 768
+        }
+      },
+      "boxOk": true
+    },
+    {
+      "target": "candidate",
+      "viewport": "432x768",
+      "box": {
+        "stage": {
+          "x": 0,
+          "y": 0,
+          "w": 432,
+          "h": 768
+        },
+        "canvas": {
+          "x": 0,
+          "y": 0,
+          "w": 432,
+          "h": 768
+        },
+        "inner": {
+          "w": 432,
+          "h": 768
+        }
+      },
+      "boxOk": true
+    },
+    {
+      "target": "reference",
+      "viewport": "390x844",
+      "box": {
+        "stage": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "canvas": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "inner": {
+          "w": 390,
+          "h": 844
+        }
+      },
+      "boxOk": true
+    },
+    {
+      "target": "candidate",
+      "viewport": "390x844",
+      "box": {
+        "stage": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "canvas": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        "inner": {
+          "w": 390,
+          "h": 844
+        }
+      },
+      "boxOk": true
+    }
+  ]
+}
