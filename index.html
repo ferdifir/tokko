@@ -37,6 +37,12 @@
 #commerceCard h2{font-size:15px;margin:0 0 6px}#commerceCard p,#commerceCard ul{margin:6px 0}#commerceCard ul{padding-left:18px}
 #commerceSetup{margin-top:10px;font-size:12px;color:#eee2d7}#commerceSetup summary{cursor:pointer;padding:8px 0}#commerceSetup p{margin:6px 0}
 #product .photoPlaceholder{background:#ead7bf;border-radius:6px;min-height:65px;align-content:center;text-align:center;font-size:11px}
+#diagnosticsPanel{margin-top:10px;color:#eee2d7;font-size:12px}#diagnosticsPanel summary{cursor:pointer;padding:8px 0}
+#diagnosticsPanel p{line-height:1.5;margin:6px 0}
+#error{z-index:21;overflow:auto;touch-action:pan-y}
+#error h1{font-size:20px;margin:0 0 8px}#error p{margin:7px 0}
+#error img{width:min(200px,100%);max-height:120px;object-fit:contain;border-radius:8px}
+#error button{margin:6px 3px;padding:9px 11px;color:#fff;background:#6d2822;border:1px solid #fff4;border-radius:8px}
 #linkDetails{font-size:11px;color:#e3cfba;margin:4px 0}
 #skuSelect{width:100%;min-height:40px;margin-bottom:6px;padding:6px;border:1px solid #fff3;border-radius:8px;color:#fff;background:#3c2b23}
 #linkStatus{font-size:11px;color:#e3cfba;line-height:1.4;margin-top:9px} #commentBox{display:flex;gap:5px;margin-top:8px}#commentBox input{width:0;flex:1;border:1px solid #fff3;border-radius:8px;padding:8px;background:#fff1;color:#fff;min-height:40px} #commentBox input::placeholder{color:#d2b9a9}#commentBox button{padding:8px}
@@ -62,7 +68,7 @@ body.clean #shotLabel,body.clean #controls,body.clean #menuPanel,body.clean #sta
 <div id="menuPanel" class="panel" hidden><div class="section-label">SUDUT KAMERA</div><div class="panelgrid" id="cameraButtons"></div>
 <div id="demoControls"><div class="section-label">DEMO KEJADIAN</div><div class="actions"><button id="visitorBtn">+ Pengunjung</button><button id="phoneBtn">Telepon</button><button id="deliveryBtn">Kurir</button><button id="promoBtn">Promosi</button></div>
 <form id="commentBox"><input id="commentInput" placeholder=".. budget 50 ribu" maxlength="120" aria-label="Simulasi komentar"><button>Uji</button></form></div>
-<div class="section-label">TAMPILAN &amp; KONEKSI</div><div class="actions"><button id="qualityBtn">Grafis: Bayangan</button><button id="fullBtn">Fullscreen</button><button id="cleanBtn">Bersih</button></div><div class="actions" style="margin-top:6px"><button id="wsBtn">LinkTok: hubungkan</button><button id="pauseBtn">Jeda scene</button></div><div id="linkStatus">Mode demo lokal</div><div id="linkDetails"></div>
+<div class="section-label">TAMPILAN &amp; KONEKSI</div><div class="actions"><button id="qualityBtn">Grafis: Otomatis</button><button id="fullBtn">Fullscreen</button><button id="cleanBtn">Bersih</button></div><div class="actions" style="margin-top:6px"><button id="wsBtn">LinkTok: hubungkan</button><button id="pauseBtn">Jeda scene</button></div><div id="linkStatus">Mode demo lokal</div><div id="linkDetails"></div>
 <div class="section-label">KONTROL OPERATOR</div>
 <select id="skuSelect" aria-label="Produk yang akan ditampilkan"></select>
 <div class="actions"><button id="forceSkuBtn">Tampilkan produk</button><button id="infoBtn">Info toko</button><button id="skipBtn">Lewati adegan</button><button id="clearQueueBtn">Kosongkan antrean</button><button id="panicBtn">Hentikan panggung</button><button id="takeoverBtn">Ambil alih manual</button></div>
@@ -81,8 +87,16 @@ body.clean #shotLabel,body.clean #controls,body.clean #menuPanel,body.clean #sta
 <button type="submit">Aktifkan AI</button><p id="aiError" role="status" hidden></p>
 </form><button id="aiOffBtn" type="button" hidden>Matikan AI</button>
 </details>
+<details id="diagnosticsPanel"><summary>Diagnostik sesi</summary>
+<p id="diagnosticsStatus">Menunggu sampel tayangan.</p><button id="diagnosticsDownloadBtn">Unduh diagnostik</button>
+</details>
 </div>
-<div id="load">Membuka toko virtual…</div><div id="error"><div><strong>Rendering 3D tidak tersedia.</strong><br><br>Aktifkan WebGL/akselerasi perangkat keras di browser, lalu muat ulang.</div></div>
+<div id="load">Membuka toko virtual…</div><section id="error" role="status"><div>
+<h1 id="fallbackTitle">Rendering 3D tidak tersedia</h1><p id="fallbackMessage"></p>
+<div id="fallbackCatalog" hidden><img id="fallbackPhoto" alt="" hidden><p id="fallbackProduct"></p>
+<button id="fallbackNext" type="button">Produk berikutnya</button><p id="fallbackStore"></p></div>
+<button id="fallbackReload" type="button">Muat ulang panggung</button>
+</div></section>
 </main>
 <script type="module" src="/src/main.ts"></script>
 </body></html>

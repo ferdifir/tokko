@@ -315,7 +315,7 @@ try {
   await live.close();
 
   // M4 runs through the shipped operator form and a mock HTTPS gateway.
-  const director = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const director = await browser.newPage({ viewport: { width: 320, height: 648 } });
   const requests = [];
   const aiErrors = [];
   director.on('pageerror', (error) => aiErrors.push(String(error)));
@@ -349,6 +349,16 @@ try {
   });
   await director.goto(base, { waitUntil: 'load' });
   await director.waitForFunction(() => document.getElementById('load').style.display === 'none');
+  // Keep the gateway test independent of cast retirement on a software GPU.
+  await director.evaluate(() => {
+    window.__livingStore.setQuality('medium');
+    window.__livingStore.setAuto(true);
+  });
+  // Let the mandatory local opening beat finish before introducing the viewer,
+  // so context age is measured from service, not from stage initialization.
+  await director.waitForFunction(() => window.__livingStore.schedulerHistory().length > 0);
+  await director.evaluate(() => window.__livingStore.setAuto(false));
+  await director.waitForFunction(() => !window.__livingStore.getState().active);
   check('M4 AI starts disabled with no gateway traffic', (await director.evaluate(() => window.__livingStore.getState())).ai.enabled === false
     && requests.length === 0);
   await director.locator('#world canvas').click();
@@ -367,7 +377,15 @@ try {
   check('M4 viewer greeting starts through the local plan', requests.length === 0);
   await director.evaluate(() => window.__livingStore.setAuto(true));
   await director.waitForFunction(() => document.getElementById('line')?.textContent.includes('halaman buku cerita'),
-    null, { timeout: 120_000 });
+    null, { timeout: 120_000 }).catch(async (error) => {
+    const trace = await director.evaluate(() => ({
+      simulationSeconds: window.__livingStore.simTime,
+      quality: window.__livingStore.getState().quality,
+      activeScene: window.__livingStore.getState().active?.sceneId ?? null,
+      pending: window.__livingStore.getState().pendingComments.length,
+    }));
+    throw new Error(`Mock AI scene did not appear after ${requests.length} calls: ${JSON.stringify(trace)}`, { cause: error });
+  });
   const posted = JSON.stringify(requests);
   check('M4 director repairs and stages a novel gateway plan within the session cap',
     requests.length === 2 && requests[0].repair === false && requests[1].repair === true
@@ -467,6 +485,101 @@ try {
       && document.body.classList.contains('clean') && document.getElementById('commerceCard').hidden
       && document.getElementById('soundBtn').textContent === 'Suara mati') && commerceErrors.length === 0);
   await commerce.close();
+
+  const release = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const releaseSockets = [];
+  await release.routeWebSocket(/^ws:\/\/127\.0\.0\.1:808[0-9]\/live$/, (socket) => releaseSockets.push(socket));
+  await release.goto(base, { waitUntil: 'load', timeout: 60000 });
+  await release.waitForFunction(() => window.__livingStore && document.getElementById('load').style.display === 'none');
+  const diagnostics = () => release.evaluate(() => window.__livingStore.diagnostics());
+  await release.evaluate(() => {
+    window.__livingStore.setAuto(false);
+    window.__livingStore.setQuality('high');
+  });
+  await release.waitForFunction(() => window.__livingStore.diagnostics().frames >= 4);
+  const high = await diagnostics();
+  await release.evaluate(() => window.__livingStore.setQuality('low'));
+  await release.waitForFunction((frames) => window.__livingStore.diagnostics().frames >= frames + 3, high.frames);
+  const low = await diagnostics();
+  check('M6 manual low quality reduces render work and applies the configured actor cap',
+    high.quality === 'high' && low.quality === 'low' && low.actorCap === 4 && low.triangles < high.triangles
+      && low.frames > 0 && low.textures > 0 && low.rigPool === high.rigPool);
+
+  await release.locator('#world canvas').click({ position: { x: 195, y: 300 } });
+  await release.click('#menuBtn');
+  await release.click('#wsBtn');
+  await release.waitForFunction(() => window.__livingStore.getState().connection.ws === 'open');
+  const sendRelease = (event) => releaseSockets.at(-1).send(JSON.stringify(event));
+  for (let count = 0; count < 100; count++) sendRelease({ type: 'room', count });
+  await release.waitForFunction(() => window.__livingStore.getState().audience.roomCount === 99);
+  for (let i = 0; i < 100; i++) sendRelease({ type: 'comment', username: `@release-${i}`, message: '.. alamat toko?' });
+  await release.waitForFunction(() => window.__livingStore.diagnostics().throttledComments > 0);
+  check('M6 ingress keeps the latest room snapshot and caps the viewer comment queue',
+    (await diagnostics()).queuePeak <= 20 && (await diagnostics()).aliases <= 300);
+
+  const freeze = await release.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const api = window.__livingStore;
+    return api.simTime;
+  });
+  await release.waitForTimeout(400);
+  check('M6 hidden stage stops frames, clears old work and closes the socket', await release.evaluate((simTime) => {
+    const api = window.__livingStore;
+    const state = api.getState();
+    return api.simTime === simTime && api.diagnostics().loopActive === false && state.pendingComments.length === 0
+      && state.audience.roomCount === null && state.connection.ws === 'closed';
+  }, freeze));
+  await release.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await release.waitForFunction(() => window.__livingStore.getState().connection.ws === 'open');
+  check('M6 returning to the stage resumes rendering with a fresh socket',
+    releaseSockets.length === 2 && (await diagnostics()).reconnects === 1 && (await diagnostics()).loopActive);
+
+  await release.evaluate(() => {
+    const extension = window.__livingStore.renderer.getContext().getExtension('WEBGL_lose_context');
+    if (!extension) throw new Error('WEBGL_lose_context unavailable');
+    window.__m6ContextExtension = extension;
+    extension.loseContext();
+  });
+  await release.waitForSelector('#error', { state: 'visible' });
+  check('M6 lost graphics switches to a readable offline catalog and stops reactions', await release.evaluate(() => {
+    const api = window.__livingStore;
+    return api.getState().mode === 'PAUSED' && api.diagnostics().contextLosses === 1
+      && api.diagnostics().webgl === 'fallback' && !api.diagnostics().loopActive
+      && document.getElementById('fallbackProduct').textContent.includes('19.000');
+  }));
+  await release.screenshot({ path: 'evidence/m6-webgl-fallback.png' });
+  await release.evaluate(() => window.__m6ContextExtension.restoreContext());
+  await release.waitForSelector('#error', { state: 'hidden' });
+  check('M6 restores graphics once and leaves the stage paused for the operator',
+    (await diagnostics()).contextRestores === 1 && (await diagnostics()).webgl === 'active'
+      && (await release.evaluate(() => window.__livingStore.getState().mode)) === 'PAUSED');
+  await release.evaluate(() => window.__livingStore.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
+  await release.waitForSelector('#error', { state: 'visible' });
+  const beforeProduct = await release.locator('#fallbackProduct').textContent();
+  await release.click('#fallbackNext');
+  check('M6 repeated graphics loss leaves catalog browsing and manual reload available',
+    (await diagnostics()).contextLosses === 2 && (await diagnostics()).contextRestores === 1
+      && (await release.locator('#fallbackProduct').textContent()) !== beforeProduct
+      && await release.locator('#fallbackReload').isVisible());
+  await release.close();
+
+  const noWebgl = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await noWebgl.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...options) {
+      return /webgl/.test(type) ? null : get.call(this, type, ...options);
+    };
+  });
+  await noWebgl.goto(base, { waitUntil: 'load' });
+  await noWebgl.waitForSelector('#fallbackCatalog', { state: 'visible' });
+  check('M6 unavailable startup GPU keeps the store catalog and hours readable',
+    (await noWebgl.locator('#fallbackProduct').textContent()).includes('Avocado')
+      && (await noWebgl.locator('#fallbackStore').textContent()).includes('08.00'));
+  await noWebgl.close();
 
   await browser.close();
 } finally {

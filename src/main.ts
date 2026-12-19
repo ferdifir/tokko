@@ -21,8 +21,9 @@ import { LocalPlanner, type LocalKind } from './director/localPlanner';
 import { LocalScheduler } from './director/localScheduler';
 import { validateScenePlan } from './director/sceneValidator';
 import { ActionExecutor } from './scene/actionExecutor';
-import { hashSeed, isStaffRole } from './world/population';
+import { hashSeed, isOccupied, isStaffRole } from './world/population';
 import { AiDirector } from './director/aiDirector';
+import { AdaptiveQuality, CommentRate, FramePacer, PerformanceMonitor } from './runtime/performance';
 import { HttpsSceneGateway } from './director/aiGateway';
 import { buildDirectorInput, DirectorMemory } from './director/aiStory';
 import { hasCastTransition, inspectAiPlan, safeRoute, validPropStep } from './director/aiValidation';
@@ -73,7 +74,19 @@ class Runtime {
   currentAbort: AbortController | null = null;
   currentSceneId: string | null = null;
   currentPlanPromise: Promise<void> | null = null;
-  private lastFrame = performance.now();
+  private readonly pacing = new FramePacer();
+  private readonly performanceMonitor = new PerformanceMonitor();
+  private readonly adaptiveQuality = new AdaptiveQuality();
+  private readonly commentRate = new CommentRate();
+  private frameId: number | null = null;
+  private redraw = true;
+  private foregroundLinkTok = false;
+  private contextLost = false;
+  private attemptedRestore = false;
+  private restoreReady = false;
+  private socketOpened = false;
+  private pendingRoom: Extract<ParseResult, { ok: true }> | null = null;
+  private roomTimer = 0;
   private lastTickWall = performance.now();
   private disposed = false;
 
@@ -171,6 +184,12 @@ class Runtime {
     this.linktok = new LinkTokClient({
       onStatus: (text) => this.ui.setStatusText(text),
       onState: (state) => {
+        this.discardRoom();
+        this.commentRate.reset();
+        if (state === 'open') {
+          if (this.socketOpened) this.performanceMonitor.reconnects++;
+          this.socketOpened = true;
+        }
         this.dispatch({ type: 'set_ws', state, nowMs: performance.now() });
         this.ui.setWsUi(this.linktok.isEnabled);
         this.ui.clearNotice();
@@ -180,12 +199,13 @@ class Runtime {
           this.ui.showNotice(`Ketik ${this.data.store.defaults.commentPrefix} di awal pertanyaan.`);
         }
       },
-      onEvent: (result) => this.handleLinkTokResult(result),
+      onEvent: (result) => this.receiveSocketEvent(result),
     });
 
     this.initView();
     this.installWindowHooks();
     this.updateCommerceUi();
+    this.ui.setQualityUi(this.adaptiveQuality.preference, this.renderer.quality);
   }
 
   private initView(): void {
@@ -199,7 +219,7 @@ class Runtime {
     this.ui.showControls();
     this.startHintTimeout = window.setTimeout(() => this.ui.fadeStartHint(), 5500);
     this.initialInfoTimeout = window.setTimeout(() => {
-      if (!this.paused && !this.currentPlanPromise && this.renderer.cameraRig.auto && this.renderer.cameraRig.activeShot === 'wide') {
+      if (!document.hidden && !this.paused && !this.currentPlanPromise && this.renderer.cameraRig.auto && this.renderer.cameraRig.activeShot === 'wide') {
         const answer = resolveStoreInfo(this.data.store.storeInfo, 'all');
         this.ui.showStoreInfo(answer, 'all');
         this.deferInfoHide(7000);
@@ -210,14 +230,15 @@ class Runtime {
 
     const resize = (): void => {
       const r = this.ui.stage.getBoundingClientRect();
-      if (r.width < 1 || r.height < 1) return;
+      if (document.hidden || this.contextLost || r.width < 1 || r.height < 1) return;
       this.renderer.resize(r.width, r.height);
+      this.redraw = true;
     };
     window.addEventListener('resize', resize, { signal: this.lifecycle.signal });
     const observer = new ResizeObserver(resize);
     observer.observe(this.ui.stage);
     this.lifecycle.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
-    requestAnimationFrame((now) => this.loop(now));
+    this.resumeFrames();
   }
 
   /** Owner-configured 2–4 min periodic info-toko card (docs/11). */
@@ -227,7 +248,7 @@ class Runtime {
     window.clearTimeout(this.nextInfoCardTimeout);
     this.nextInfoCardTimeout = window.setTimeout(() => {
       if (!this.disposed) {
-        if (this.paused || this.currentPlanPromise || !this.renderer.cameraRig.auto) {
+        if (document.hidden || this.paused || this.currentPlanPromise || !this.renderer.cameraRig.auto) {
           this.scheduleInfoCard();
           return;
         }
@@ -246,41 +267,106 @@ class Runtime {
 
   private installWindowHooks(): void {
     const options = { signal: this.lifecycle.signal };
-    let restoreLinkTok = false;
     window.addEventListener('pagehide', (event) => {
-      this.flushReports();
-      this.baskets.clear();
-      restoreLinkTok = event.persisted && this.linktok.isEnabled;
-      this.linktok.stop();
-      this.ai.cancel();
-      this.currentAbort?.abort();
-      this.speech.cancel();
+      this.suspendForeground();
       if (!event.persisted) this.dispose();
     }, options);
-    window.addEventListener('pageshow', () => {
-      this.lastFrame = performance.now();
-      if (restoreLinkTok) this.linktok.start();
-      restoreLinkTok = false;
-    }, options);
+    window.addEventListener('pageshow', () => this.resumeForeground(), options);
     document.addEventListener('visibilitychange', () => {
-      this.lastFrame = performance.now();
-      if (document.hidden) {
-        this.ai.cancel();
-        if (this.aiScene || this.viewerService) this.currentAbort?.abort();
-        this.ui.clearCommerce();
-        this.speech.cancel();
-      }
+      if (document.hidden) this.suspendForeground();
+      else this.resumeForeground();
     }, options);
-    this.renderer.renderer.domElement.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault();
-      this.panic();
-      this.linktok.stop();
-      this.ui.showError('Konteks 3D terputus. Muat ulang halaman untuk memulihkan scene.');
+    const canvas = this.renderer.renderer.domElement;
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      this.performanceMonitor.contextLosses++;
+      this.enterFallback('Konteks 3D terputus. Menunggu pemulihan perangkat grafis.');
+    }, options);
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.restoreReady = true;
+      this.restoreGraphics();
     }, options);
   }
 
+  private restoreGraphics(): void {
+    if (this.disposed || document.hidden || !this.contextLost || !this.restoreReady || this.attemptedRestore) return;
+    this.attemptedRestore = true;
+    try {
+      const rect = this.ui.stage.getBoundingClientRect();
+      this.renderer.resize(rect.width, rect.height);
+      this.renderer.render();
+      this.contextLost = false;
+      this.performanceMonitor.contextRestores++;
+      this.ui.hideFallback();
+      this.ui.showNotice('Panggung 3D pulih. Lanjutkan scene dari menu.');
+      this.resumeFrames();
+    } catch {
+      this.enterFallback('Pemulihan 3D gagal. Muat ulang saat siap.');
+    }
+  }
+
+  private resumeFrames(): void {
+    if (this.disposed || document.hidden || this.contextLost || this.frameId !== null) return;
+    const now = performance.now();
+    this.pacing.reset(now);
+    this.performanceMonitor.resetWindow();
+    this.lastTickWall = now;
+    this.redraw = true;
+    this.frameId = requestAnimationFrame(this.onFrame);
+  }
+
+  private stopFrames(): void {
+    if (this.frameId !== null) cancelAnimationFrame(this.frameId);
+    this.frameId = null;
+    this.performanceMonitor.resetWindow();
+  }
+
+  private suspendForeground(): void {
+    this.stopFrames();
+    this.foregroundLinkTok ||= this.linktok.isEnabled;
+    if (this.linktok.isEnabled) this.linktok.stop();
+    else this.dispatch({ type: 'set_ws', state: 'closed', nowMs: performance.now() });
+    this.skipScene();
+    this.clearQueue();
+    this.baskets.clear();
+    this.commerce.clearPin();
+    this.speech.cancel();
+    this.flushReports();
+  }
+
+  private resumeForeground(): void {
+    if (document.hidden || this.disposed) return;
+    if (this.contextLost) {
+      this.restoreGraphics();
+      return;
+    }
+    if (this.frameId === null) {
+      const rect = this.ui.stage.getBoundingClientRect();
+      this.renderer.resize(rect.width, rect.height);
+    }
+    if (this.foregroundLinkTok) {
+      this.foregroundLinkTok = false;
+      this.linktok.start();
+    }
+    this.resumeFrames();
+  }
+
+  private enterFallback(message: string): void {
+    this.contextLost = true;
+    this.restoreReady = false;
+    this.foregroundLinkTok = false;
+    this.stopFrames();
+    this.panic();
+    this.linktok.stop();
+    this.ui.showFallback(this.attemptedRestore ? 'Konteks 3D belum stabil. Muat ulang saat siap.' : message);
+  }
+
   private dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
+    this.stopFrames();
+    this.discardRoom();
+    this.linktok.stop();
     this.ai.disable();
     this.lifecycle.abort();
     clearTimeout(this.startHintTimeout);
@@ -302,6 +388,7 @@ class Runtime {
     const previous = this.state;
     const out = reduce(previous, action, this.reducerEnv);
     this.state = out.state;
+    this.performanceMonitor.queuePeak = Math.max(this.performanceMonitor.queuePeak, this.state.pendingComments.length);
     if (previous.mode !== this.state.mode || previous.connection.ws !== this.state.connection.ws
       || previous.connection.upstream !== this.state.connection.upstream) this.ai.cancel();
     if (previous.connection.ws !== this.state.connection.ws || (action.type === 'linktok'
@@ -316,14 +403,14 @@ class Runtime {
 
   private async handlePopulationEvent(ev: PopulationEvent): Promise<void> {
     const current = this.state.actors[ev.actorId];
-    if (!current || current.generation !== ev.generation) return;
+    if (this.disposed || !current || current.generation !== ev.generation) return;
     const actors = this.renderer.actors;
     try {
       if (ev.kind === 'pop_enter') {
         if (current.lifecycle !== 'entering' || !ev.targetId) return;
         await actors.enter(ev.actorId, ev.targetId, this.simTime);
         const now = this.state.actors[ev.actorId];
-        if (!now || now.generation !== ev.generation || now.lifecycle !== 'entering') return;
+        if (this.disposed || !now || now.generation !== ev.generation || now.lifecycle !== 'entering') return;
         actors.browseAt(ev.actorId, ev.targetId, this.simTime);
         this.dispatch({ type: 'pop_done', actorId: ev.actorId, generation: ev.generation, outcome: 'arrived', nowMs: this.simTime * 1000 });
       } else if (ev.kind === 'pop_exit') {
@@ -331,13 +418,13 @@ class Runtime {
         const rig = actors.get(ev.actorId);
         if (rig?.active) await actors.exit(ev.actorId, this.simTime);
         const now = this.state.actors[ev.actorId];
-        if (!now || now.generation !== ev.generation || now.lifecycle !== 'leaving') return;
+        if (this.disposed || !now || now.generation !== ev.generation || now.lifecycle !== 'leaving') return;
         this.dispatch({ type: 'pop_done', actorId: ev.actorId, generation: ev.generation, outcome: 'left', nowMs: this.simTime * 1000 });
       } else if (ev.kind === 'pop_move') {
         if (current.lifecycle !== 'active_browse' || !ev.targetId) return;
         await actors.moveTo(ev.actorId, ev.targetId, this.simTime);
         const now = this.state.actors[ev.actorId];
-        if (!now || now.generation !== ev.generation || now.lifecycle !== 'active_browse') return;
+        if (this.disposed || !now || now.generation !== ev.generation || now.lifecycle !== 'active_browse') return;
         actors.browseAt(ev.actorId, ev.targetId, this.simTime);
         this.dispatch({ type: 'pop_done', actorId: ev.actorId, generation: ev.generation, outcome: 'moved', nowMs: this.simTime * 1000 });
       }
@@ -358,14 +445,19 @@ class Runtime {
     }
   }
 
-  private loop(now: number): void {
-    if (this.disposed) return;
-    requestAnimationFrame((t) => this.loop(t));
-    const raw = (now - this.lastFrame) / 1000;
-    if (raw < 1 / 32) return;
-    this.lastFrame = now;
-    const dt = Math.min(0.065, raw);
+  private readonly onFrame = (now: number): void => {
+    this.frameId = null;
+    if (this.disposed || document.hidden || this.contextLost) return;
+    this.frameId = requestAnimationFrame(this.onFrame);
+    const elapsed = this.pacing.take(now, this.data.store.quality[this.renderer.quality].fps);
+    if (elapsed === null) return;
+    const dt = Math.min(0.065, elapsed / 1000);
     if (!this.paused) {
+      const fps = this.performanceMonitor.frame(elapsed);
+      if (fps !== null && this.adaptiveQuality.observe(fps)) {
+        this.performanceMonitor.qualityDrops++;
+        this.applyQuality(this.adaptiveQuality.tier, false);
+      }
       this.simTime += dt;
       this.state = advanceSimTime(this.state, this.simTime * 1000);
     }
@@ -376,6 +468,7 @@ class Runtime {
       this.updateAiUi();
       this.baskets.prune(now);
       this.updateCommerceUi();
+      this.updateDiagnosticsUi();
       if (now - this.lastArchiveAt >= 15_000) {
         this.lastArchiveAt = now;
         this.flushReports();
@@ -386,8 +479,15 @@ class Runtime {
       this.renderer.update(dt, this.simTime);
       this.directorTick();
     }
-    this.renderer.render();
-  }
+    if (!this.paused || this.redraw) {
+      this.redraw = false;
+      try {
+        this.renderer.render();
+      } catch {
+        this.enterFallback('Panggung 3D tidak dapat dirender. Muat ulang saat siap.');
+      }
+    }
+  };
 
   private validationContext(plan?: ScenePlan): ValidationContext {
     const { store, catalog, characters } = this.data;
@@ -486,6 +586,7 @@ class Runtime {
         }
       }
       if (outcome.status === 'failed') {
+        this.performanceMonitor.sceneFailures++;
         if (aiScene) console.warn('[director] AI scene stopped during execution.');
         else console.warn(`[scene] ${plan.sceneId} failed: ${outcome.reason}`);
       }
@@ -763,6 +864,9 @@ class Runtime {
 
   private directorTick(): void {
     if (this.paused || document.hidden || this.currentPlanPromise) return;
+    if (Object.values(this.state.actors).filter(isOccupied).length > this.state.population.cap && !hasCastTransition(this.state)) {
+      this.dispatch({ type: 'tick', nowMs: performance.now(), simTimeMs: this.simTime * 1000 });
+    }
     if (this.state.pendingComments.length > 0) {
       const intent = this.state.pendingComments[0]!;
       this.serveIntent(intent);
@@ -832,11 +936,13 @@ class Runtime {
     this.ui.setSoundUi(false);
     this.renderer.setShot('wide', this.simTime, false);
     this.ui.setShotLabel('wide');
+    this.redraw = true;
   }
 
   setShot(id: CameraShotId, manual = true): void {
     this.renderer.setShot(id, this.simTime, manual);
     this.ui.setShotLabel(id);
+    this.redraw = true;
     if (manual) {
       this.skipScene();
       this.renderer.cameraRig.auto = false;
@@ -882,6 +988,8 @@ class Runtime {
   setPaused(value: boolean): void {
     if (value === this.paused) return;
     this.paused = value;
+    this.performanceMonitor.resetWindow();
+    this.redraw = true;
     this.dispatch({ type: 'set_paused', paused: value, nowMs: performance.now() });
     this.ui.setPausedUi(value);
     if (value) {
@@ -901,16 +1009,61 @@ class Runtime {
   }
 
   onQualityToggle(): void {
-    const tier = this.renderer.quality === 'low' ? 'medium' : 'low';
-    this.setQuality(tier);
+    this.applyQuality(this.adaptiveQuality.next());
   }
 
   setQuality(tier: QualityTier): void {
-    this.ai.cancel();
-    if (this.aiScene) this.currentAbort?.abort();
-    this.renderer.setQuality(tier);
-    this.dispatch({ type: 'set_quality', quality: tier });
-    this.ui.setQualityUi(tier === 'low');
+    this.applyQuality(this.adaptiveQuality.select(tier));
+  }
+
+  private applyQuality(tier: QualityTier, cancelScene = true): void {
+    if (this.renderer.quality !== tier) {
+      this.ai.cancel();
+      if (cancelScene && this.aiScene) this.currentAbort?.abort();
+      this.renderer.setQuality(tier);
+      this.dispatch({ type: 'set_quality', quality: tier });
+      this.performanceMonitor.resetWindow();
+      this.redraw = true;
+    }
+    this.ui.setQualityUi(this.adaptiveQuality.preference, tier);
+    this.updateDiagnosticsUi();
+  }
+
+  diagnostics() {
+    const info = this.renderer.renderer.info;
+    return {
+      ...this.performanceMonitor.snapshot(),
+      quality: this.renderer.quality,
+      qualityPreference: this.adaptiveQuality.preference,
+      webgl: this.contextLost ? 'fallback' : 'active',
+      loopActive: this.frameId !== null,
+      activeActors: [...this.renderer.actors.rigs.values()].filter((actor) => actor.active).length,
+      actorCap: this.state.population.cap,
+      rigPool: this.renderer.actors.rigs.size,
+      drawCalls: info.render.calls,
+      triangles: info.render.triangles,
+      geometries: info.memory.geometries,
+      textures: info.memory.textures,
+      queue: this.state.pendingComments.length,
+      aliases: this.aliasRegistry.size,
+      ws: this.state.connection.ws,
+      upstream: this.state.connection.upstream,
+      indonesianVoice: this.speech.hasIndonesianVoice,
+    };
+  }
+
+  private updateDiagnosticsUi(): void {
+    const data = this.diagnostics();
+    const rate = data.recentFps ?? data.averageFps;
+    this.ui.setDiagnostics(
+      `${rate === null ? 'Menunggu sampel' : `${rate} FPS`} · Aktor ${data.activeActors}/${data.actorCap}`
+      + ` · Antrean ${data.queue}, puncak ${data.queuePeak} · Tekstur ${data.textures}`
+      + ` · Suara Indonesia ${data.indonesianVoice ? 'tersedia' : 'tidak terdeteksi'}`,
+    );
+  }
+
+  exportDiagnostics(): void {
+    this.ui.downloadReport(JSON.stringify(this.diagnostics(), null, 2), 'json', 'tokko-diagnostik');
   }
 
   onWsToggle(): void {
@@ -936,6 +1089,28 @@ class Runtime {
     );
   }
 
+  private receiveSocketEvent(result: ParseResult): void {
+    if (result.ok && result.event.type === 'room') {
+      this.pendingRoom = result;
+      if (!this.roomTimer) this.roomTimer = window.setTimeout(() => this.flushRoom(), 100);
+      return;
+    }
+    this.flushRoom();
+    this.handleLinkTokResult(result);
+  }
+
+  private flushRoom(): void {
+    const pending = this.pendingRoom;
+    this.discardRoom();
+    if (pending) this.handleLinkTokResult(pending);
+  }
+
+  private discardRoom(): void {
+    clearTimeout(this.roomTimer);
+    this.roomTimer = 0;
+    this.pendingRoom = null;
+  }
+
   ingestLinkTok(raw: unknown): ParseResult {
     if (this.linktok.isEnabled) return { ok: false, kind: 'invalid', reason: 'demo disabled in LinkTok mode' };
     const result = parseLinkTokEvent(raw);
@@ -944,12 +1119,18 @@ class Runtime {
   }
 
   private handleLinkTokResult(result: ParseResult): void {
+    if (document.hidden || this.disposed || this.contextLost) return;
     if (!result.ok) {
       this.invalidEvents++;
       return;
     }
     const event = result.event;
     const receivedAt = performance.now();
+    if (event.type === 'comment' && !this.commentRate.accept(receivedAt)) {
+      this.performanceMonitor.throttledComments++;
+      this.rejectedComments++;
+      return;
+    }
     const out = this.dispatch({ type: 'linktok', event, receivedAt });
     if (event.type === 'status') {
       if (!this.liveCommerce()) {
@@ -996,7 +1177,9 @@ async function boot(): Promise<void> {
     if (load) load.style.display = 'none';
     if (error) {
       error.style.display = 'grid';
-      error.textContent = `Gagal memuat data toko: ${err instanceof Error ? err.message : 'unknown'}`;
+      const message = document.getElementById('fallbackMessage');
+      if (message) message.textContent = `Gagal memuat data toko: ${err instanceof Error ? err.message : 'unknown'}`;
+      document.getElementById('fallbackReload')?.addEventListener('click', () => window.location.reload());
     }
     return;
   }
@@ -1007,6 +1190,7 @@ async function boot(): Promise<void> {
     onSoundToggle: () => runtime?.onSoundToggle(),
     onPauseToggle: () => runtime?.onPauseToggle(),
     onQualityToggle: () => runtime?.onQualityToggle(),
+    onDiagnosticsExport: () => runtime?.exportDiagnostics(),
     onVisitor: () => runtime?.triggerLocal('visitor'),
     onPromo: () => runtime?.triggerLocal('promo'),
     onPhone: () => runtime?.triggerLocal('phone'),
@@ -1034,7 +1218,8 @@ async function boot(): Promise<void> {
   try {
     runtime = new Runtime(data, ui);
   } catch (err) {
-    ui.showError('Rendering 3D tidak tersedia. Aktifkan WebGL/akselerasi perangkat keras di browser, lalu muat ulang.');
+    ui.productLookup = new Map(data.catalog.products.map((product) => [product.id, product]));
+    ui.showFallback('Panggung 3D tidak tersedia. Katalog referensi tetap dapat dilihat.');
     console.error(err);
     return;
   }
@@ -1076,6 +1261,7 @@ async function boot(): Promise<void> {
       if (count === null) runtime!.dispatch({ type: 'set_ws', state: 'closed', nowMs: performance.now() });
       else runtime!.ingestLinkTok({ type: 'room', count });
     },
+    diagnostics: () => runtime!.diagnostics(),
     setQuality: (tier: QualityTier) => runtime!.setQuality(tier),
     schedulerHistory: () => runtime!.scheduler.history,
     get lastAnswer() {

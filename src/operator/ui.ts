@@ -1,3 +1,5 @@
+import type { QualityPreference } from '../runtime/performance';
+import type { QualityTier } from '../config/types';
 import type { CameraConfig, CameraShotId, Product, ResolvedOffer, StoreConfig, StoreInfoTopic } from '../config/types';
 import { formatIDR, resolveAssetUrl } from '../config/assets';
 import { usableProductImage } from '../commerce/approval';
@@ -10,6 +12,7 @@ export interface UiCallbacks {
   onSoundToggle: () => void;
   onPauseToggle: () => void;
   onQualityToggle: () => void;
+  onDiagnosticsExport: () => void;
   onVisitor: () => void;
   onPromo: () => void;
   onPhone: () => void;
@@ -77,6 +80,8 @@ export class OperatorUi {
   private readonly controls = el<HTMLDivElement>('controls');
   private readonly startHint = el<HTMLDivElement>('startHint');
   private readonly loadEl = el<HTMLDivElement>('load');
+  private readonly listeners = new AbortController();
+  private fallbackIndex = 0;
   private readonly errorEl = el<HTMLDivElement>('error');
   private readonly statusEl = el<HTMLDivElement>('status');
 
@@ -149,6 +154,8 @@ export class OperatorUi {
     };
     this.pauseBtn.onclick = () => this.callbacks.onPauseToggle();
     this.qualityBtn.onclick = () => this.callbacks.onQualityToggle();
+    el<HTMLButtonElement>('diagnosticsDownloadBtn').onclick = () => this.callbacks.onDiagnosticsExport();
+    el<HTMLButtonElement>('fallbackReload').onclick = () => window.location.reload();
     el<HTMLButtonElement>('fullBtn').onclick = async () => {
       try {
         if (document.fullscreenElement) await document.exitFullscreen();
@@ -260,7 +267,7 @@ export class OperatorUi {
       const i = Number(e.key) - 1;
       const ids = this.store.cameras.map((c) => c.id);
       if (i >= 0 && i < ids.length) this.callbacks.onShot(ids[i]!, true);
-    });
+    }, { signal: this.listeners.signal });
   }
 
   setShotLabel(shot: CameraShotId): void {
@@ -362,11 +369,11 @@ export class OperatorUi {
     el<HTMLElement>('commerceOperatorStatus').textContent = text;
   }
 
-  downloadReport(content: string, format: 'json' | 'csv'): void {
+  downloadReport(content: string, format: 'json' | 'csv', filename = 'tokko-laporan'): void {
     const url = URL.createObjectURL(new Blob([content], { type: format === 'json' ? 'application/json' : 'text/csv' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `tokko-laporan.${format}`;
+    link.download = `${filename}.${format}`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -427,8 +434,13 @@ export class OperatorUi {
     this.pauseBtn.textContent = paused ? 'Lanjut scene' : 'Jeda scene';
   }
 
-  setQualityUi(low: boolean): void {
-    this.qualityBtn.textContent = low ? 'Grafis: Ringan' : 'Grafis: Bayangan';
+  setQualityUi(preference: QualityPreference, tier: QualityTier): void {
+    const label = { low: 'Ringan', medium: 'Sedang', high: 'Tinggi' }[tier];
+    this.qualityBtn.textContent = preference === 'auto' ? `Grafis: Otomatis (${label})` : `Grafis: ${label}`;
+  }
+
+  setDiagnostics(message: string): void {
+    el<HTMLElement>('diagnosticsStatus').textContent = message;
   }
 
   setWsUi(enabled: boolean): void {
@@ -487,10 +499,39 @@ export class OperatorUi {
     this.startHint.style.opacity = '0';
   }
 
-  showError(text: string): void {
-    this.loadEl.style.display = 'none';
+  showFallback(message: string): void {
+    this.hideLoad();
+    this.closePanel();
     this.errorEl.style.display = 'grid';
-    this.errorEl.textContent = text;
+    el<HTMLElement>('fallbackMessage').textContent = message;
+    const products = [...(this.productLookup?.values() ?? [])].filter((product) => product.available !== false);
+    const next = el<HTMLButtonElement>('fallbackNext');
+    const render = (): void => {
+      const product = products[this.fallbackIndex];
+      const image = el<HTMLImageElement>('fallbackPhoto');
+      const path = product && usableProductImage(product);
+      image.hidden = !path;
+      if (path) image.src = resolveAssetUrl(path);
+      else image.removeAttribute('src');
+      image.alt = product?.name ?? '';
+      el<HTMLElement>('fallbackProduct').textContent = product
+        ? `${product.name} · ${product.pack} · Harga referensi ${formatIDR(product.priceIDR)}` : '';
+    };
+    next.hidden = products.length < 2;
+    next.onclick = () => {
+      this.fallbackIndex = (this.fallbackIndex + 1) % products.length;
+      render();
+    };
+    this.fallbackIndex = 0;
+    el<HTMLElement>('fallbackStore').textContent = `${this.store.storeInfo.address} · ${this.store.storeInfo.hoursDisplay}`;
+    el<HTMLElement>('fallbackCatalog').hidden = false;
+    render();
+  }
+
+  hideFallback(): void {
+    this.errorEl.style.display = 'none';
+    el<HTMLImageElement>('fallbackPhoto').removeAttribute('src');
+    el<HTMLButtonElement>('fallbackNext').onclick = null;
   }
 
   hidePanel(): void {
@@ -499,6 +540,7 @@ export class OperatorUi {
   }
 
   dispose(): void {
+    this.listeners.abort();
     window.clearTimeout(this.uiTimer);
     this.clearNotice();
   }

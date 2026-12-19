@@ -1,9 +1,9 @@
 {
   "name": "tugu-malang-living-store",
-  "version": "0.2.0-m5",
+  "version": "0.2.0-m6",
   "private": true,
   "type": "module",
-  "description": "Tugu Malang AI Living Store — M5 simulated basket and operator reporting",
+  "description": "Tugu Malang AI Living Store — M6 adaptive runtime and release candidate",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
@@ -12,6 +12,7 @@
     "preview": "vite preview --base ./",
     "verify:package": "python3 tools/verify_package.py",
     "smoke": "node scripts/smoke.mjs",
+    "soak": "node scripts/soak.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "package:zip": "node scripts/package.mjs"
   },

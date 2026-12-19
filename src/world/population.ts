@@ -170,9 +170,10 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
     .sort((a, b) => b.lastSeenAt - a.lastSeenAt);
   const wantedProxySlots = new Set<string>();
   if (!freshEmpty) {
-    const limit = positiveRoom
-      ? Math.min(positiveRoom ? (state.audience.roomCount ?? 0) : 0, cfg.maxViewerProxies, freshAliases.length)
-      : Math.min(cfg.maxViewerProxies, freshAliases.length);
+    const limit = Math.min(
+      maxNonStaff(store, cap), cfg.maxViewerProxies,
+      positiveRoom ? (state.audience.roomCount ?? 0) : freshAliases.length,
+    );
     for (const rec of freshAliases.slice(0, limit)) {
       const slot = actors[rec.proxySlot!];
       if (slot?.lifecycle === 'inactive' || slot?.viewerAlias === rec.alias) wantedProxySlots.add(rec.proxySlot!);
