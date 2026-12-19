@@ -94,7 +94,7 @@ export function inspectAiPlan(
     expectedWorldRevision: input.worldRevision,
     offerIds: [],
   });
-  if (!result.ok) return { kind: 'invalid' };
-  if (!checkComposition(result.plan, input, state, store, nav)) return { kind: 'invalid' };
+  if (!result.ok) return { kind: 'invalid', reason: `${result.stage}: ${result.reason}` };
+  if (!checkComposition(result.plan, input, state, store, nav)) return { kind: 'invalid', reason: 'composition' };
   return { kind: 'valid', plan: result.plan };
 }

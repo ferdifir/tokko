@@ -1,0 +1,77 @@
+{
+  "name": "device-m6-e2e-s4-fixes",
+  "startedAt": "2026-12-19T13:28:17.688Z",
+  "stages": [
+    {
+      "at": "2026-12-19T13:28:24.054Z",
+      "stage": "mockws-room",
+      "ok": true,
+      "room0": "TikTok: terhubung · Penonton: 0 · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0",
+      "room60": "TikTok: terhubung · Penonton: 60 · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0"
+    },
+    {
+      "at": "2026-12-19T13:28:27.620Z",
+      "stage": "mockws-burst",
+      "ok": true,
+      "queuePeak": 20,
+      "throttledComments": 30,
+      "aliases": 90,
+      "queue": 20,
+      "maxAliasRecords": 300,
+      "linkDetails": "TikTok: terhubung · Penonton: 60 · Antrean: 20 · Diabaikan: 39 · Suka: 0 · Koin: 0"
+    },
+    {
+      "at": "2026-12-19T13:28:58.927Z",
+      "stage": "ai-auth-degraded",
+      "ok": true,
+      "elapsedMs": 30305,
+      "aiStateAtDegraded": "· Gateway bermasalah, mode lokal · 1/5",
+      "gatewayRequests": 1,
+      "authOk": false,
+      "storageHasToken": false,
+      "tokenLen": 0,
+      "aiStateAfterOff": "· Lokal"
+    },
+    {
+      "at": "2026-12-19T13:29:58.450Z",
+      "stage": "ai-viewer-privacy",
+      "ok": false,
+      "localAnswer": {
+        "caption": "Mbak NaraKami Buka Setiap Hari 08.00–20.30 WIB",
+        "line": "Kami Buka Setiap Hari 08.00–20.30 WIB",
+        "elapsedMs": 4275
+      },
+      "viewerRequest": null,
+      "sceneCaption": null,
+      "leakAll": false,
+      "requestCount": 1
+    }
+  ],
+  "dialogs": [],
+  "downloads": [
+    {
+      "filename": "tokko-diagnostik.json",
+      "failure": "canceled"
+    }
+  ],
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 ()"
+    }
+  ],
+  "pageErrors": [],
+  "screenshots": [
+    "device-m6-viewer-ai-privacy.png"
+  ],
+  "finishedAt": "2026-12-19T13:29:59.827Z",
+  "summary": {
+    "total": 4,
+    "failed": [
+      "ai-viewer-privacy"
+    ],
+    "pageErrors": 0,
+    "consoleErrors": 1,
+    "consoleWarnings": 0
+  }
+}

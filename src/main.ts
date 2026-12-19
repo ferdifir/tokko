@@ -690,8 +690,7 @@ class Runtime {
     const cap = this.state.population.cap;
     const fresh = () => !this.disposed && !this.paused && !document.hidden && this.renderer.cameraRig.auto
       && !this.currentPlanPromise && this.state.pendingComments.length === 0 && this.state.runId === run
-      && this.state.mode === input.mode && this.state.population.cap === cap && !hasCastTransition(this.state)
-      && this.scheduler.allowsRemoteBeat(this.state, this.simTime);
+      && this.state.mode === input.mode && this.state.population.cap === cap;
     const failures = this.ai.failedPlans;
     const result = this.ai.tryPlan(input, (raw) => fresh()
       ? inspectAiPlan(raw, input, this.state, this.validationContext(), this.data.store, this.renderer.actors.nav)
@@ -702,12 +701,19 @@ class Runtime {
     this.updateAiUi();
     void result.then((plan) => {
       if (this.ai.failedPlans > failures) this.reporting.aiFallback('ambient', this.simTime * 1000);
+      if (!plan && this.ai.failedPlans === failures && !this.disposed) {
+        console.warn('[director] AI plan discarded (stale world state)');
+      }
       if (plan && fresh()) {
         const check = inspectAiPlan(plan, input, this.state, this.validationContext(), this.data.store, this.renderer.actors.nav);
         if (check.kind === 'valid') {
           this.currentIntentClass = 'ambient';
           this.startPlan(check.plan, 'ai');
+        } else {
+          console.warn(`[director] AI plan ${plan.sceneId} rejected (${check.kind}: ${check.reason ?? 'unknown'})`);
         }
+      } else if (plan) {
+        console.warn(`[director] AI plan ${plan.sceneId} discarded (world changed)`);
       }
       if (!this.disposed) this.updateAiUi();
     });

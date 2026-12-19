@@ -1,0 +1,70 @@
+{
+  "name": "device-m6-e2e-s5-privacy",
+  "startedAt": "2026-12-19T13:30:22.144Z",
+  "stages": [
+    {
+      "at": "2026-12-19T13:31:06.418Z",
+      "stage": "ai-viewer-privacy",
+      "ok": true,
+      "localAnswer": {
+        "caption": "Mbak NaraKami Buka Setiap Hari 08.00–20.30 WIB",
+        "line": "Kami Buka Setiap Hari 08.00–20.30 WIB",
+        "storeInfoTopic": "hours",
+        "elapsedMs": 4075
+      },
+      "viewerRequest": {
+        "viewer": {
+          "kind": "store_info",
+          "topic": "hours",
+          "skuIds": []
+        },
+        "keys": [
+          "requestId",
+          "worldRevision",
+          "locale",
+          "mode",
+          "population",
+          "actors",
+          "capabilities",
+          "exposureCandidates",
+          "story",
+          "viewer",
+          "constraints"
+        ],
+        "story": {
+          "recentKinds": [
+            "service",
+            "promo",
+            "browse"
+          ],
+          "recentSummaries": [],
+          "threads": []
+        },
+        "actorCount": 10
+      },
+      "requestWaitMs": 32942,
+      "sceneCaption": "Mbak NaraSelamat datang, kami baru saja menata etalase.",
+      "status": "TOKO VIRTUAL · LIVE LINKTOK · AI",
+      "aiState": "· Aktif · 1/8",
+      "leakAll": false,
+      "requestCount": 1,
+      "storageHasToken": false
+    },
+    {
+      "at": "2026-12-19T13:31:06.967Z",
+      "stage": "ai-off-after-privacy",
+      "ok": true,
+      "aiState": "· Lokal",
+      "status": "TOKO VIRTUAL · LIVE LINKTOK",
+      "captionVisible": false
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "finishedAt": "2026-12-19T13:31:06.976Z",
+  "summary": {
+    "failed": [],
+    "pageErrors": 0,
+    "consoleErrors": 0
+  }
+}

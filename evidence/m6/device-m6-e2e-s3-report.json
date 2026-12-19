@@ -1,0 +1,336 @@
+{
+  "name": "device-m6-e2e-s3-mock-catalog-ai",
+  "startedAt": "2026-12-19T13:25:25.794Z",
+  "stages": [
+    {
+      "at": "2026-12-19T13:25:30.405Z",
+      "stage": "mockws-connect",
+      "ok": true,
+      "elapsedMs": 81,
+      "linkStatus": "LinkTok :8080 tersambung",
+      "mockClients": 1
+    },
+    {
+      "at": "2026-12-19T13:25:30.567Z",
+      "stage": "mockws-status-connected",
+      "ok": true,
+      "status": "TOKO VIRTUAL · LIVE LINKTOK",
+      "linkDetails": "TikTok: terhubung · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0"
+    },
+    {
+      "at": "2026-12-19T13:25:31.226Z",
+      "stage": "mockws-room",
+      "ok": false,
+      "room0": "TikTok: terhubung · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0",
+      "room60": "TikTok: terhubung · Penonton: 0 · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0"
+    },
+    {
+      "at": "2026-12-19T13:25:31.722Z",
+      "stage": "mockws-invalid-unknown",
+      "ok": true,
+      "before": "TikTok: terhubung · Penonton: 0 · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0",
+      "after": "TikTok: terhubung · Penonton: 60 · Antrean: 0 · Diabaikan: 2 · Suka: 0 · Koin: 0"
+    },
+    {
+      "at": "2026-12-19T13:25:32.353Z",
+      "stage": "mockws-events",
+      "ok": true,
+      "linkDetails": "TikTok: terhubung · Penonton: 60 · Antrean: 0 · Diabaikan: 2 · Suka: 5 · Koin: 10"
+    },
+    {
+      "at": "2026-12-19T13:25:32.493Z",
+      "stage": "mockws-basket-add",
+      "ok": true,
+      "title": "Keranjang simulasi · belum ada pesanan",
+      "items": [
+        "2 × Avocado Mini Pack · Rp 38.000"
+      ],
+      "subtotal": "Subtotal referensi Rp 38.000"
+    },
+    {
+      "at": "2026-12-19T13:25:43.203Z",
+      "stage": "mockws-basket-view",
+      "ok": true,
+      "title": "Keranjang simulasi · belum ada pesanan",
+      "message": "Ringkasan keranjang simulasi.",
+      "items": [
+        "2 × Avocado Mini Pack · Rp 38.000"
+      ],
+      "subtotal": "Subtotal referensi Rp 38.000"
+    },
+    {
+      "at": "2026-12-19T13:25:53.805Z",
+      "stage": "mockws-basket-remove",
+      "ok": true,
+      "items": [
+        "1 × Avocado Mini Pack · Rp 19.000"
+      ],
+      "subtotal": "Subtotal referensi Rp 19.000"
+    },
+    {
+      "at": "2026-12-19T13:26:04.366Z",
+      "stage": "mockws-basket-reset",
+      "ok": true,
+      "items": [],
+      "subtotal": "Subtotal referensi Rp 0",
+      "message": "Keranjang simulasi dikosongkan."
+    },
+    {
+      "at": "2026-12-19T13:26:07.838Z",
+      "stage": "mockws-burst",
+      "ok": false,
+      "queuePeak": 20,
+      "throttledComments": 31,
+      "aliases": 91,
+      "queue": 20,
+      "linkDetails": "TikTok: terhubung · Penonton: belum diketahui · Antrean: 20 · Diabaikan: 41 · Suka: 5 · Koin: 10"
+    },
+    {
+      "at": "2026-12-19T13:26:10.880Z",
+      "stage": "mockws-drop-reconnect",
+      "ok": true,
+      "dropSeen": true,
+      "dropElapsedMs": 12,
+      "reconnectElapsedMs": 2564,
+      "linkStatus": "LinkTok :8080 tersambung",
+      "reconnects": 1
+    },
+    {
+      "at": "2026-12-19T13:26:15.771Z",
+      "stage": "owner-catalog-review",
+      "ok": true,
+      "baseline": {
+        "priceReviewStatus": "Harga referensi · katalog berlaku 2026-01-01, tinjau dulu",
+        "reviewDisabled": false,
+        "pinDisabled": true,
+        "price": ""
+      },
+      "afterReview": {
+        "priceReviewStatus": "Harga ditinjau · berlaku 2026-01-01",
+        "reviewDisabled": true,
+        "pinDisabled": false,
+        "unpinDisabled": true
+      }
+    },
+    {
+      "at": "2026-12-19T13:26:16.016Z",
+      "stage": "owner-catalog-pin",
+      "ok": true,
+      "pinStatus": "Panduan belanja aktif · Avocado Mini Pack",
+      "unpinDisabled": false
+    },
+    {
+      "at": "2026-12-19T13:26:16.738Z",
+      "stage": "owner-catalog-product",
+      "ok": true,
+      "name": "Avocado",
+      "price": "Rp 20.000",
+      "imageHidden": true,
+      "placeholderHidden": false,
+      "baseLabelHidden": true
+    },
+    {
+      "at": "2026-12-19T13:26:24.398Z",
+      "stage": "owner-catalog-verified-checkout",
+      "ok": true,
+      "title": "Cara pemesanan",
+      "message": "Cek produk yang dipin di fitur belanja LIVE. Avocado · Mini Pack",
+      "commerceLinks": 0,
+      "report": {
+        "version": 1,
+        "sessions": [
+          {
+            "events": 4,
+            "byName": {
+              "product_exposure_started": 1,
+              "product_exposed": 1,
+              "service_ack": 1,
+              "cta_displayed": 1
+            },
+            "exposuresBySku": {
+              "mini-avocado": 1
+            },
+            "sessions": [
+              "session-mxugae1r-gz0vpt"
+            ],
+            "note": "cta_displayed is a display event only; no clicks/orders/GMV derived."
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-19T13:26:25.154Z",
+      "stage": "owner-catalog-status-disconnect",
+      "ok": true,
+      "linkDetails": "TikTok: terputus · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0",
+      "pinStatus": "Panduan belanja nonaktif · perlu LIVE dan listing terverifikasi",
+      "unpinDisabled": true,
+      "commerceVisible": false
+    },
+    {
+      "at": "2026-12-19T13:26:25.375Z",
+      "stage": "catalog-restore",
+      "ok": true,
+      "originalHash": "70bd74da389e8095ad63d2aba524c6e7c1e6af187a1b11c1b862295f45375110",
+      "devHash": "70bd74da389e8095ad63d2aba524c6e7c1e6af187a1b11c1b862295f45375110"
+    },
+    {
+      "at": "2026-12-19T13:26:29.288Z",
+      "stage": "original-catalog-reloaded",
+      "ok": true,
+      "priceReviewStatus": "Harga referensi · katalog owner belum dikonfirmasi",
+      "build": "http://127.0.0.1:8080/scene/assets/build/index-DrEEw3At.js"
+    },
+    {
+      "at": "2026-12-19T13:26:29.858Z",
+      "stage": "ai-http-rejected",
+      "ok": true,
+      "aiError": "Periksa URL HTTPS, token sesi dan batas panggilan.",
+      "aiState": "· Lokal",
+      "tokenLen": 0,
+      "gwRequests": 0
+    },
+    {
+      "at": "2026-12-19T13:26:43.975Z",
+      "stage": "ai-auth-degraded",
+      "ok": false,
+      "aiStateAfter": "· Lokal",
+      "gatewayRequests": 0,
+      "storageHasToken": false,
+      "tokenLen": 0
+    },
+    {
+      "at": "2026-12-19T13:26:46.635Z",
+      "stage": "ai-repair-novel-scene",
+      "ok": true,
+      "elapsedMs": 2579,
+      "caption": "Mbak NaraHalo, etalase sudah dirapikan. Silakan mampir lihat-lihat ya.",
+      "status": "TOKO VIRTUAL · DEMO · AI",
+      "aiState": "· Aktif · 2/6",
+      "requests": [
+        {
+          "repair": false,
+          "protocol": "tokko-director-v1",
+          "limits": {
+            "maxInputTokens": 2500,
+            "maxOutputTokens": 1000
+          },
+          "mode": "UNKNOWN",
+          "actors": 10,
+          "viewer": null
+        },
+        {
+          "repair": true,
+          "protocol": "tokko-director-v1",
+          "limits": {
+            "maxInputTokens": 2500,
+            "maxOutputTokens": 1000
+          },
+          "mode": "UNKNOWN",
+          "actors": 10,
+          "viewer": null
+        }
+      ],
+      "leakRepair": false
+    },
+    {
+      "at": "2026-12-19T13:26:48.443Z",
+      "stage": "ai-off-cancels-scene",
+      "ok": true,
+      "aiState": "· Lokal",
+      "status": "TOKO VIRTUAL · DEMO",
+      "captionVisible": false,
+      "caption": "Mbak NaraHalo, etalase sudah dirapikan. Silakan mampir lihat-lihat ya."
+    },
+    {
+      "at": "2026-12-19T13:27:17.721Z",
+      "stage": "ai-viewer-privacy",
+      "ok": false,
+      "localAnswer": "Mbak NaraSelamat datang, kami baru saja menata etalase.",
+      "viewerRequest": {
+        "viewer": {
+          "kind": "store_info",
+          "topic": "hours",
+          "skuIds": []
+        },
+        "keys": [
+          "requestId",
+          "worldRevision",
+          "locale",
+          "mode",
+          "population",
+          "actors",
+          "capabilities",
+          "exposureCandidates",
+          "story",
+          "viewer",
+          "constraints"
+        ],
+        "story": {
+          "recentKinds": [
+            "promo",
+            "service",
+            "browse"
+          ],
+          "recentSummaries": [],
+          "threads": []
+        }
+      },
+      "leakAll": false,
+      "requestCount": 1
+    }
+  ],
+  "dialogs": [
+    {
+      "type": "confirm",
+      "message": "Sudah meninjau harga, tanggal berlaku, dan foto pada katalog ini?"
+    },
+    {
+      "type": "confirm",
+      "message": "SKU yang dipilih sudah dipin secara manual di fitur belanja LIVE?"
+    },
+    {
+      "type": "confirm",
+      "message": "Unduh laporan agregat sebagai JSON?"
+    }
+  ],
+  "downloads": [
+    {
+      "filename": "tokko-diagnostik.json",
+      "failure": "canceled"
+    },
+    {
+      "filename": "tokko-diagnostik.json",
+      "failure": "canceled"
+    },
+    {
+      "filename": "tokko-laporan.json",
+      "failure": "canceled"
+    }
+  ],
+  "console": [
+    {
+      "type": "warning",
+      "text": "[director] rejected service-local-1 (policy): price must use offer resolver"
+    }
+  ],
+  "pageErrors": [],
+  "screenshots": [
+    "device-m6-reviewed-product.png",
+    "device-m6-verified-checkout.png",
+    "device-m6-ai-repair-scene.png"
+  ],
+  "finishedAt": "2026-12-19T13:27:18.544Z",
+  "summary": {
+    "total": 23,
+    "failed": [
+      "mockws-room",
+      "mockws-burst",
+      "ai-auth-degraded",
+      "ai-viewer-privacy"
+    ],
+    "pageErrors": 0,
+    "consoleErrors": 0,
+    "consoleWarnings": 1
+  }
+}

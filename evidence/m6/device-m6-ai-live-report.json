@@ -1,0 +1,588 @@
+{
+  "name": "device-m6-ai-live",
+  "startedAt": "2026-12-19T14:49:24.051Z",
+  "gatewayUrlPath": "/director/live",
+  "tunnelHost": "jacket-enforcer-superior.ngrok-free.dev",
+  "model": "solar-mini-4-5-free",
+  "stages": [
+    {
+      "at": "2026-12-19T14:49:28.925Z",
+      "stage": "baseline",
+      "ok": true,
+      "build": "http://127.0.0.1:8080/scene/assets/build/index-CPe_8W2o.js",
+      "aiState": "· Lokal",
+      "status": "TOKO VIRTUAL · DEMO",
+      "linkStatus": "Mode demo lokal",
+      "priceReviewStatus": "Harga referensi · katalog owner belum dikonfirmasi"
+    },
+    {
+      "at": "2026-12-19T14:49:29.419Z",
+      "stage": "linktok-connect",
+      "ok": true,
+      "elapsedMs": 381,
+      "linkStatus": "LinkTok :8080 tersambung"
+    },
+    {
+      "at": "2026-12-19T14:49:30.016Z",
+      "stage": "ai-enable-live",
+      "ok": true,
+      "aiState": "· Siap · 0/6",
+      "aiTokenLen": 0,
+      "storageHasToken": false,
+      "aiUrl": "https://jacket-enforcer-superior.ngrok-free.dev/director/live"
+    },
+    {
+      "at": "2026-12-19T14:50:05.364Z",
+      "stage": "ai-live-first-scene",
+      "ok": true,
+      "requestWaitMs": 33399,
+      "sceneWaitMs": 549,
+      "status": "TOKO VIRTUAL · LINKTOK · AI",
+      "aiState": "· Aktif · 1/6",
+      "caption": "Mbak NaraHalo, halo! Mau lihat-lihat dulu? Di sini ada banyak pilihan bakpia buat coba-coba rasa.",
+      "speaker": "Mbak Nara",
+      "line": "Halo, halo! Mau lihat-lihat dulu? Di sini ada banyak pilihan bakpia buat coba-coba rasa.",
+      "gatewayRequest": {
+        "latencyMs": 3561,
+        "providerStatus": 200,
+        "usage": {
+          "prompt_tokens": 1908,
+          "completion_tokens": 468,
+          "total_tokens": 2376
+        },
+        "finishReason": "stop",
+        "plan": {
+          "schemaVersion": 2,
+          "sceneId": "live-12-bakpia-pameran",
+          "requestId": "local-3",
+          "worldRevision": 12,
+          "planKind": "browse",
+          "title": "Sambutan Ringan di Ruang Bakpia",
+          "storySummary": "Kasir menyapa pelanggan dengan ramah di dekat rak bakpia, sementara pramuniaga menunjukkan beberapa varian bakpia favorit tanpa tekanan. Pelanggan yang sedang menjelajahi bisa memilih sendiri, dan suasana tetap santai serta hangat.",
+          "threadId": null,
+          "actorGenerations": {
+            "kasir": 1,
+            "pramuniaga": 1,
+            "npc-1": 1
+          },
+          "steps": [
+            {
+              "action": "camera",
+              "actorId": null,
+              "text": null,
+              "shot": "wide"
+            },
+            {
+              "action": "speak",
+              "actorId": "kasir",
+              "text": "Halo, halo! Mau lihat-lihat dulu? Di sini ada banyak pilihan bakpia buat coba-coba rasa.",
+              "shot": null
+            },
+            {
+              "action": "animate",
+              "actorId": "kasir",
+              "text": null,
+              "shot": null
+            },
+            {
+              "action": "speak",
+              "actorId": "pramuniaga",
+              "text": "Ada beberapa varian yang sedang kami perlihatkan. Kalau penasaran, tinggal tanya saja, nanti kami bantu jelaskan.",
+              "shot": null
+            },
+            {
+              "action": "animate",
+              "actorId": "pramuniaga",
+              "text": null,
+              "shot": null
+            },
+            {
+              "action": "wait",
+              "actorId": null,
+              "text": null,
+              "shot": null
+            },
+            {
+              "action": "camera",
+              "actorId": null,
+              "text": null,
+              "shot": "product"
+            },
+            {
+              "action": "emote",
+              "actorId": "npc-1",
+              "text": null,
+              "shot": null
+            }
+          ]
+        },
+        "inputSummary": {
+          "requestId": "local-3",
+          "worldRevision": 12,
+          "mode": "OBSERVE",
+          "viewer": null,
+          "story": {
+            "recentKinds": [
+              "promo",
+              "browse"
+            ],
+            "recentSummaries": [],
+            "threads": []
+          },
+          "actors": 10
+        }
+      },
+      "gatewayRequestCount": 1
+    },
+    {
+      "at": "2026-12-19T14:51:17.532Z",
+      "stage": "ai-live-second-beat",
+      "ok": true,
+      "caption": "Mbak NaraHalo, selamat datang! Kalau sedang lihat-lihat rak bakpia, tinggal panggil saja.",
+      "line": "Halo, selamat datang! Kalau sedang lihat-lihat rak bakpia, tinggal panggil saja.",
+      "aiState": "· Aktif · 2/6",
+      "status": "TOKO VIRTUAL · LINKTOK · AI",
+      "secondRequest": {
+        "latencyMs": 2256,
+        "plan": {
+          "schemaVersion": 2,
+          "sceneId": "live-35-bakpia-senyum",
+          "requestId": "local-7",
+          "worldRevision": 35,
+          "planKind": "browse",
+          "title": "Senyum di rak bakpia",
+          "storySummary": "Kasir dan pramuniaga menyapa pelanggan yang sedang menjelajahi rak bakpia, sambil saling pandang dan mengajak berjalan santai tanpa tekanan.",
+          "threadId": null,
+          "actorGenerations": {
+            "kasir": 1,
+            "pramuniaga": 1,
+            "npc-1": 1
+          },
+          "steps": [
+            {
+              "action": "camera",
+              "actorId": null,
+              "text": null,
+              "shot": "wide"
+            },
+            {
+              "action": "speak",
+              "actorId": "kasir",
+              "text": "Halo, selamat datang! Kalau sedang lihat-lihat rak bakpia, tinggal panggil saja.",
+              "shot": null
+            },
+            {
+              "action": "animate",
+              "actorId": "kasir",
+              "text": null,
+              "shot": null
+            },
+            {
+              "action": "speak",
+              "actorId": "pramuniaga",
+              "text": "Ada banyak pilihan di sini, dari yang manis sampai gurih. Mau lihat yang dulu?",
+              "shot": null
+            },
+            {
+              "action": "animate",
+              "actorId": "pramuniaga",
+              "text": null,
+              "shot": null
+            },
+            {
+              "action": "emote",
+              "actorId": "npc-1",
+              "text": null,
+              "shot": null
+            },
+            {
+              "action": "camera",
+              "actorId": null,
+              "text": null,
+              "shot": "product"
+            },
+            {
+              "action": "wait",
+              "actorId": null,
+              "text": null,
+              "shot": null
+            }
+          ]
+        },
+        "inputSummary": {
+          "requestId": "local-7",
+          "worldRevision": 35,
+          "mode": "OBSERVE",
+          "viewer": null,
+          "story": {
+            "recentKinds": [
+              "promo",
+              "browse",
+              "browse",
+              "promo",
+              "browse"
+            ],
+            "recentSummaries": [],
+            "threads": []
+          },
+          "actors": 10
+        }
+      },
+      "storyCarried": {
+        "recentKinds": [
+          "promo",
+          "browse",
+          "browse",
+          "promo",
+          "browse"
+        ],
+        "recentSummaries": [],
+        "threads": []
+      }
+    },
+    {
+      "at": "2026-12-19T14:52:14.783Z",
+      "stage": "ai-live-viewer-privacy",
+      "ok": true,
+      "localAnswer": {
+        "caption": "Mbak NaraKami Buka Setiap Hari 08.00–20.30 WIB",
+        "line": "Kami Buka Setiap Hari 08.00–20.30 WIB"
+      },
+      "viewerRequest": {
+        "viewer": {
+          "kind": "store_info",
+          "topic": "hours",
+          "skuIds": []
+        },
+        "story": {
+          "recentKinds": [
+            "promo",
+            "browse",
+            "service",
+            "promo",
+            "browse"
+          ],
+          "recentSummaries": [],
+          "threads": []
+        },
+        "plan": {
+          "schemaVersion": 2,
+          "sceneId": "live-60-bakpia-pagi",
+          "requestId": "local-11",
+          "worldRevision": 60,
+          "planKind": "browse",
+          "title": "Ngobrol santai di rak bakpia",
+          "storySummary": "Seorang karyawan ramah menyapa pengunjung di area bakpia, menunjukkan beberapa varian, dan mengobrol soal jam buka tanpa tekanan.",
+          "threadId": null,
+          "actorGenerations": {
+            "pramuniaga": 1,
+            "kasir": 1
+          },
+          "steps": [
+            {
+              "action": "camera",
+              "actorId": null,
+              "text": null,
+              "shot": "shelf"
+            },
+            {
+              "action": "speak",
+              "actorId": "pramuniaga",
+              "text": "Halo, ada yang mau dilihat di rak bakpia? Kami punya beberapa varian, tinggal pilih sesuai selera.",
+              "shot": null
+            },
+            {
+              "action": "animate",
+              "actorId": "pramuniaga",
+              "text": null,
+              "shot": null
+            },
+            {
+              "action": "wait",
+              "actorId": null,
+              "text": null,
+              "shot": null
+            },
+            {
+              "action": "speak",
+              "actorId": "kasir",
+              "text": "Kalau sedang cari info jam buka, saya bantu jelaskan dulu ya.",
+              "shot": null
+            },
+            {
+              "action": "emote",
+              "actorId": "kasir",
+              "text": null,
+              "shot": null
+            },
+            {
+              "action": "camera",
+              "actorId": null,
+              "text": null,
+              "shot": "dialogue"
+            },
+            {
+              "action": "wait",
+              "actorId": null,
+              "text": null,
+              "shot": null
+            }
+          ]
+        },
+        "latencyMs": 3696
+      },
+      "viewerSceneCaption": "Mas DimasHalo, ada yang mau dilihat di rak bakpia? Kami punya beberapa varian, tinggal pilih sesuai selera.",
+      "leakAll": false,
+      "gatewayRequestCount": 3
+    },
+    {
+      "at": "2026-12-19T14:52:15.519Z",
+      "stage": "ai-off-cancels",
+      "ok": true,
+      "activeBeforeOff": true,
+      "aiState": "· Lokal",
+      "status": "TOKO VIRTUAL · LINKTOK",
+      "captionVisible": false,
+      "storageHasToken": false
+    },
+    {
+      "at": "2026-12-19T14:52:15.525Z",
+      "stage": "gateway-log-summary",
+      "ok": true,
+      "model": "solar-mini-4-5-free",
+      "baseUrlHost": "kiosapi.com",
+      "count": 3,
+      "requests": [
+        {
+          "repair": false,
+          "latencyMs": 3561,
+          "status": 200,
+          "providerStatus": 200,
+          "usage": {
+            "prompt_tokens": 1908,
+            "completion_tokens": 468,
+            "total_tokens": 2376
+          },
+          "finishReason": "stop",
+          "plan": {
+            "sceneId": "live-12-bakpia-pameran",
+            "planKind": "browse",
+            "title": "Sambutan Ringan di Ruang Bakpia",
+            "steps": [
+              {
+                "action": "camera",
+                "actorId": null,
+                "text": null,
+                "shot": "wide"
+              },
+              {
+                "action": "speak",
+                "actorId": "kasir",
+                "text": "Halo, halo! Mau lihat-lihat dulu? Di sini ada banyak pilihan bakpia buat coba-coba rasa.",
+                "shot": null
+              },
+              {
+                "action": "animate",
+                "actorId": "kasir",
+                "text": null,
+                "shot": null
+              },
+              {
+                "action": "speak",
+                "actorId": "pramuniaga",
+                "text": "Ada beberapa varian yang sedang kami perlihatkan. Kalau penasaran, tinggal tanya saja, nanti kami bantu jelaskan.",
+                "shot": null
+              },
+              {
+                "action": "animate",
+                "actorId": "pramuniaga",
+                "text": null,
+                "shot": null
+              },
+              {
+                "action": "wait",
+                "actorId": null,
+                "text": null,
+                "shot": null
+              },
+              {
+                "action": "camera",
+                "actorId": null,
+                "text": null,
+                "shot": "product"
+              },
+              {
+                "action": "emote",
+                "actorId": "npc-1",
+                "text": null,
+                "shot": null
+              }
+            ]
+          }
+        },
+        {
+          "repair": false,
+          "latencyMs": 2256,
+          "status": 200,
+          "providerStatus": 200,
+          "usage": {
+            "prompt_tokens": 1921,
+            "completion_tokens": 394,
+            "total_tokens": 2315
+          },
+          "finishReason": "stop",
+          "plan": {
+            "sceneId": "live-35-bakpia-senyum",
+            "planKind": "browse",
+            "title": "Senyum di rak bakpia",
+            "steps": [
+              {
+                "action": "camera",
+                "actorId": null,
+                "text": null,
+                "shot": "wide"
+              },
+              {
+                "action": "speak",
+                "actorId": "kasir",
+                "text": "Halo, selamat datang! Kalau sedang lihat-lihat rak bakpia, tinggal panggil saja.",
+                "shot": null
+              },
+              {
+                "action": "animate",
+                "actorId": "kasir",
+                "text": null,
+                "shot": null
+              },
+              {
+                "action": "speak",
+                "actorId": "pramuniaga",
+                "text": "Ada banyak pilihan di sini, dari yang manis sampai gurih. Mau lihat yang dulu?",
+                "shot": null
+              },
+              {
+                "action": "animate",
+                "actorId": "pramuniaga",
+                "text": null,
+                "shot": null
+              },
+              {
+                "action": "emote",
+                "actorId": "npc-1",
+                "text": null,
+                "shot": null
+              },
+              {
+                "action": "camera",
+                "actorId": null,
+                "text": null,
+                "shot": "product"
+              },
+              {
+                "action": "wait",
+                "actorId": null,
+                "text": null,
+                "shot": null
+              }
+            ]
+          }
+        },
+        {
+          "repair": false,
+          "latencyMs": 3696,
+          "status": 200,
+          "providerStatus": 200,
+          "usage": {
+            "prompt_tokens": 1936,
+            "completion_tokens": 375,
+            "total_tokens": 2311
+          },
+          "finishReason": "stop",
+          "plan": {
+            "sceneId": "live-60-bakpia-pagi",
+            "planKind": "browse",
+            "title": "Ngobrol santai di rak bakpia",
+            "steps": [
+              {
+                "action": "camera",
+                "actorId": null,
+                "text": null,
+                "shot": "shelf"
+              },
+              {
+                "action": "speak",
+                "actorId": "pramuniaga",
+                "text": "Halo, ada yang mau dilihat di rak bakpia? Kami punya beberapa varian, tinggal pilih sesuai selera.",
+                "shot": null
+              },
+              {
+                "action": "animate",
+                "actorId": "pramuniaga",
+                "text": null,
+                "shot": null
+              },
+              {
+                "action": "wait",
+                "actorId": null,
+                "text": null,
+                "shot": null
+              },
+              {
+                "action": "speak",
+                "actorId": "kasir",
+                "text": "Kalau sedang cari info jam buka, saya bantu jelaskan dulu ya.",
+                "shot": null
+              },
+              {
+                "action": "emote",
+                "actorId": "kasir",
+                "text": null,
+                "shot": null
+              },
+              {
+                "action": "camera",
+                "actorId": null,
+                "text": null,
+                "shot": "dialogue"
+              },
+              {
+                "action": "wait",
+                "actorId": null,
+                "text": null,
+                "shot": null
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "at": "2026-12-19T14:50:17.676Z",
+      "type": "warning",
+      "text": "[director] AI scene stopped during execution."
+    }
+  ],
+  "pageErrors": [],
+  "dialogs": [],
+  "screenshots": [
+    "device-m6-ai-live-scene.png",
+    "device-m6-ai-live-second.png",
+    "device-m6-ai-live-viewer.png"
+  ],
+  "finishedAt": "2026-12-19T14:52:15.525Z",
+  "summary": {
+    "failed": [],
+    "pageErrors": 0,
+    "consoleErrors": 0,
+    "consoleWarnings": 1,
+    "console": [
+      {
+        "at": "2026-12-19T14:50:17.676Z",
+        "type": "warning",
+        "text": "[director] AI scene stopped during execution."
+      }
+    ]
+  }
+}

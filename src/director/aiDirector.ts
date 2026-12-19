@@ -2,7 +2,7 @@ import type { ScenePlan } from '../config/types';
 import { GatewayError, type SceneGateway } from './aiGateway';
 import type { DirectorInput } from './aiStory';
 
-export type PlanDecision = { kind: 'valid'; plan: ScenePlan } | { kind: 'invalid' | 'stale' };
+export type PlanDecision = { kind: 'valid'; plan: ScenePlan } | { kind: 'invalid' | 'stale'; reason?: string };
 
 const HOUR = 3_600_000;
 const MIN_INTERVAL = 15_000;

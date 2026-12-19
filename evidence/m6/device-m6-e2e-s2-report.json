@@ -1,0 +1,213 @@
+{
+  "name": "device-m6-e2e-s2",
+  "startedAt": "2026-12-19T13:23:12.361Z",
+  "stages": [
+    {
+      "at": "2026-12-19T13:23:17.905Z",
+      "stage": "fresh-clean-baseline",
+      "ok": true,
+      "build": "http://127.0.0.1:8080/scene/assets/build/index-DrEEw3At.js",
+      "status": "TOKO VIRTUAL · DEMO",
+      "aiState": "· Lokal",
+      "storageKeys": [],
+      "canvas": {
+        "cssW": 360,
+        "cssH": 820,
+        "innerW": 360,
+        "innerH": 820
+      },
+      "reportSaveBtn": "Simpan agregat di perangkat",
+      "reportSummary": "0 peristiwa · 0 tayangan produk · 0 ringkasan keranjang"
+    },
+    {
+      "at": "2026-12-19T13:23:17.992Z",
+      "stage": "linktok-connect",
+      "ok": true,
+      "elapsedMs": 16,
+      "linkStatus": "LinkTok :8080 tersambung"
+    },
+    {
+      "at": "2026-12-19T13:23:22.844Z",
+      "stage": "viewer-storeinfo-real",
+      "ok": true,
+      "elapsedMs": 4242,
+      "aliasEcho": "@dewi",
+      "caption": "Mbak NaraKami Buka Setiap Hari 08.00–20.30 WIB",
+      "speaker": "Mbak Nara",
+      "line": "Kami Buka Setiap Hari 08.00–20.30 WIB",
+      "storeInfoVisible": true,
+      "storeInfoTopic": "hours",
+      "storeInfoText": "TUGU MALANG · GENDING Jalan Raya Gending 50 M Barat Pabrik Sasa pas depan Puskesmas Gending selatan jalan. Buka Setiap Hari 08.00–20.30 WIB KONTAK 082379790836",
+      "linkDetails": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0"
+    },
+    {
+      "at": "2026-12-19T13:23:24.521Z",
+      "stage": "report-save-archive",
+      "ok": true,
+      "status": "Agregat sesi disimpan di perangkat.",
+      "saveBtn": "Hapus arsip perangkat",
+      "storageKeys": [
+        "tokko.linktok.port",
+        "tokko.m5.aggregate-reports"
+      ],
+      "summary": "1 peristiwa · 0 tayangan produk · 0 ringkasan keranjang"
+    },
+    {
+      "at": "2026-12-19T13:23:24.963Z",
+      "stage": "report-export-content",
+      "ok": true,
+      "jsonKeys": [
+        "version",
+        "sessions"
+      ],
+      "jsonSample": "{\n  \"version\": 1,\n  \"sessions\": [\n    {\n      \"events\": 1,\n      \"byName\": {\n        \"service_ack\": 1\n      },\n      \"exposuresBySku\": {},\n      \"sessions\": [\n        \"session-mxug6ksr-iw6krg\"\n      ],\n      \"note\": \"cta_displayed is a display event only; no clicks/orders/GMV derived.\"\n    }\n  ]\n}",
+      "csvSample": "session,metric,key,count\r\nsession-mxug6ksr-iw6krg,event,offer_resolved,0\r\nsession-mxug6ksr-iw6krg,event,product_exposure_started,0\r\nsession-mxug6ksr-iw6krg,event,product_exposed,0\r\nsession-mxug6ksr-iw6krg,event,service_ack,1\r\nsession-mxug6ksr-iw6krg,event,service_completed,0\r\nsession-mxug6ksr-iw6krg,event,cta_displayed,0\r\nsession-mxug6ksr-iw6krg,event,cart_draft,0\r\nsession-mxug6ksr-iw6krg,event,ai",
+      "noAlias": true,
+      "noRawComment": true,
+      "downloads": [
+        {
+          "filename": "tokko-laporan.json",
+          "failure": "canceled"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-19T13:23:26.428Z",
+      "stage": "report-reset-archive-off",
+      "ok": true,
+      "afterReset": {
+        "summary": "0 peristiwa · 0 tayangan produk · 0 ringkasan keranjang",
+        "status": "Agregat sesi disimpan di perangkat.",
+        "saveBtn": "Hapus arsip perangkat",
+        "storageKeys": [
+          "tokko.linktok.port",
+          "tokko.m5.aggregate-reports"
+        ]
+      },
+      "afterOff": {
+        "status": "Arsip perangkat dihapus.",
+        "saveBtn": "Simpan agregat di perangkat",
+        "storageKeys": [
+          "tokko.linktok.port"
+        ],
+        "summary": "0 peristiwa · 0 tayangan produk · 0 ringkasan keranjang"
+      }
+    },
+    {
+      "at": "2026-12-19T13:23:27.461Z",
+      "stage": "auto-toggle",
+      "ok": true,
+      "sequence": [
+        "AUTO",
+        "MANUAL",
+        "AUTO"
+      ]
+    },
+    {
+      "at": "2026-12-19T13:23:28.555Z",
+      "stage": "panic",
+      "ok": true,
+      "pauseBtn": "Lanjut scene",
+      "soundBtn": "Suara mati",
+      "captionVisible": false,
+      "storeInfoVisible": false,
+      "commerceVisible": false,
+      "aiState": "· Lokal"
+    },
+    {
+      "at": "2026-12-19T13:23:39.773Z",
+      "stage": "background-foreground-android",
+      "ok": true,
+      "pre": {
+        "visibility": "visible",
+        "linkStatus": "LinkTok :8080 tersambung",
+        "linkDetails": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 1 · Suka: 4 · Koin: 1"
+      },
+      "topHome": "topResumedActivity=ActivityRecord{b316063 u0 com.transsion.hilauncher/com.android.quickstep.src.com.android.launcher3.uioverrides.QuickstepLauncher t5}",
+      "rafWhileHome": {
+        "n": 0,
+        "elapsed": 2501,
+        "visibility": "visible",
+        "hidden": false,
+        "timeout": true
+      },
+      "visibilityWhileHome": "visible",
+      "topMain": "topResumedActivity=ActivityRecord{6faf1d1 u0 com.ferdifir.linktok/.MainActivity t51053}",
+      "topBack": "topResumedActivity=ActivityRecord{c1cc74a u0 com.ferdifir.linktok/.SceneWebViewActivity t51053}",
+      "rafAfterReturn": {
+        "n": 79,
+        "elapsed": 1509,
+        "visibility": "visible"
+      },
+      "after": {
+        "visibility": "visible",
+        "linkStatus": "LinkTok :8080 tersambung",
+        "linkDetails": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 2 · Suka: 4 · Koin: 2",
+        "status": "TOKO VIRTUAL · LINKTOK"
+      },
+      "diagnostics": {
+        "reconnects": 0,
+        "frames": 488,
+        "averageFps": 20.8,
+        "recentFps": null,
+        "queue": 0,
+        "loopActive": true
+      },
+      "finding": "Android WebView freezes rAF when HOME is pressed but document.visibilityState stays visible; runtime visibilitychange suspend/resume is not triggered (ws remains open, no reconnect)."
+    }
+  ],
+  "dialogs": [
+    {
+      "type": "confirm",
+      "message": "Ubah penyimpanan laporan agregat di perangkat ini?"
+    },
+    {
+      "type": "confirm",
+      "message": "Ubah penyimpanan laporan agregat di perangkat ini?"
+    },
+    {
+      "type": "confirm",
+      "message": "Unduh laporan agregat sebagai JSON?"
+    },
+    {
+      "type": "confirm",
+      "message": "Unduh laporan agregat sebagai CSV?"
+    },
+    {
+      "type": "confirm",
+      "message": "Hapus laporan agregat sesi dan arsip perangkat?"
+    },
+    {
+      "type": "confirm",
+      "message": "Ubah penyimpanan laporan agregat di perangkat ini?"
+    }
+  ],
+  "downloads": [
+    {
+      "filename": "tokko-laporan.json",
+      "failure": "canceled"
+    },
+    {
+      "filename": "tokko-laporan.csv",
+      "failure": "canceled"
+    },
+    {
+      "filename": "tokko-diagnostik.json",
+      "failure": "canceled"
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "screenshots": [
+    "device-m6-viewer-storeinfo-answer.png",
+    "device-m6-panic.png",
+    "device-m6-foreground-resumed.png"
+  ],
+  "finishedAt": "2026-12-19T13:23:40.373Z",
+  "summary": {
+    "total": 9,
+    "failed": [],
+    "pageErrors": 0,
+    "consoleErrors": 0
+  }
+}

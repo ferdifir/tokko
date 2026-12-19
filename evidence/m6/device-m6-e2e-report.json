@@ -1,0 +1,636 @@
+{
+  "name": "device-m6-e2e",
+  "startedAt": "2026-12-19T13:17:28.670Z",
+  "device": {
+    "model": "TECNO LH6n",
+    "android": "14",
+    "sdk": "34",
+    "abi": "arm64-v8a",
+    "display": "Physical size: 720x1640",
+    "density": "Physical density: 320",
+    "battery": "Max charging voltage: 5000000\n  level: 23\n  voltage: 3728\n  temperature: 370",
+    "package": "versionName=0.1.0\n    lastUpdateTime=2026-12-19 11:39:44",
+    "webview": "versionName=159.0.8154.107"
+  },
+  "stages": [
+    {
+      "at": "2026-12-19T13:17:34.166Z",
+      "stage": "baseline-fresh-load",
+      "ok": true,
+      "build": "http://127.0.0.1:8080/scene/assets/build/index-DrEEw3At.js",
+      "status": "TOKO VIRTUAL · DEMO",
+      "linkStatus": "Mode demo lokal",
+      "linkDetails": "TikTok: demo lokal · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0",
+      "shotLabel": "CAM 01 · WIDE",
+      "qualityBtn": "Grafis: Otomatis (Sedang)",
+      "aiState": "· Lokal",
+      "caption": "",
+      "canvas": {
+        "cssW": 360,
+        "cssH": 820,
+        "w": 450,
+        "h": 1025,
+        "innerW": 360,
+        "innerH": 820,
+        "dpr": 2
+      },
+      "storageKeys": [
+        "tokko.m5.aggregate-reports"
+      ],
+      "voices": [
+        "id-ID:Android Text-to-Speech"
+      ],
+      "diagnosticsStatus": "28.2 FPS · Aktor 6/6 · Antrean 0, puncak 0 · Tekstur 27 · Suara Indonesia tersedia"
+    },
+    {
+      "at": "2026-12-19T13:17:36.350Z",
+      "stage": "diagnostics-export",
+      "ok": true,
+      "diag": {
+        "frames": 118,
+        "foregroundRenderMs": 4588,
+        "averageFps": 25.7,
+        "recentFps": null,
+        "p95FrameMs": 70,
+        "slowestBucketMs": 500,
+        "qualityDrops": 0,
+        "contextLosses": 0,
+        "contextRestores": 0,
+        "sceneFailures": 0,
+        "reconnects": 0,
+        "queuePeak": 0,
+        "throttledComments": 0,
+        "quality": "medium",
+        "qualityPreference": "auto",
+        "webgl": "active",
+        "loopActive": true,
+        "activeActors": 6,
+        "actorCap": 6,
+        "rigPool": 14,
+        "drawCalls": 475,
+        "triangles": 211246,
+        "geometries": 174,
+        "textures": 27,
+        "queue": 0,
+        "aliases": 0,
+        "ws": "closed",
+        "upstream": "unknown",
+        "indonesianVoice": true
+      },
+      "download": {
+        "at": "2026-12-19T13:17:36.002Z",
+        "filename": "tokko-diagnostik.json",
+        "failure": "canceled"
+      },
+      "privacy": {
+        "noUsernames": false
+      },
+      "note": "WebView download event fires but file delivery is canceled (known gate)."
+    },
+    {
+      "at": "2026-12-19T13:17:36.470Z",
+      "stage": "linktok-connect",
+      "ok": true,
+      "elapsedMs": 72,
+      "linkStatus": "LinkTok :8080 tersambung",
+      "linkDetails": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0",
+      "status": "TOKO VIRTUAL · LINKTOK",
+      "wsBtn": "LinkTok: putuskan"
+    },
+    {
+      "at": "2026-12-19T13:17:40.452Z",
+      "stage": "linktok-events",
+      "ok": true,
+      "before": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0",
+      "afterLike": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 5 · Koin: 0",
+      "afterGift": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 5 · Koin: 1",
+      "afterSocial": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 6 · Koin: 1",
+      "afterRoom": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 6 · Koin: 1",
+      "broadcastsSeen": 7,
+      "notice": ""
+    },
+    {
+      "at": "2026-12-19T13:17:41.526Z",
+      "stage": "viewer-storeinfo",
+      "ok": false,
+      "elapsedMs": 41,
+      "caption": "",
+      "speaker": "",
+      "line": "",
+      "storeInfoVisible": true,
+      "storeInfoTopic": "all",
+      "storeInfoText": "TUGU MALANG · GENDING Jalan Raya Gending 50 M Barat Pabrik Sasa pas depan Puskesmas Gending selatan jalan. Buka Setiap Hari 08.00–20.30 WIB KONTAK 082379790836",
+      "linkDetails": "TikTok: belum diketahui · Penonton: 45 · Antrean: 0 · Diabaikan: 0 · Suka: 6 · Koin: 1"
+    },
+    {
+      "at": "2026-12-19T13:17:59.413Z",
+      "stage": "viewer-basket",
+      "ok": true,
+      "elapsedMs": 6706,
+      "title": "Keranjang simulasi · belum ada pesanan",
+      "message": "Produk ditambahkan ke keranjang simulasi.",
+      "items": [
+        "2 × Avocado Mini Pack · Rp 38.000"
+      ],
+      "subtotal": "Subtotal referensi Rp 38.000",
+      "cardHasAlias": false,
+      "storageKeys": [
+        "tokko.linktok.port",
+        "tokko.m5.aggregate-reports"
+      ],
+      "linkDetails": "TikTok: belum diketahui · Penonton: 45 · Antrean: 0 · Diabaikan: 2 · Suka: 9 · Koin: 1"
+    },
+    {
+      "at": "2026-12-19T13:18:35.614Z",
+      "stage": "viewer-basket-view",
+      "ok": false,
+      "elapsedMs": 25112,
+      "title": "Keranjang simulasi · belum ada pesanan",
+      "message": "Keranjang simulasi kosong.",
+      "items": [],
+      "subtotal": "Subtotal referensi Rp 0"
+    },
+    {
+      "at": "2026-12-19T13:18:48.817Z",
+      "stage": "viewer-checkout-gated",
+      "ok": true,
+      "elapsedMs": 2692,
+      "title": "Cara pemesanan",
+      "message": "Untuk cara pemesanan, silakan tanyakan kepada admin toko.",
+      "priceReviewStatus": "Harga referensi · katalog owner belum dikonfirmasi",
+      "priceReviewDisabled": true,
+      "pinStatus": "Panduan belanja nonaktif · perlu LIVE dan listing terverifikasi",
+      "pinDisabled": true
+    },
+    {
+      "at": "2026-12-19T13:18:53.421Z",
+      "stage": "comment-burst",
+      "ok": true,
+      "sent": 45,
+      "elapsedMs": 3613,
+      "queuePeak": 3,
+      "throttledComments": 15,
+      "queue": 3,
+      "aliases": 5,
+      "linkDetails": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 3 · Diabaikan: 49 · Suka: 19 · Koin: 300",
+      "sceneFailures": 0
+    },
+    {
+      "at": "2026-12-19T13:18:53.866Z",
+      "stage": "clear-queue",
+      "ok": true,
+      "linkDetails": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 49 · Suka: 19 · Koin: 300"
+    },
+    {
+      "at": "2026-12-19T13:18:54.748Z",
+      "stage": "linktok-toggle-off-on",
+      "ok": true,
+      "offStatus": "LinkTok :8080 tersambung",
+      "reconnectElapsedMs": 218,
+      "linkDetails": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 0 · Suka: 0 · Koin: 0"
+    },
+    {
+      "at": "2026-12-19T13:18:55.461Z",
+      "stage": "report-save-archive",
+      "ok": false,
+      "status": "Arsip perangkat dihapus.",
+      "saveBtn": "Simpan agregat di perangkat",
+      "storageKeys": [
+        "tokko.linktok.port"
+      ]
+    },
+    {
+      "at": "2026-12-19T13:18:56.145Z",
+      "stage": "report-export",
+      "ok": true,
+      "jsonKeys": [
+        "version",
+        "sessions"
+      ],
+      "jsonPii": {
+        "text": "{\n  \"version\": 1,\n  \"sessions\": [\n    {\n      \"events\": 12,\n      \"byName\": {\n        \"service_ack\": 5,\n        \"service_completed\": 3,\n        \"cart_draft\": 2,\n        \"product_exposure_started\": 1,\n        \"product_exposed\": 1\n      },\n      \"exposuresBySku\": {\n        \"mini-avocado\": 1,\n        \"regular-avocado\": 1\n      },\n      \"sessions\": [\n        \"session-mxufz7j8-ql5gb4\"\n      ],\n      \"note\": \"cta_displayed is a display event only; no clicks/orders/GMV derived.\"\n    }\n  ]\n}",
+        "noAlias": true,
+        "noRawComment": true,
+        "noToken": true
+      },
+      "csvPii": {
+        "text": "session,metric,key,count\r\nsession-mxufz7j8-ql5gb4,event,offer_resolved,0\r\nsession-mxufz7j8-ql5gb4,event,product_exposure_started,1\r\nsession-mxufz7j8-ql5gb4,event,product_exposed,1\r\nsession-mxufz7j8-ql5gb4,event,service_ack,5\r\nsession-mxufz7j8-ql5gb4,event,service_completed,3\r\nsession-mxufz7j8-ql5gb4,event,cta_displayed,0\r\nsession-mxufz7j8-ql5gb4,event,cart_draft,2\r\nsession-mxufz7j8-ql5gb4,event,ai_fallback,0\r\nsession-mxufz7j8-ql5gb4,sku_exposure,mini-avocado,1\r\nsession-mxufz7j8-ql5gb4,sku_exposure,regular-avocado,1\r\n",
+        "noAlias": true,
+        "noRawComment": true,
+        "noToken": true
+      },
+      "downloads": [
+        {
+          "at": "2026-12-19T13:18:55.637Z",
+          "filename": "tokko-laporan.json",
+          "failure": "canceled"
+        },
+        {
+          "at": "2026-12-19T13:18:55.925Z",
+          "filename": "tokko-laporan.csv",
+          "failure": "canceled"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-19T13:18:57.362Z",
+      "stage": "report-reset-and-archive-off",
+      "ok": false,
+      "summary": "0 peristiwa · 0 tayangan produk · 0 ringkasan keranjang",
+      "status": "Agregat sesi disimpan di perangkat.",
+      "saveBtn": "Hapus arsip perangkat",
+      "storageKeys": [
+        "tokko.linktok.port",
+        "tokko.m5.aggregate-reports"
+      ]
+    },
+    {
+      "at": "2026-12-19T13:18:57.414Z",
+      "stage": "force-product",
+      "ok": true,
+      "elapsedMs": 24,
+      "name": "Avocado",
+      "pack": "Mini Pack",
+      "price": "Rp 19.000",
+      "baseLabel": "Harga referensi pricelist",
+      "baseLabelHidden": false,
+      "imageVisible": true
+    },
+    {
+      "at": "2026-12-19T13:18:58.411Z",
+      "stage": "info-card",
+      "ok": true,
+      "text": "TUGU MALANG · GENDING Jalan Raya Gending 50 M Barat Pabrik Sasa pas depan Puskesmas Gending selatan jalan. Buka Setiap Hari 08.00–20.30 WIB KONTAK 082379790836",
+      "topic": "hours"
+    },
+    {
+      "at": "2026-12-19T13:19:03.009Z",
+      "stage": "camera-shots",
+      "ok": true,
+      "shots": [
+        {
+          "shot": "wide",
+          "label": "CAM 01 · WIDE",
+          "canvas": true
+        },
+        {
+          "shot": "cctv",
+          "label": "CAM 02 · CCTV",
+          "canvas": true
+        },
+        {
+          "shot": "cashier",
+          "label": "CAM 03 · KASIR",
+          "canvas": true
+        },
+        {
+          "shot": "shelf",
+          "label": "CAM 04 · ETALASE",
+          "canvas": true
+        },
+        {
+          "shot": "door",
+          "label": "CAM 05 · PINTU",
+          "canvas": true
+        },
+        {
+          "shot": "storage",
+          "label": "CAM 06 · GUDANG",
+          "canvas": true
+        },
+        {
+          "shot": "product",
+          "label": "CAM 07 · PRODUK",
+          "canvas": true
+        },
+        {
+          "shot": "dialogue",
+          "label": "CAM 08 · DIALOG",
+          "canvas": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-19T13:19:03.874Z",
+      "stage": "auto-toggle",
+      "ok": false,
+      "manual": "AUTO",
+      "back": "MANUAL"
+    },
+    {
+      "at": "2026-12-19T13:19:10.528Z",
+      "stage": "quality-cycle",
+      "ok": true,
+      "cycle": [
+        {
+          "label": "Grafis: Ringan",
+          "diagnostics": "28.6 FPS · Aktor 5/4 · Antrean 0, puncak 3 · Tekstur 27 · Suara Indonesia tersedia"
+        },
+        {
+          "label": "Grafis: Sedang",
+          "diagnostics": "28.4 FPS · Aktor 5/6 · Antrean 0, puncak 3 · Tekstur 27 · Suara Indonesia tersedia"
+        },
+        {
+          "label": "Grafis: Tinggi",
+          "diagnostics": "28.4 FPS · Aktor 4/8 · Antrean 0, puncak 3 · Tekstur 27 · Suara Indonesia tersedia"
+        },
+        {
+          "label": "Grafis: Otomatis (Sedang)",
+          "diagnostics": "28.5 FPS · Aktor 4/6 · Antrean 0, puncak 3 · Tekstur 27 · Suara Indonesia tersedia"
+        }
+      ],
+      "afterAuto": {
+        "label": "Grafis: Otomatis (Sedang)",
+        "diagnostics": "28.5 FPS · Aktor 4/6 · Antrean 0, puncak 3 · Tekstur 27 · Suara Indonesia tersedia"
+      }
+    },
+    {
+      "at": "2026-12-19T13:19:17.566Z",
+      "stage": "adaptive-auto-low",
+      "ok": true,
+      "triggered": true,
+      "elapsedMs": 5515,
+      "label": "Grafis: Otomatis (Ringan)",
+      "qualityDrops": 1,
+      "averageFps": 27.3,
+      "recentFps": null,
+      "p95FrameMs": 35,
+      "note": "CPU throttling 8x applied via CDP to induce <24 FPS"
+    },
+    {
+      "at": "2026-12-19T13:19:19.819Z",
+      "stage": "quality-reset",
+      "label": "Grafis: Otomatis (Sedang)"
+    },
+    {
+      "at": "2026-12-19T13:19:25.936Z",
+      "stage": "tts-audio",
+      "ok": true,
+      "soundBtn": "Suara aktif",
+      "caption": "Mbak NaraSelamat datang di toko virtual Tugu Malang.",
+      "speaker": "Mbak Nara",
+      "line": "Selamat datang di toko virtual Tugu Malang.",
+      "logAfter1200": [
+        {
+          "event": "call",
+          "text": "Selamat datang di toko virtual Tugu Malang.",
+          "lang": "id-ID",
+          "voice": "Android Text-to-Speech",
+          "at": 1797686358702
+        },
+        {
+          "event": "start",
+          "text": "Selamat datang di toko virtual Tugu Malang.",
+          "at": 1797686359838
+        }
+      ],
+      "logAfter5200": [
+        {
+          "event": "call",
+          "text": "Selamat datang di toko virtual Tugu Malang.",
+          "lang": "id-ID",
+          "voice": "Android Text-to-Speech",
+          "at": 1797686358702
+        },
+        {
+          "event": "start",
+          "text": "Selamat datang di toko virtual Tugu Malang.",
+          "at": 1797686359838
+        },
+        {
+          "event": "end",
+          "text": "Selamat datang di toko virtual Tugu Malang.",
+          "at": 1797686363075
+        }
+      ],
+      "speaking": false,
+      "note": "WebView TTS callbacks observed; audible capture in TikTok output remains a release gate."
+    },
+    {
+      "at": "2026-12-19T13:19:26.373Z",
+      "stage": "tts-mute",
+      "ok": true,
+      "soundBtn": "Suara mati"
+    },
+    {
+      "at": "2026-12-19T13:19:27.453Z",
+      "stage": "pause-resume",
+      "ok": true,
+      "pausedLabel": "Lanjut scene",
+      "resumedLabel": "Jeda scene"
+    },
+    {
+      "at": "2026-12-19T13:19:28.633Z",
+      "stage": "panic",
+      "ok": false,
+      "pauseBtn": "Lanjut scene",
+      "soundBtn": "Suara mati",
+      "captionVisible": true,
+      "commerceVisible": false,
+      "aiState": "· Lokal",
+      "storeInfoVisible": true,
+      "linkDetails": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 1 · Suka: 7 · Koin: 2"
+    },
+    {
+      "at": "2026-12-19T13:19:30.876Z",
+      "stage": "takeover",
+      "ok": true,
+      "takeover": {
+        "clean": true,
+        "pause": "Lanjut scene",
+        "auto": "MANUAL",
+        "bodyClass": "clean"
+      },
+      "afterTap": {
+        "clean": false,
+        "bodyClass": ""
+      }
+    },
+    {
+      "at": "2026-12-19T13:19:37.149Z",
+      "stage": "background-foreground",
+      "ok": false,
+      "taskId": "51053",
+      "preBg": {
+        "visibility": "visible",
+        "linkStatus": "LinkTok :8080 tersambung",
+        "linkDetails": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 2 · Suka: 7 · Koin: 2"
+      },
+      "background": {
+        "visibility": "visible",
+        "hidden": false,
+        "url": "http://127.0.0.1:8080/scene/"
+      },
+      "fgElapsedMs": 12,
+      "wsResumeElapsedMs": 22,
+      "bringBack": "Activity manager is not in lockTaskMode",
+      "after": {
+        "visibility": "visible",
+        "linkStatus": "LinkTok :8080 tersambung",
+        "linkDetails": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 3 · Suka: 7 · Koin: 2",
+        "status": "TOKO VIRTUAL · LINKTOK"
+      },
+      "diagnostics": {
+        "reconnects": 1,
+        "averageFps": 26.7,
+        "recentFps": null,
+        "queue": 0
+      }
+    },
+    {
+      "at": "2026-12-19T13:19:42.709Z",
+      "stage": "webgl-context-loss",
+      "ok": true,
+      "loseOk": true,
+      "elapsedMs": 79,
+      "fallbackTitle": "Rendering 3D tidak tersedia",
+      "fallbackMessage": "Konteks 3D terputus. Menunggu pemulihan perangkat grafis.",
+      "fallbackProduct": "Avocado · Mini Pack · Harga referensi Rp 19.000",
+      "fallbackStore": "Jalan Raya Gending, 50 M Barat Pabrik Sasa, pas depan Puskesmas Gending, selatan jalan. · Buka Setiap Hari 08.00–20.30 WIB",
+      "fallbackCatalogHidden": false,
+      "webgl": "fallback",
+      "contextLosses": 1,
+      "loopActive": false
+    },
+    {
+      "at": "2026-12-19T13:19:44.780Z",
+      "stage": "webgl-context-restore",
+      "ok": true,
+      "elapsedMs": 751,
+      "errorVisible": false,
+      "pauseBtn": "Lanjut scene",
+      "notice": "25.6 FPS · Aktor 4/4 · Antrean 0, puncak 3 · Tekstur 27 · Suara Indonesia tersedia",
+      "webgl": "active",
+      "contextLosses": 1,
+      "contextRestores": 1,
+      "loopActive": true
+    },
+    {
+      "at": "2026-12-19T13:19:47.544Z",
+      "stage": "post-restore-resume",
+      "ok": true,
+      "pauseBtn": "Jeda scene",
+      "diagnostics": {
+        "averageFps": 25.6,
+        "recentFps": null,
+        "loopActive": true,
+        "activeActors": 4,
+        "actorCap": 4,
+        "textures": 26,
+        "geometries": 132
+      }
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "requestFailures": [],
+  "externalRequests": [],
+  "dialogs": [
+    {
+      "at": "2026-12-19T13:18:54.775Z",
+      "type": "confirm",
+      "message": "Ubah penyimpanan laporan agregat di perangkat ini?"
+    },
+    {
+      "at": "2026-12-19T13:18:55.498Z",
+      "type": "confirm",
+      "message": "Unduh laporan agregat sebagai JSON?"
+    },
+    {
+      "at": "2026-12-19T13:18:55.842Z",
+      "type": "confirm",
+      "message": "Unduh laporan agregat sebagai CSV?"
+    },
+    {
+      "at": "2026-12-19T13:18:56.155Z",
+      "type": "confirm",
+      "message": "Hapus laporan agregat sesi dan arsip perangkat?"
+    },
+    {
+      "at": "2026-12-19T13:18:56.762Z",
+      "type": "confirm",
+      "message": "Ubah penyimpanan laporan agregat di perangkat ini?"
+    }
+  ],
+  "downloads": [
+    {
+      "at": "2026-12-19T13:17:36.002Z",
+      "filename": "tokko-diagnostik.json",
+      "failure": "canceled"
+    },
+    {
+      "at": "2026-12-19T13:18:53.362Z",
+      "filename": "tokko-diagnostik.json",
+      "failure": "canceled"
+    },
+    {
+      "at": "2026-12-19T13:18:55.637Z",
+      "filename": "tokko-laporan.json",
+      "failure": "canceled"
+    },
+    {
+      "at": "2026-12-19T13:18:55.925Z",
+      "filename": "tokko-laporan.csv",
+      "failure": "canceled"
+    },
+    {
+      "at": "2026-12-19T13:19:17.140Z",
+      "filename": "tokko-diagnostik.json",
+      "failure": "canceled"
+    },
+    {
+      "at": "2026-12-19T13:19:37.090Z",
+      "filename": "tokko-diagnostik.json",
+      "failure": "canceled"
+    },
+    {
+      "at": "2026-12-19T13:19:42.657Z",
+      "filename": "tokko-diagnostik.json",
+      "failure": "canceled"
+    },
+    {
+      "at": "2026-12-19T13:19:44.722Z",
+      "filename": "tokko-diagnostik.json",
+      "failure": "canceled"
+    },
+    {
+      "at": "2026-12-19T13:19:47.323Z",
+      "filename": "tokko-diagnostik.json",
+      "failure": "canceled"
+    }
+  ],
+  "screenshots": [
+    "device-m6-baseline.png",
+    "device-m6-baseline-phone.png",
+    "device-m6-linktok-connected.png",
+    "device-m6-viewer-storeinfo.png",
+    "device-m6-basket.png",
+    "device-m6-checkout-gated.png",
+    "device-m6-product.png",
+    "device-m6-storeinfo.png",
+    "device-m6-quality-auto.png",
+    "device-m6-sound-on.png",
+    "device-m6-panic.png",
+    "device-m6-foreground-resumed.png",
+    "device-m6-webgl-fallback.png",
+    "device-m6-restored.png"
+  ],
+  "finishedAt": "2026-12-19T13:19:48.104Z",
+  "summary": {
+    "totalStages": 30,
+    "failedStages": [
+      "viewer-storeinfo",
+      "viewer-basket-view",
+      "report-save-archive",
+      "report-reset-and-archive-off",
+      "auto-toggle",
+      "panic",
+      "background-foreground"
+    ],
+    "pageErrors": 0,
+    "consoleErrors": 0,
+    "consoleWarnings": 0,
+    "requestFailures": 0,
+    "externalRequests": 0
+  }
+}
