@@ -168,19 +168,22 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
   const freshAliases = aliases.all()
     .filter((r) => r.proxySlot !== null && ctx.nowMs - r.lastSeenAt <= store.viewerAliasTtlMs)
     .sort((a, b) => b.lastSeenAt - a.lastSeenAt);
-  let wantedProxySlots = new Set<string>();
+  const wantedProxySlots = new Set<string>();
   if (!freshEmpty) {
     const limit = positiveRoom
       ? Math.min(positiveRoom ? (state.audience.roomCount ?? 0) : 0, cfg.maxViewerProxies, freshAliases.length)
       : Math.min(cfg.maxViewerProxies, freshAliases.length);
-    for (const rec of freshAliases.slice(0, limit)) wantedProxySlots.add(rec.proxySlot!);
+    for (const rec of freshAliases.slice(0, limit)) {
+      const slot = actors[rec.proxySlot!];
+      if (slot?.lifecycle === 'inactive' || slot?.viewerAlias === rec.alias) wantedProxySlots.add(rec.proxySlot!);
+    }
   }
 
   // Keep proxy aliases attached to their slots while wanted (join/comment already set viewerAlias).
   for (const rec of freshAliases) {
     const a = actors[rec.proxySlot!];
     if (a && a.role === charactersVisitorRole(ctx.characters) && a.viewerAlias !== rec.alias && a.lifecycle === 'inactive') {
-      actors[rec.proxySlot!] = { ...a, viewerAlias: rec.alias };
+      actors[rec.proxySlot!] = { ...a, viewerAlias: rec.alias, proxySeenAt: rec.lastSeenAt };
       changed = true;
     }
   }

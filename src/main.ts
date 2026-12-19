@@ -1,5 +1,5 @@
 import type {
-  CameraShotId, LinkTokEvent, PopulationEvent, Product, QualityTier, SanitizedIntent, ScenePlan, ValidationContext, WorldState,
+  CameraShotId, PopulationEvent, Product, QualityTier, SanitizedIntent, ScenePlan, ValidationContext, WorldState,
 } from './config/types';
 import { loadData, type LoadedData } from './config/loadData';
 import { StoreRenderer } from './rendering/storeRenderer';
@@ -13,6 +13,7 @@ import type { CommerceAnswer } from './commerce/resolver';
 import { AliasRegistry, advanceSimTime, createInitialState, reduce, type DomainAction, type ReducerEnv } from './core/reducer';
 import { parseLinkTokEvent, type ParseResult } from './linktok/parser';
 import { LinkTokClient } from './linktok/client';
+import { LinkTokReactions } from './linktok/reactions';
 import { LocalPlanner, type LocalKind } from './director/localPlanner';
 import { LocalScheduler } from './director/localScheduler';
 import { validateScenePlan } from './director/sceneValidator';
@@ -30,6 +31,15 @@ class Runtime {
   readonly resolvedOffers = new Map<string, ResolvedOffer>();
   lastAnswer: CommerceAnswer | null = null;
   private nextInfoCardTimeout = 0;
+  private infoCardHideTimeout = 0;
+  private initialInfoTimeout = 0;
+  private startHintTimeout = 0;
+  private readonly lifecycle = new AbortController();
+  private viewerService = false;
+  private manualRequest = 0;
+  private reactions = new LinkTokReactions();
+  private invalidEvents = 0;
+  private rejectedComments = 0;
   /** Last served intent class (for reporting aggregates; never raw text). */
   private currentIntentClass = 'ambient';
   readonly scheduler: LocalScheduler;
@@ -73,6 +83,7 @@ class Runtime {
     const productLookup = new Map<string, Product>();
     for (const p of catalog.products) productLookup.set(p.id, p);
     this.ui.productLookup = productLookup;
+    this.ui.setProducts(catalog.products);
     this.productLookup = productLookup;
     this.aliasRegistry = new AliasRegistry(store.maxAliasRecords, store.viewerAliasTtlMs, store.population.maxViewerProxies);
     this.reducerEnv = { store, characters, aliasRegistry: this.aliasRegistry, paused: false };
@@ -137,13 +148,15 @@ class Runtime {
 
     this.linktok = new LinkTokClient({
       onStatus: (text) => this.ui.setStatusText(text),
-      onOpen: (port) => {
-        this.ui.setWsUi(true, `Terhubung ke LinkTok :${port} • simulasi visual`);
-        this.dispatch({ type: 'set_ws', state: 'open', nowMs: performance.now() });
-      },
-      onClose: () => {
-        this.ui.setWsUi(false);
-        this.dispatch({ type: 'set_ws', state: 'closed', nowMs: performance.now() });
+      onState: (state) => {
+        this.dispatch({ type: 'set_ws', state, nowMs: performance.now() });
+        this.ui.setWsUi(this.linktok.isEnabled);
+        this.ui.clearNotice();
+        if (this.viewerService) this.currentAbort?.abort();
+        this.updateLinkUi();
+        if (state === 'open' && !this.paused) {
+          this.ui.showNotice(`Ketik ${this.data.store.defaults.commentPrefix} di awal pertanyaan.`);
+        }
       },
       onEvent: (result) => this.handleLinkTokResult(result),
     });
@@ -161,12 +174,12 @@ class Runtime {
     this.renderer.render();
     this.ui.hideLoad();
     this.ui.showControls();
-    window.setTimeout(() => this.ui.fadeStartHint(), 5500);
-    window.setTimeout(() => {
-      if (!this.paused && this.renderer.cameraRig.auto && this.renderer.cameraRig.activeShot === 'wide') {
+    this.startHintTimeout = window.setTimeout(() => this.ui.fadeStartHint(), 5500);
+    this.initialInfoTimeout = window.setTimeout(() => {
+      if (!this.paused && !this.currentPlanPromise && this.renderer.cameraRig.auto && this.renderer.cameraRig.activeShot === 'wide') {
         const answer = resolveStoreInfo(this.data.store.storeInfo, 'all');
         this.ui.showStoreInfo(answer, 'all');
-        window.setTimeout(() => this.ui.clearStoreInfo(), 7000);
+        this.deferInfoHide(7000);
       }
     }, 4000);
     // docs/11: info toko card periodically every 2–4 min (owner interval).
@@ -177,8 +190,10 @@ class Runtime {
       if (r.width < 1 || r.height < 1) return;
       this.renderer.resize(r.width, r.height);
     };
-    window.addEventListener('resize', resize);
-    new ResizeObserver(resize).observe(this.ui.stage);
+    window.addEventListener('resize', resize, { signal: this.lifecycle.signal });
+    const observer = new ResizeObserver(resize);
+    observer.observe(this.ui.stage);
+    this.lifecycle.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
     requestAnimationFrame((now) => this.loop(now));
   }
 
@@ -189,32 +204,60 @@ class Runtime {
     window.clearTimeout(this.nextInfoCardTimeout);
     this.nextInfoCardTimeout = window.setTimeout(() => {
       if (!this.disposed) {
-        if (this.paused || !this.renderer.cameraRig.auto) {
+        if (this.paused || this.currentPlanPromise || !this.renderer.cameraRig.auto) {
           this.scheduleInfoCard();
           return;
         }
         const answer = resolveStoreInfo(this.data.store.storeInfo, 'all');
         this.ui.showStoreInfo(answer, 'all');
-        window.setTimeout(() => this.ui.clearStoreInfo(), 8000);
+        this.deferInfoHide(8000);
         this.scheduleInfoCard();
       }
     }, Math.round(delay));
   }
 
+  private deferInfoHide(delay: number): void {
+    clearTimeout(this.infoCardHideTimeout);
+    this.infoCardHideTimeout = window.setTimeout(() => this.ui.clearStoreInfo(), delay);
+  }
+
   private installWindowHooks(): void {
-    window.addEventListener('pagehide', () => {
-      if (this.linktok.isEnabled) this.linktok.stop();
+    const options = { signal: this.lifecycle.signal };
+    let restoreLinkTok = false;
+    window.addEventListener('pagehide', (event) => {
+      restoreLinkTok = event.persisted && this.linktok.isEnabled;
+      this.linktok.stop();
+      this.currentAbort?.abort();
       this.speech.cancel();
-    });
+      if (!event.persisted) this.dispose();
+    }, options);
+    window.addEventListener('pageshow', () => {
+      this.lastFrame = performance.now();
+      if (restoreLinkTok) this.linktok.start();
+      restoreLinkTok = false;
+    }, options);
     document.addEventListener('visibilitychange', () => {
       this.lastFrame = performance.now();
       if (document.hidden) this.speech.cancel();
-    });
+    }, options);
     this.renderer.renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
-      this.paused = true;
+      this.panic();
+      this.linktok.stop();
       this.ui.showError('Konteks 3D terputus. Muat ulang halaman untuk memulihkan scene.');
-    });
+    }, options);
+  }
+
+  private dispose(): void {
+    this.disposed = true;
+    this.lifecycle.abort();
+    clearTimeout(this.startHintTimeout);
+    clearTimeout(this.initialInfoTimeout);
+    clearTimeout(this.nextInfoCardTimeout);
+    clearTimeout(this.infoCardHideTimeout);
+    this.ui.dispose();
+    this.speech.dispose();
+    this.renderer.dispose();
   }
 
   dispatch(action: DomainAction): ReturnType<typeof reduce> {
@@ -282,10 +325,13 @@ class Runtime {
     if (!this.paused) {
       this.simTime += dt;
       this.state = advanceSimTime(this.state, this.simTime * 1000);
-      if (now - this.lastTickWall > 1000) {
-        this.lastTickWall = now;
-        this.state = this.dispatch({ type: 'tick', nowMs: performance.now(), simTimeMs: this.simTime * 1000 }).state;
-      }
+    }
+    if (now - this.lastTickWall >= 1000) {
+      this.lastTickWall = now;
+      this.dispatch({ type: 'tick', nowMs: now, simTimeMs: this.simTime * 1000 });
+      this.updateLinkUi();
+    }
+    if (!this.paused) {
       this.renderer.actors.ambientTick(this.simTime, this.renderer.cameraRig.activeShot);
       this.renderer.update(dt, this.simTime);
       this.directorTick();
@@ -308,6 +354,7 @@ class Runtime {
     }
     const propHome: Record<string, string> = {};
     for (const p of store.props) propHome[p.id] = p.home;
+    const offerStep = plan.steps.find((step) => step.action === 'offer' && 'offerId' in step);
     return {
       expectedRequestId: plan.requestId,
       expectedWorldRevision: plan.worldRevision,
@@ -320,7 +367,7 @@ class Runtime {
       propHome,
       phoneAt: propHome.phone,
       offerIds: [...this.resolvedOffers.keys()],
-      resolvedOffer: this.resolvedOffers.values().next().value,
+      resolvedOffer: offerStep && 'offerId' in offerStep ? this.resolvedOffers.get(offerStep.offerId) : undefined,
       maxActors: this.state.population.cap,
       cameraIds: store.cameras.map((c) => c.id),
       waypoints: store.waypoints.map((w) => w.id),
@@ -333,30 +380,41 @@ class Runtime {
     };
   }
 
-  startPlan(plan: ScenePlan): boolean {
+  startPlan(plan: ScenePlan, source: 'director' | 'operator' | 'viewer' = 'director'): boolean {
+    if (this.paused || this.disposed || this.currentPlanPromise) return false;
     const check = validateScenePlan(plan, this.validationContext(plan));
     if (!check.ok) {
       console.warn(`[director] rejected ${plan.sceneId} (${check.stage}): ${check.reason}`);
       return false;
     }
-    if (this.currentAbort) this.currentAbort.abort();
+    const viewerService = source === 'viewer';
+    this.viewerService = viewerService;
+    clearTimeout(this.infoCardHideTimeout);
+    this.ui.clearStoreInfo();
     const abort = new AbortController();
     this.currentAbort = abort;
     this.currentSceneId = plan.sceneId;
     const deadlineMs = this.simTime * 1000 + plan.steps.reduce((s, st) => s + st.timeoutMs, 0);
     this.dispatch({ type: 'start_scene', sceneId: plan.sceneId, deadlineMs, actors: Object.keys(plan.actorGenerations) });
-    const planKind = plan.planKind;
+    const intentClass = this.currentIntentClass;
     const startedAt = this.simTime * 1000;
-    const offerSkus = plan.steps.flatMap((st) => (st.action === 'offer' && 'skuIds' in st ? st.skuIds : []));
-    const promise = this.executor.execute(plan, abort.signal).then((outcome) => {
+    const offerSkus = plan.steps.flatMap((step) => {
+      if (step.action !== 'offer') return [];
+      if ('skuIds' in step) return step.skuIds;
+      return this.resolvedOffers.get(step.offerId)?.items.map((item) => item.skuId) ?? [];
+    });
+    const promise = this.executor.execute(
+      plan, abort.signal, () => source === 'director' && this.state.pendingComments.length > 0,
+    ).then((outcome) => {
       if (this.currentAbort === abort) {
         this.currentAbort = null;
         this.currentSceneId = null;
         this.currentPlanPromise = null;
+        this.viewerService = false;
         this.dispatch({ type: 'finish_scene', sceneId: plan.sceneId });
         this.scheduler.noteFinished(this.simTime);
-        if (planKind === 'service' || planKind === 'social') {
-          this.reporting.serviceCompleted(this.currentIntentClass, this.simTime * 1000 - startedAt, this.simTime * 1000, offerSkus.length ? offerSkus : undefined);
+        if (viewerService && outcome.status === 'completed') {
+          this.reporting.serviceCompleted(intentClass, this.simTime * 1000 - startedAt, this.simTime * 1000, offerSkus.length ? offerSkus : undefined);
         }
       }
       if (outcome.status === 'failed') console.warn(`[scene] ${plan.sceneId} failed: ${outcome.reason}`);
@@ -367,19 +425,20 @@ class Runtime {
 
   private serveIntent(intent: SanitizedIntent): void {
     if (this.paused) return;
-    this.dispatch({ type: 'consume_comment', id: intent.id });
+    this.dispatch({ type: 'consume_comment', id: intent.id, nowMs: performance.now() });
+    this.updateLinkUi();
     const requestId = this.planner.nextRequestId();
     const atMs = this.simTime * 1000;
     this.currentIntentClass = intent.kind;
     this.reporting.serviceAck(intent.kind, atMs);
     if (intent.kind === 'store_info') {
       const plan = this.planner.buildStoreInfo(this.state, requestId, intent.topic ?? 'all');
-      this.startPlan(plan);
+      this.startPlan(plan, 'viewer');
       return;
     }
     let enriched = intent;
     if (!intent.service) {
-      enriched = { ...intent, service: this.planner.resolveIntent(intent) };
+      enriched = { ...intent, service: this.planner.resolveIntent(intent, requestId) };
     }
     const draft = enriched.service!;
     this.lastAnswer = { kind: draft.kind as CommerceAnswer['kind'], speech: draft.speech, offers: draft.offers, notes: draft.notes };
@@ -393,7 +452,7 @@ class Runtime {
       this.resolvedOffers.delete(first);
     }
     const plan = this.planner.buildService(this.state, requestId, enriched);
-    this.startPlan(plan);
+    this.startPlan(plan, 'viewer');
   }
 
   private directorTick(): void {
@@ -407,6 +466,7 @@ class Runtime {
     if (this.simTime < this.nextDecisionAt) return;
     const pick = this.scheduler.pick(this.state, this.simTime, this.planner);
     if (!pick) return;
+    this.currentIntentClass = 'ambient';
     this.startPlan(pick.plan);
   }
 
@@ -417,14 +477,57 @@ class Runtime {
     this.ui.setAutoUi(true);
     this.nextDecisionAt = this.simTime + 10;
     this.scheduler.nextAt = this.simTime + 10;
-    const plan = this.planner.build(kind, this.state, query);
-    this.startPlan(plan);
+    this.runManual(() => this.planner.build(kind, this.state, query));
+  }
+
+  forceProduct(sku: string): void {
+    const product = this.productLookup.get(sku);
+    if (!product) return;
+    this.runManual(() => this.planner.buildForcedProduct(this.state, product));
+  }
+
+  private runManual(build: () => ScenePlan): void {
+    if (this.paused || this.disposed) return;
+    const request = ++this.manualRequest;
+    const start = (): void => {
+      if (request === this.manualRequest && !this.paused && !this.disposed) {
+        this.currentIntentClass = 'ambient';
+        this.startPlan(build(), 'operator');
+      }
+    };
+    if (this.currentPlanPromise) {
+      this.currentAbort?.abort();
+      void this.currentPlanPromise.then(start);
+    } else {
+      start();
+    }
+  }
+
+  skipScene(): void {
+    this.manualRequest++;
+    this.currentAbort?.abort();
+  }
+
+  clearQueue(): void {
+    this.dispatch({ type: 'clear_comments', nowMs: performance.now() });
+    this.ui.clearNotice();
+    this.updateLinkUi();
+  }
+
+  panic(): void {
+    this.setPaused(true);
+    this.clearQueue();
+    this.speech.setEnabled(false);
+    this.ui.setSoundUi(false);
+    this.renderer.setShot('wide', this.simTime, false);
+    this.ui.setShotLabel('wide');
   }
 
   setShot(id: CameraShotId, manual = true): void {
     this.renderer.setShot(id, this.simTime, manual);
     this.ui.setShotLabel(id);
     if (manual) {
+      this.skipScene();
       this.renderer.cameraRig.auto = false;
       this.ui.setAutoUi(false);
       this.ui.hideCaption();
@@ -448,6 +551,7 @@ class Runtime {
   }
 
   onSoundToggle(): void {
+    if (this.paused) return;
     const on = !this.speech.isEnabled;
     this.speech.setEnabled(on);
     this.ui.setSoundUi(on);
@@ -466,11 +570,11 @@ class Runtime {
   setPaused(value: boolean): void {
     if (value === this.paused) return;
     this.paused = value;
-    this.reducerEnv.paused = value;
-    this.dispatch({ type: 'set_paused', paused: value });
+    this.dispatch({ type: 'set_paused', paused: value, nowMs: performance.now() });
     this.ui.setPausedUi(value);
     if (value) {
-      this.currentAbort?.abort();
+      this.skipScene();
+      this.ui.clearNotice();
       this.speech.cancel();
       this.ui.hideCaption();
       this.ui.clearProduct();
@@ -496,31 +600,64 @@ class Runtime {
   }
 
   onWsToggle(): void {
-    if (this.linktok.isEnabled) {
-      this.linktok.stop();
-    } else {
-      this.dispatch({ type: 'set_ws', state: 'connecting', nowMs: performance.now() });
-      this.linktok.start();
-    }
+    this.reactions = new LinkTokReactions();
+    this.invalidEvents = 0;
+    this.rejectedComments = 0;
+    if (this.linktok.isEnabled) this.linktok.stop();
+    else this.linktok.start();
+  }
+
+  private updateLinkUi(): void {
+    const { audience, connection, pendingComments } = this.state;
+    const mode = !this.linktok.isEnabled ? 'DEMO'
+      : connection.upstream === 'connected' ? 'LIVE LINKTOK' : 'LINKTOK';
+    this.ui.setDemoStatus(`TOKO VIRTUAL · ${mode}`);
+    const upstreamLabels = { unknown: 'belum diketahui', connected: 'terhubung', disconnected: 'terputus' };
+    const room = audience.roomCount === null ? 'belum diketahui' : String(audience.roomCount);
+    const { likes, totalCoins } = this.reactions.snapshot();
+    this.ui.setLinkDetails(
+      `TikTok: ${this.linktok.isEnabled ? upstreamLabels[connection.upstream] : 'demo lokal'} · Penonton: ${room}`
+      + ` · Antrean: ${pendingComments.length} · Diabaikan: ${this.invalidEvents + this.rejectedComments}`
+      + ` · Suka: ${likes} · Koin: ${totalCoins}`,
+    );
   }
 
   ingestLinkTok(raw: unknown): ParseResult {
+    if (this.linktok.isEnabled) return { ok: false, kind: 'invalid', reason: 'demo disabled in LinkTok mode' };
     const result = parseLinkTokEvent(raw);
     this.handleLinkTokResult(result);
     return result;
   }
 
   private handleLinkTokResult(result: ParseResult): void {
-    if (!result.ok) return;
-    const event: LinkTokEvent = result.event;
-    const out = this.dispatch({ type: 'linktok', event, receivedAt: performance.now() });
+    if (!result.ok) {
+      this.invalidEvents++;
+      return;
+    }
+    const event = result.event;
+    const receivedAt = performance.now();
+    const out = this.dispatch({ type: 'linktok', event, receivedAt });
+    if (event.type === 'status') {
+      if (this.state.connection.upstream === 'disconnected') {
+        if (this.viewerService) this.currentAbort?.abort();
+        this.ui.clearNotice();
+      }
+      this.updateLinkUi();
+    }
+    if (event.type === 'gift' || event.type === 'like' || event.type === 'follow' || event.type === 'share') {
+      const notice = this.reactions.receive(event, receivedAt, !this.paused && !this.viewerService
+        && this.state.pendingComments.length === 0);
+      if (notice) this.ui.showNotice(notice);
+    }
     for (const ev of out.events) {
+      if (ev.kind === 'comment_rejected') this.rejectedComments++;
       if (ev.kind === 'comment_accepted') {
+        this.ui.showNotice('Pertanyaan diterima.');
         this.renderer.cameraRig.auto = true;
         this.renderer.cameraRig.shotLockUntil = 0;
         this.ui.setAutoUi(true);
         this.nextDecisionAt = this.simTime + 10;
-        this.serveIntent(ev.intent);
+        if (!this.currentPlanPromise) this.serveIntent(ev.intent);
       }
     }
   }
@@ -561,6 +698,10 @@ async function boot(): Promise<void> {
       runtime?.ingestLinkTok({ type: 'comment', username: '@demo_ui', message });
     },
     onWsToggle: () => runtime?.onWsToggle(),
+    onForceSku: (sku) => runtime?.forceProduct(sku),
+    onSkip: () => runtime?.skipScene(),
+    onClearQueue: () => runtime?.clearQueue(),
+    onPanic: () => runtime?.panic(),
   };
   const ui = new OperatorUi(data.store, callbacks);
   try {

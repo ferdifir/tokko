@@ -1,9 +1,9 @@
 {
   "name": "tugu-malang-living-store",
-  "version": "0.2.0-m2",
+  "version": "0.2.0-m3",
   "private": true,
   "type": "module",
-  "description": "Tugu Malang AI Living Store — M0 foundation with approved V2 visual parity",
+  "description": "Tugu Malang AI Living Store — M3 LinkTok interaction with approved V2 visual parity",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

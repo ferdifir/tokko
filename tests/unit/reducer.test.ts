@@ -37,10 +37,24 @@ describe('WorldState single-writer reducer', () => {
     // stale room after 30s with no recent activity -> UNKNOWN
     state = apply(state, { type: 'tick', nowMs: 40000 }, env).state;
     expect(state.mode).toBe('UNKNOWN');
+    expect(state.audience.roomCount).toBeNull();
 
     state = apply(state, { type: 'set_paused', paused: true }, env).state;
     expect(state.mode).toBe('PAUSED');
     expect(env.paused).toBe(true);
+  });
+
+  it('infers passive activity from an unprefixed comment without creating an avatar or room count', () => {
+    const { env, alias } = envWith();
+    const initial = createInitialState(store, characters, catalog, 'live-observe');
+    const { state } = apply(initial, { type: 'set_ws', state: 'open', nowMs: 0 }, env);
+    const out = apply(state, {
+      type: 'linktok', event: { type: 'comment', username: '@viewer', message: 'halo' }, receivedAt: 500,
+    }, env);
+    expect(out.state.mode).toBe('OBSERVE');
+    expect(out.state.audience.roomCount).toBeNull();
+    expect(out.state.pendingComments).toHaveLength(0);
+    expect(alias.size).toBe(0);
   });
 
   it('disconnect clears room count instead of faking zero', () => {
@@ -84,6 +98,30 @@ describe('WorldState single-writer reducer', () => {
     }
     expect(state.pendingComments.length).toBeLessThanOrEqual(store.defaults.maxPendingComments);
     expect(state.pendingComments.length).toBe(20);
+  });
+
+  it('enforces cooldown after dequeue and drops audience and work on transport loss', () => {
+    const { env, alias } = envWith();
+    let state = createInitialState(store, characters, catalog, 'live-queue');
+    const receive = (event: LinkTokEvent, receivedAt: number) => {
+      const out = apply(state, { type: 'linktok', event, receivedAt }, env);
+      state = out.state;
+      return out;
+    };
+    const comment = { type: 'comment', username: '@dewi', message: '.. halo' } as const;
+    receive({ type: 'room', count: 4 }, 500);
+    receive(comment, 1000);
+    state = apply(state, { type: 'consume_comment', id: state.pendingComments[0]!.id, nowMs: 1000 }, env).state;
+    expect(receive(comment, 1500).events).toEqual([{ kind: 'comment_rejected', reason: 'viewer cooldown' }]);
+    receive(comment, 11000);
+    expect(receive(comment, 21000).events).toEqual([{ kind: 'comment_rejected', reason: 'viewer cooldown' }]);
+    expect(state.pendingComments).toHaveLength(1);
+
+    state = apply(state, { type: 'set_ws', state: 'closed', nowMs: 21001 }, env).state;
+    expect(state.mode).toBe('UNKNOWN');
+    expect(state.audience).toEqual({ roomCount: null, roomReceivedAt: null, lastEventAt: null });
+    expect(state.pendingComments).toHaveLength(0);
+    expect(alias.size).toBe(0);
   });
 
   it('tracks one alias per username, TTL cleanup and max record cap', () => {

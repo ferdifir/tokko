@@ -312,13 +312,16 @@ export class LocalPlanner {
    * (docs/06). The returned draft is attached to the queued intent and the plan
    * uses only its resolved offers (never model-invented prices).
    */
-  resolveIntent(intent: Pick<SanitizedIntent, 'query' | 'kind' | 'budgetIDR'>): SanitizedIntent['service'] {
+  resolveIntent(
+    intent: Pick<SanitizedIntent, 'query' | 'kind' | 'budgetIDR'>,
+    requestId = this.nextRequestId(),
+  ): SanitizedIntent['service'] {
     const answer = this.resolver.resolve(intent);
     return {
       kind: intent.kind,
       speech: answer.speech,
       extraLines: answer.extraLines ?? [],
-      offers: answer.offers,
+      offers: answer.offers.map((offer, index) => ({ ...offer, id: `offer-${requestId}-${index}` })),
       notes: answer.notes as SanitizedIntent['service'] extends infer S ? S extends { notes: infer N } ? N : never : never,
       createdAt: Date.now(),
     };
@@ -330,12 +333,10 @@ export class LocalPlanner {
    * validator re-checks price consistency against the catalog snapshot.
    */
   buildService(state: WorldState, requestId: string, intent: SanitizedIntent): ScenePlan {
-    const draft = intent.service ?? this.resolveIntent(intent)!;
+    const draft = intent.service ?? this.resolveIntent(intent, requestId)!;
     const steps: SceneStep[] = [];
     const kind = draft.kind;
     if (kind === 'store_info') return this.buildStoreInfo(state, requestId, intent.topic ?? 'all');
-    const greeting = intent.viewerAlias ? `${intent.viewerAlias.split(' ')[0]} ${intent.viewerAlias.split(' ')[1] ?? ''}`.trim() : '';
-    void greeting;
     if (kind === 'greeting' || kind === 'social') {
       steps.push({ action: 'camera', timeoutMs: 1000, shot: 'cashier', targetId: 'kasir', durationMs: 500 });
       steps.push({ action: 'animate', timeoutMs: 1200, actorId: 'kasir', animation: 'wave', durationMs: 800 });
@@ -368,12 +369,11 @@ export class LocalPlanner {
     }
     if (primary) {
       steps.push({ action: 'camera', timeoutMs: 1000, shot: 'product', targetId: 'promo_table', durationMs: 500 });
-      const skuIds = primary.items.slice(0, 3).map((i) => i.skuId);
       steps.push({
         action: 'offer',
         timeoutMs: 9000,
         actorId: 'kasir',
-        skuIds,
+        offerId: primary.id,
         style: primary.items.length > 1 ? 'compare' : 'detail',
       });
     }
@@ -466,6 +466,24 @@ export class LocalPlanner {
     }
     steps.push({ action: 'exit', timeoutMs: 14000, actorId: 'kurir' });
     return this.finish(state, requestId, 'delivery', 'Kurir datang', 'Kurir fiksi membawa paket demo ke gudang; bukan klaim restock nyata.', steps.slice(0, 8));
+  }
+
+  buildObservation(state: WorldState, requestId: string): ScenePlan {
+    return this.finish(state, requestId, 'browse', 'Suasana etalase', 'Kamera memperlihatkan aktivitas ilustratif toko.', [
+      { action: 'camera', timeoutMs: 800, shot: 'cctv', durationMs: 500 },
+      { action: 'wait', timeoutMs: 4500, durationMs: 4000 },
+      { action: 'camera', timeoutMs: 800, shot: 'shelf', durationMs: 500 },
+      { action: 'wait', timeoutMs: 3500, durationMs: 3000 },
+      { action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 },
+    ]);
+  }
+
+  buildForcedProduct(state: WorldState, product: Product): ScenePlan {
+    return this.finish(state, this.nextRequestId(), 'promo', 'Pilihan operator', 'Menampilkan satu produk dari katalog.', [
+      { action: 'camera', timeoutMs: 800, shot: 'product', targetId: 'promo_table', durationMs: 500 },
+      { action: 'offer', timeoutMs: 9000, actorId: 'kasir', skuIds: [product.id], style: 'detail' },
+      { action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 },
+    ]);
   }
 
   buildBrowse(state: WorldState, requestId: string): ScenePlan {

@@ -56,3 +56,12 @@ Use test commands only on explicit operator/test button, never on live automatic
 
 ## Population controller link
 Presence adapter only submits normalized facts/requests. It never creates mesh or tells AI what a viewer physically did. docs/11 controls cast movement, entry/exit, occupancy, distinct NPC roles and generation. No fabricated event types; population fixture domain controls are QA-only, not LinkTok messages.
+
+
+## Operasi M3 di HP
+
+1. Ekstrak ZIP M3 dan impor `index.html`, `assets/`, dan `data/` sebagai satu build. Buka `/scene/` pada port aktual LinkTok, lalu pilih mode WebSocket di LinkTok.
+2. Ketuk panggung, buka menu **Kamera ☰**, lalu pilih **LinkTok: hubungkan**. Label **LINKTOK** berarti mode koneksi aktif. Label **LIVE LINKTOK** tampil setelah LinkTok mengirim status upstream `connected`. Saat belum ada room yang baru, panel menampilkan **belum diketahui**.
+3. Uji delapan tipe event dari halaman uji LinkTok. Coba room nol dan positif, join berulang, komentar dengan dan tanpa awalan `..`, lalu putuskan dan jalankan ulang server. Panggung tetap berjalan saat sambungan hilang. Jika port berubah dan perlu memuat ulang halaman, buka URL scene pada port baru.
+4. Untuk mengambil alih, pilih **Hentikan panggung** agar adegan, audio, overlay, dan antrean langsung berhenti. **Lanjut scene** mengaktifkan adegan kembali. Suara diaktifkan secara terpisah. Operator juga bisa melewati satu adegan, mengosongkan antrean, atau memilih SKU yang tepat dari katalog. Nama akun tidak ditampilkan.
+5. Mode **DEMO** menyediakan uji komentar lokal saat LinkTok dimatikan. Tombol demo disembunyikan saat mode LinkTok aktif. Rekam bukti portrait, audio, serta skenario reconnect di perangkat sesuai [protokol QA](07-TEST-RELEASE.md).

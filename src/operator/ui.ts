@@ -15,6 +15,10 @@ export interface UiCallbacks {
   onInfo: () => void;
   onComment: (q: string) => void;
   onWsToggle: () => void;
+  onForceSku: (sku: string) => void;
+  onSkip: () => void;
+  onClearQueue: () => void;
+  onPanic: () => void;
 }
 
 function el<T extends HTMLElement>(id: string): T {
@@ -28,6 +32,11 @@ export class OperatorUi {
   readonly world: HTMLElement;
   private panelOpen = false;
   private uiTimer = 0;
+  private noticeTimer = 0;
+  private readonly notice = el<HTMLDivElement>('interactionNotice');
+  private readonly skuSelect = el<HTMLSelectElement>('skuSelect');
+  private readonly demoControls = el<HTMLDivElement>('demoControls');
+  private readonly linkDetails = el<HTMLDivElement>('linkDetails');
   private readonly shotLabel = el<HTMLSpanElement>('shotLabel');
   private readonly caption = el<HTMLDivElement>('caption');
   private readonly speakerEl = el<HTMLDivElement>('speaker');
@@ -156,7 +165,18 @@ export class OperatorUi {
       this.closePanel();
       this.callbacks.onDelivery();
     };
-    el<HTMLButtonElement>('wsBtn').onclick = () => this.callbacks.onWsToggle();
+    this.wsBtn.onclick = () => this.callbacks.onWsToggle();
+    el<HTMLButtonElement>('forceSkuBtn').onclick = () => {
+      this.closePanel();
+      this.callbacks.onForceSku(this.skuSelect.value);
+    };
+    el<HTMLButtonElement>('skipBtn').onclick = () => this.callbacks.onSkip();
+    el<HTMLButtonElement>('clearQueueBtn').onclick = () => this.callbacks.onClearQueue();
+    el<HTMLButtonElement>('panicBtn').onclick = () => {
+      this.closePanel();
+      this.controls.classList.add('hide');
+      this.callbacks.onPanic();
+    };
     el<HTMLFormElement>('commentBox').onsubmit = (e) => {
       e.preventDefault();
       const q = this.commentInput.value.trim();
@@ -172,7 +192,7 @@ export class OperatorUi {
       if (this.panelOpen) this.closePanel();
     });
     window.addEventListener('keydown', (e) => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (e.target instanceof HTMLElement && e.target.closest('input, select, button')) return;
       if (e.key === ' ') {
         e.preventDefault();
         this.showControls();
@@ -289,13 +309,32 @@ export class OperatorUi {
     this.qualityBtn.textContent = low ? 'Grafis: Ringan' : 'Grafis: Bayangan';
   }
 
-  setWsUi(connected: boolean, status?: string): void {
-    this.wsBtn.textContent = connected ? 'LinkTok: putuskan' : 'LinkTok: hubungkan';
-    if (status !== undefined) this.linkStatus.textContent = status;
-    if (connected) {
-      const last = this.statusEl.lastChild;
-      if (last) last.textContent = 'TOKO VIRTUAL · DEMO';
+  setWsUi(enabled: boolean): void {
+    this.wsBtn.textContent = enabled ? 'LinkTok: putuskan' : 'LinkTok: hubungkan';
+    this.demoControls.hidden = enabled;
+  }
+
+  setLinkDetails(text: string): void {
+    this.linkDetails.textContent = text;
+  }
+
+  setProducts(products: Product[]): void {
+    for (const product of products) {
+      this.skuSelect.add(new Option(`${product.name} · ${product.pack}`, product.id));
     }
+  }
+
+  showNotice(text: string): void {
+    this.notice.textContent = text;
+    this.notice.hidden = false;
+    window.clearTimeout(this.noticeTimer);
+    this.noticeTimer = window.setTimeout(() => this.clearNotice(), 2500);
+  }
+
+  clearNotice(): void {
+    window.clearTimeout(this.noticeTimer);
+    this.notice.hidden = true;
+    this.notice.textContent = '';
   }
 
   setStatusText(text: string): void {
@@ -328,5 +367,6 @@ export class OperatorUi {
 
   dispose(): void {
     window.clearTimeout(this.uiTimer);
+    this.clearNotice();
   }
 }

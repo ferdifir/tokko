@@ -263,7 +263,9 @@ describe('M2 30-minute local demo (compressed, deterministic)', () => {
       const service = planner.resolveIntent(intent);
       const enriched = { ...intent, service };
       const plan = planner.buildService(state, planner.nextRequestId(), enriched);
-      const check = validateScenePlan(plan, validationContext(state, plan));
+      const primary = service?.offers[0];
+      const check = validateScenePlan(plan, validationContext(state, plan, primary));
+      if (primary) expect(plan.steps).toContainEqual(expect.objectContaining({ action: 'offer', offerId: primary.id }));
       expect(check.ok, `${query}: ${check.ok ? '' : `${check.stage}:${check.reason}`}`).toBe(true);
       for (const step of plan.steps) {
         if (step.action === 'speak' || step.action === 'phone_voice') {

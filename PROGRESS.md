@@ -8,7 +8,8 @@
 | 2026-12-18 | M0 Foundation / visual parity | **Implemented; awaiting owner gate to M1** (no physical HP/LinkTok/capture test yet) | V2 ported to TS/Three modules, `/scene/` relative dist, LinkTok parser + ScenePlan v2 validator + LocalPlanner + executor; tsc clean, vitest 26/26, smoke 31/31, screenshot parity 14/14; ZIP `artifacts/tugu-malang-living-store-m0-dist.zip` |
 | 2026-12-18 | M1 Living world | **Implemented + diuji di HP LinkTok nyata; gate tinggal review owner** | Population controller + reducer lifecycle, seeded scheduler 10 family, 6 event baru, proxy viewer ≤4; tsc clean, vitest 33/33, smoke 31/31, screenshot parity 14/14, simulasi seeded 10 menit lulus; HP TECNO LH6n: 59,2 fps, 10 family, occupancy 3–6, proxy aktif, komentar `/live` dilayani, 0 console error; ZIP `artifacts/tugu-malang-living-store-m1-dist.zip` (SHA-256 `e7177b20…`) |
 | 2026-12-19 | M2 Commerce & presentation | **Implemented + diuji di HP LinkTok nyata; gate tinggal review owner** | Resolver deterministik 35 SKU (budget bundler, compare, theme, unknown-fact jujur), exposure debt ≥6s, 7 build theme, reporting 8 event, storeInfo berkala 2–4 menit + cadence promo 60–90s; tsc clean, vitest 62/62, smoke 35/35, screenshot parity 14/14, simulasi 60 menit 35/35 SKU; HP TECNO LH6n: 61,3 fps, kartu offer bundle/ambiguitas/compare/10k/info toko, LinkTok `/live`→`service-local` kartu 2× Mini 44k, exposure 6000 ms, max gap produk 52,3 s; ZIP `artifacts/tugu-malang-living-store-m2-dist.zip` (SHA-256 `38bbc490…`) |
-| — | M3–M6 | Belum dimulai | Production features / AI / actual phone/LinkTok/capture not tested. |
+| 2026-12-19 | M3 LinkTok & operator | Implementasi cloud, gate perangkat menunggu | Reconnect loopback, antrean layanan, observasi CCTV, reaksi terbatas, kontrol operator dan ZIP impor M3. |
+| — | M4–M6 | Belum dimulai | Integrasi AI/produksi dan uji rilis berikutnya. |
 
 ## 2026-12-18 — M0 Foundation / visual parity (port V2 + runtime skeleton)
 
@@ -221,3 +222,16 @@
 - Bug / risiko / gate belum lulus:
 - Build ZIP / checksum / langkah verifikasi:
 - Next action (satu milestone):
+
+
+## 2026-12-19 WIB · M3 LinkTok dan operator
+
+- Transport `/live` memulai probe dari port origin yang valid, port terakhir yang terbuka, lalu 8080–8089. Saat koneksi putus, status upstream, room, alias dan antrean sesi lama dibersihkan. Room kedaluwarsa ditampilkan sebagai belum diketahui.
+- Komentar berawalan `..` memakai resolver katalog lokal. Pengakuan tampil saat komentar masuk antrean. Kamera bisa pindah dari kejadian otomatis pada batas langkah. Jawaban aktif diselesaikan sebelum komentar berikutnya. Kartu bundle memakai offer yang sama dengan resolver sehingga jumlah, total dan sisa anggaran sesuai.
+- CCTV dan etalase dipakai untuk pengamatan pasif. Avatar tetap ilustratif dan dibatasi pool. Like memakai jendela 5 detik. Gift, follow, dan share berbagi jeda 10 detik. Panel hanya menampilkan hitungan agregat. Tidak ada perintah WebSocket otomatis.
+- Menu operator menyediakan koneksi, pause/resume, pilih SKU, lewati adegan, kosongkan antrean, dan hentikan panggung termasuk audio. Mode LinkTok menyembunyikan input demo. Petunjuk impor, simulasi dan pengujian perangkat ada di [docs/05-LINKTOK.md](docs/05-LINKTOK.md).
+- Gate tersisa di perangkat milik operator mencakup delapan event melalui LinkTok Android asli, stop/start server dan perubahan port, serta bukti capture portrait dan audio TikTok. Hasil cloud menggunakan Chromium dan simulasi WebSocket. Bukti HP M1/M2 di atas berlaku untuk build sebelumnya.
+- Verifikasi build M3: `npm run typecheck`, `npm test` (67/67, 11 berkas), `npm run build`, dan `npm run verify:package` (termasuk JSON Schema) lulus. Vite memberi peringatan ukuran bundle JS 650 kB.
+- `bash /workspace/scratch/tokko/check-browser.sh smoke` lulus 46/46 pada `/scene/`, termasuk probe WebSocket lokal, delapan jenis event, burst 100 join dan 100 komentar, satu antrean maksimal 20, reconnect, kontrol penghentian, SKU paksa dan total/sisa bundle. Lihat [laporan smoke](evidence/m3/smoke-report.json) dan [panel operator dalam simulasi](evidence/m3/operator-linktok-simulation.png).
+- `bash /workspace/scratch/tokko/check-browser.sh visual` menghasilkan 14 pasangan screenshot V2 dengan canvas penuh pada 432×768 dan 390×844, tanpa error console atau fetch eksternal. [Perbandingan 432×768](evidence/m3/432x768-wide-side-by-side.png), [perbandingan 390×844](evidence/m3/390x844-wide-side-by-side.png), dan [laporan visual](evidence/m3/screenshot-report.json).
+- `npm run package:zip -- m3` menghasilkan [ZIP impor M3](artifacts/tugu-malang-living-store-m3-dist.zip) (631.605 B, 45 entri). `sha256sum -c` dan `unzip -tq` lulus. SHA-256 `0fd61617e087f94623e7dd18fc9083dd6b5ecce9021fea8906a493765a3811d2`.

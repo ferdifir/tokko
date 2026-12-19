@@ -221,7 +221,12 @@ try {
     caption: document.getElementById('line')?.textContent,
     answer: window.__livingStore.lastAnswer,
   }));
-  check('M2 budget bundle renders offer card with total/remainder lines', bundleSeen && /Sisa|Total/.test(bundleCard.total ?? ''), JSON.stringify({ total: bundleCard.total, more: bundleCard.more }).slice(0, 200));
+  const resolvedBundle = bundleCard.answer?.offers[0];
+  const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+  check('M2 budget bundle renders the resolved total and remainder',
+    bundleSeen && resolvedBundle?.remainderIDR !== undefined
+      && bundleCard.total === `Total ${rupiah.format(resolvedBundle.totalIDR)} · sisa ${rupiah.format(resolvedBundle.remainderIDR)}`,
+    bundleCard.total);
   check('M2 clarification for "untuk 3 orang" appears in speech', /kotak|orang/i.test(bundleCard.caption ?? ''), bundleCard.caption);
   check('M2 resolver answer has no price notation in speech', bundleCard.answer ? !bundleCard.answer.speech.match(/\brp\s*\.?\s*\d|\b\d+\s*(ribu|rb|k)\b/i) : true, bundleCard.answer?.speech);
   const reportAfter = await page.evaluate(() => window.__livingStore.reportAggregate());
@@ -230,6 +235,84 @@ try {
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
   check('no uncaught page errors', pageErrors.length === 0, pageErrors.join(' | '));
   check('no external/remote asset fetch', externalRequests.length === 0, externalRequests.join(' | '));
+
+  // M3 uses a browser-level WebSocket simulation on the same /live path as LinkTok.
+  await context.close();
+  const live = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const sockets = [];
+  const sentByApp = [];
+  const liveErrors = [];
+  live.on('pageerror', (error) => liveErrors.push(String(error)));
+  live.on('console', (message) => {
+    if (message.type() === 'error') liveErrors.push(message.text());
+  });
+  await live.routeWebSocket(/^ws:\/\/127\.0\.0\.1:808[0-9]\/live$/, (socket) => {
+    sockets.push(socket);
+    socket.onMessage((message) => sentByApp.push(message));
+  });
+  await live.goto(base, { waitUntil: 'load', timeout: 60000 });
+  await live.waitForFunction(() => document.getElementById('load').style.display === 'none');
+  await live.evaluate(() => window.__livingStore.setAuto(false));
+  await live.locator('#world canvas').click();
+  await live.click('#menuBtn');
+  await live.click('#wsBtn');
+  await live.waitForFunction(() => window.__livingStore.getState().connection.ws === 'open');
+  const state = () => live.evaluate(() => window.__livingStore.getState());
+  const waitForRoom = (count) => live.waitForFunction((expected) =>
+    window.__livingStore.getState().audience.roomCount === expected, count);
+  const send = (event) => sockets.at(-1).send(JSON.stringify(event));
+  check('M3 loopback /live opens with upstream and room unknown', (await state()).connection.upstream === 'unknown'
+    && (await state()).audience.roomCount === null && sockets[0].url().endsWith(':8080/live'));
+  send({ type: 'status', state: 'connected' });
+  send({ type: 'room', count: 0 });
+  await waitForRoom(0);
+  check('M3 fresh zero and LinkTok live status are distinct', (await state()).mode === 'EMPTY'
+    && (await live.locator('#status').textContent()).includes('LIVE LINKTOK'));
+  await live.screenshot({ path: 'evidence/m3-operator-linktok.png' });
+  for (let i = 0; i < 100; i++) send({ type: 'join', username: `@burst${i}` });
+  send({ type: 'room', count: 3 });
+  await waitForRoom(3);
+  check('M3 positive room stays passive and illustrative proxy slots are capped', (await state()).mode === 'OBSERVE'
+    && Object.values((await state()).actors).filter((actor) => actor.role === 'viewer_proxy' && actor.viewerAlias).length <= 4);
+  send({ type: 'gift', username: '@fixture', giftName: 'Rose', count: 3, coins: 9 });
+  send({ type: 'like', username: '@fixture', count: 4 });
+  send({ type: 'follow', username: '@fixture' });
+  send({ type: 'share', username: '@fixture' });
+  sockets.at(-1).send('{malformed');
+  send({ type: 'comment', username: '@first', message: '.. alamat toko?' });
+  await live.waitForSelector('#storeInfo.visible');
+  send({ type: 'comment', username: '@first', message: '.. jam buka?' });
+  for (let i = 0; i < 100; i++) send({ type: 'comment', username: `@queue${i}`, message: '.. brownies keju' });
+  await live.waitForFunction(() => window.__livingStore.getState().pendingComments.length === 20);
+  const queued = await state();
+  check('M3 service keeps the current answer and queues at most 20 other viewers', queued.active?.sceneId.startsWith('service-')
+    && queued.pendingComments.length === 20 && queued.pendingComments.every((item) => item.topic !== 'hours'));
+  check('M3 live transport blocks local demo injection', await live.evaluate(() =>
+    !window.__livingStore.ingestLinkTok({ type: 'room', count: 999 }).ok));
+  await live.waitForFunction(() => document.getElementById('linkDetails').textContent.includes('Koin: 9'));
+  check('M3 reaction diagnostics are aggregate and app sends no WebSocket commands',
+    (await live.locator('#linkDetails').textContent()).includes('Suka: 4') && sentByApp.length === 0);
+  await live.click('#panicBtn');
+  const paused = await state();
+  check('M3 panic clears queued comments and active overlays', paused.mode === 'PAUSED' && paused.pendingComments.length === 0
+    && !(await live.locator('#storeInfo').getAttribute('class'))?.includes('visible'));
+  sockets.at(-1).close();
+  await live.waitForFunction(() => window.__livingStore.getState().connection.ws === 'closed');
+  check('M3 disconnect clears audience and upstream state', (await state()).audience.roomCount === null
+    && (await state()).connection.upstream === 'unknown');
+  await live.waitForFunction(() => window.__livingStore.getState().connection.ws === 'open');
+  check('M3 reconnect opens a new socket with no stale room or queued service', sockets.length === 2
+    && (await state()).audience.roomCount === null && (await state()).pendingComments.length === 0);
+  await live.locator('#world canvas').click({ position: { x: 195, y: 300 } });
+  await live.click('#menuBtn');
+  await live.click('#pauseBtn');
+  await live.selectOption('#skuSelect', 'mini-avocado');
+  await live.click('#forceSkuBtn');
+  await live.waitForFunction(() => document.getElementById('product').classList.contains('visible'));
+  check('M3 operator forces an exact SKU using catalog data',
+    (await live.locator('#pack').textContent()) === 'Mini Pack' && (await live.locator('#price').textContent()).includes('19.000'));
+  check('M3 no console or page errors during the LinkTok flow', liveErrors.length === 0, liveErrors.join(' | '));
+  await live.close();
 
   await browser.close();
 } finally {

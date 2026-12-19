@@ -110,12 +110,12 @@ export class ActionExecutor {
     }
   }
 
-  async execute(plan: ScenePlan, signal: AbortSignal): Promise<SceneOutcome> {
+  async execute(plan: ScenePlan, signal: AbortSignal, shouldYield?: () => boolean): Promise<SceneOutcome> {
     const heldProps = new Map<string, string>();
     try {
       for (let i = 0; i < plan.steps.length; i++) {
         const step = plan.steps[i]!;
-        if (signal.aborted) throw new StepError('aborted', 'aborted before step');
+        if (signal.aborted || shouldYield?.()) throw new StepError('aborted', 'aborted before step');
         await this.runStep(step, signal, heldProps);
       }
       return { sceneId: plan.sceneId, status: 'completed' };

@@ -13,6 +13,7 @@ export interface AliasRecord {
   proxySlot: string | null;
   firstSeenAt: number;
   lastSeenAt: number;
+  lastAcceptedAt?: number;
 }
 
 export class AliasRegistry {
@@ -67,7 +68,6 @@ export class AliasRegistry {
 
   clear(): void {
     this.records.clear();
-    this.nextNumber = 1;
   }
 
   private evictOldest(): void {
@@ -151,9 +151,10 @@ export type DomainAction =
   | { type: 'linktok'; event: LinkTokEvent; receivedAt: number; username?: string }
   | { type: 'tick'; nowMs: number; simTimeMs?: number }
   | { type: 'set_quality'; quality: QualityTier }
-  | { type: 'set_paused'; paused: boolean }
+  | { type: 'set_paused'; paused: boolean; nowMs?: number }
   | { type: 'set_ws'; state: 'connecting' | 'open' | 'closed'; nowMs: number }
-  | { type: 'consume_comment'; id: string }
+  | { type: 'consume_comment'; id: string; nowMs?: number }
+  | { type: 'clear_comments'; nowMs: number }
   | { type: 'start_scene'; sceneId: string; deadlineMs: number; actors?: string[] }
   | { type: 'finish_scene'; sceneId: string }
   | { type: 'actor_patch'; actorId: string; patch: Partial<ActorState>; nowMs: number; generation?: number }
@@ -203,17 +204,17 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
     case 'linktok': {
       const ev = action.event;
       const now = action.receivedAt;
-      const freshMs = env.store.roomFreshMs;
       if (ev.type === 'room') {
         next = { ...state, audience: { ...state.audience, roomCount: ev.count, roomReceivedAt: now, lastEventAt: now } };
       } else if (ev.type === 'status') {
-        const s = ev.state.toLowerCase();
+        const s = ev.state.trim().toLowerCase();
         const upstream: WorldState['connection']['upstream'] =
           s === 'connected' ? 'connected' : s === 'disconnected' ? 'disconnected' : 'unknown';
-        const audience = upstream === 'disconnected'
-          ? { ...state.audience, roomCount: null, roomReceivedAt: null }
-          : state.audience;
-        next = { ...state, connection: { ...state.connection, upstream }, audience };
+        next = { ...state, connection: { ...state.connection, upstream } };
+        if (upstream === 'disconnected') {
+          env.aliasRegistry.clear();
+          next = clearAudience(next);
+        }
       } else if (ev.type === 'join') {
         const rec = env.aliasRegistry.touch(ev.username, now);
         next = {
@@ -225,8 +226,11 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
         const raw = ev.message;
         const trimmed = raw.trim();
         const prefix = env.store.defaults.commentPrefix;
-        const alias = env.aliasRegistry.touch(ev.username, now, true);
-        next = { ...state, audience: { ...state.audience, lastEventAt: now }, actors: attachProxyAlias(state.actors, alias, now) };
+        next = { ...state, audience: { ...state.audience, lastEventAt: now } };
+        if (env.paused) {
+          events.push({ kind: 'comment_rejected', reason: 'paused' });
+          break;
+        }
         if (!trimmed.startsWith(prefix)) {
           events.push({ kind: 'comment_rejected', reason: 'no prefix' });
           break;
@@ -236,12 +240,14 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
           events.push({ kind: 'comment_rejected', reason: 'unsafe or empty' });
           break;
         }
-        const duplicate = state.pendingComments.some((c) => c.viewerAlias === alias.alias && now - c.receivedAt < 10_000);
+        const alias = env.aliasRegistry.touch(ev.username, now);
+        const stale = state.pendingComments.filter((c) => now - c.receivedAt <= env.store.viewerAliasTtlMs);
+        const duplicate = (alias.lastAcceptedAt !== undefined && now - alias.lastAcceptedAt < 10_000)
+          || stale.some((c) => c.viewerAlias === alias.alias);
         if (duplicate) {
           events.push({ kind: 'comment_rejected', reason: 'viewer cooldown' });
           break;
         }
-        const stale = state.pendingComments.filter((c) => now - c.receivedAt <= env.store.viewerAliasTtlMs);
         if (stale.length >= env.store.defaults.maxPendingComments) {
           events.push({ kind: 'comment_rejected', reason: 'queue full' });
           break;
@@ -251,25 +257,22 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
           events.push({ kind: 'comment_rejected', reason: 'unsafe' });
           break;
         }
-        next = { ...state, pendingComments: [...stale, intent] };
+        alias.lastAcceptedAt = now;
+        next = { ...next, pendingComments: [...stale, intent], actors: attachProxyAlias(state.actors, alias, now) };
         events.push({ kind: 'comment_accepted', intent });
-      } else {
-        // gift, like, follow, share: activity only in M0
-        next = { ...state, audience: { ...state.audience, lastEventAt: now } };
       }
-      const mode = computeMode(next, env.paused, now, freshMs);
-      if (mode !== next.mode) next = { ...next, mode };
-      if (next !== state) next = { ...next, revision: state.revision + 1 };
       break;
     }
     case 'tick': {
       const now = action.nowMs;
       env.aliasRegistry.prune(now);
       const pending = state.pendingComments.filter((c) => now - c.receivedAt <= env.store.viewerAliasTtlMs);
-      const mode = computeMode({ ...state, pendingComments: pending }, env.paused, now, env.store.roomFreshMs);
-      if (pending.length !== state.pendingComments.length || mode !== state.mode) {
-        next = { ...state, pendingComments: pending, mode };
-        next.revision = state.revision + 1;
+      const actors = clearInactiveAliases(state.actors, now - env.store.viewerAliasTtlMs);
+      const expired = state.audience.roomReceivedAt !== null && now - state.audience.roomReceivedAt > env.store.roomFreshMs;
+      const audience = expired ? { ...state.audience, roomCount: null, roomReceivedAt: null } : state.audience;
+      const mode = computeMode({ ...state, pendingComments: pending, audience }, env.paused, now, env.store.roomFreshMs);
+      if (pending.length !== state.pendingComments.length || mode !== state.mode || expired || actors !== state.actors) {
+        next = bump(state, { pendingComments: pending, audience, actors, mode });
       }
       if (!env.paused) {
         const simTimeMs = action.simTimeMs ?? now;
@@ -287,7 +290,7 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
     }
     case 'set_paused': {
       env.paused = action.paused;
-      const mode = computeMode(state, action.paused, state.simTimeMs, env.store.roomFreshMs);
+      const mode = computeMode(state, action.paused, action.nowMs ?? state.simTimeMs, env.store.roomFreshMs);
       if (mode !== state.mode) next = bump(state, { mode });
       break;
     }
@@ -297,18 +300,17 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
       break;
     }
     case 'set_ws': {
-      const connection = { ...state.connection, ws: action.state };
-      const audience = action.state === 'closed'
-        ? { ...state.audience, roomCount: null, roomReceivedAt: null }
-        : state.audience;
-      const mode = computeMode({ ...state, connection, audience }, env.paused, action.nowMs, env.store.roomFreshMs);
-      next = bump(state, { connection, audience, mode });
+      env.aliasRegistry.clear();
+      const reset = clearAudience(state);
+      const connection = { ws: action.state, upstream: 'unknown' as const };
+      next = bump(reset, { connection, mode: env.paused ? 'PAUSED' : 'UNKNOWN' });
       break;
     }
+    case 'clear_comments':
     case 'consume_comment': {
-      const pending = state.pendingComments.filter((c) => c.id !== action.id);
+      const pending = action.type === 'clear_comments' ? [] : state.pendingComments.filter((c) => c.id !== action.id);
       if (pending.length === state.pendingComments.length) break;
-      const mode = computeMode({ ...state, pendingComments: pending }, env.paused, state.simTimeMs, env.store.roomFreshMs);
+      const mode = computeMode({ ...state, pendingComments: pending }, env.paused, action.nowMs ?? state.simTimeMs, env.store.roomFreshMs);
       next = bump(state, { pendingComments: pending, mode });
       break;
     }
@@ -333,6 +335,7 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
         patch.generation = existing.generation + 1;
         patch.waypoint = 'entrance';
         patch.viewerAlias = undefined;
+        patch.proxySeenAt = undefined;
         patch.dwellUntil = undefined;
         patch.facing = undefined;
         patch.action = 'idle';
@@ -340,8 +343,12 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
         patch.dwellUntil = action.nowMs + 45000;
         if (patch.facing === undefined) patch.facing = spotFacing(patch.waypoint ?? existing.waypoint);
       }
+      const moving = state.population.moving;
+      const population = patch.lifecycle === 'inactive' && moving?.actorId === action.actorId
+        ? { ...state.population, moving: null } : state.population;
       next = bump(state, {
         actors: { ...state.actors, [action.actorId]: { ...existing, ...patch } },
+        population,
       });
       break;
     }
@@ -381,6 +388,7 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
               dwellUntil: undefined,
               facing: undefined,
               viewerAlias: isProxy ? undefined : existing.viewerAlias,
+              proxySeenAt: undefined,
             },
           },
         });
@@ -418,7 +426,31 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
     }
   }
 
+  if (action.type === 'linktok' && next !== state) {
+    const mode = computeMode(next, env.paused, action.receivedAt, env.store.roomFreshMs);
+    next = { ...next, mode, revision: state.revision + 1 };
+  }
   return { state: next, events };
+}
+
+function clearAudience(state: WorldState): WorldState {
+  return {
+    ...state,
+    audience: { roomCount: null, roomReceivedAt: null, lastEventAt: null },
+    pendingComments: [],
+    actors: clearInactiveAliases(state.actors, Infinity),
+  };
+}
+
+function clearInactiveAliases(actors: WorldState['actors'], cutoff: number): WorldState['actors'] {
+  let next = actors;
+  for (const [id, actor] of Object.entries(actors)) {
+    if (actor.role !== 'viewer_proxy' || actor.lifecycle !== 'inactive' || !actor.viewerAlias) continue;
+    if ((actor.proxySeenAt ?? -Infinity) >= cutoff) continue;
+    if (next === actors) next = { ...actors };
+    next[id] = { ...actor, viewerAlias: undefined, proxySeenAt: undefined };
+  }
+  return next;
 }
 
 function attachProxyAlias(
@@ -429,6 +461,7 @@ function attachProxyAlias(
   if (!rec.proxySlot) return actors;
   const slot = actors[rec.proxySlot];
   if (!slot || slot.role !== 'viewer_proxy') return actors;
+  if (slot.lifecycle !== 'inactive' && slot.viewerAlias !== rec.alias) return actors;
   if (slot.viewerAlias === rec.alias && slot.proxySeenAt === nowMs) return actors;
   return {
     ...actors,

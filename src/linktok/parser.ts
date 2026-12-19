@@ -31,6 +31,7 @@ function optionalTs(v: unknown): number | undefined | null {
 export function parseLinkTokEvent(input: unknown): ParseResult {
   let raw: unknown = input;
   if (typeof input === 'string') {
+    if (input.length > MAX_PAYLOAD_BYTES) return { ok: false, kind: 'oversize', reason: 'payload > 16KB' };
     const byteLen = new TextEncoder().encode(input).length;
     if (byteLen > MAX_PAYLOAD_BYTES) return { ok: false, kind: 'oversize', reason: 'payload > 16KB' };
     try {

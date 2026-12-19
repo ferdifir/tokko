@@ -25,6 +25,7 @@ export class LocalScheduler {
   private lastStoreInfoAt = -Infinity;
   private lastPromoAt = -Infinity;
   private lastProductAt = -Infinity;
+  private lastObservationAt = -Infinity;
   /** docs/11: promo/ask-help must appear at least every 60–90s when unserved. */
   private lastAskHelpAt = -Infinity;
   /** docs/11: store info card is periodic every 2–4 min (showInfoIntervalMs). */
@@ -122,7 +123,7 @@ export class LocalScheduler {
           this.lastAt.promo = simTimeSec;
           this.lastPromoAt = simTimeSec;
           this.lastProductAt = simTimeSec;
-          this.history.push({ kind: 'promo', at: simTimeSec });
+          this.record('promo', simTimeSec);
           this.nextAt = simTimeSec + 5 + this.rand() * 3;
           return { kind: 'promo', plan };
         }
@@ -137,7 +138,7 @@ export class LocalScheduler {
         this.lastStoreInfoAt = simTimeSec;
         const [minMs, maxMs] = this.infoIntervalMsRange;
         this.nextInfoAt = simTimeSec + (minMs + this.rand() * Math.max(0, maxMs - minMs)) / 1000;
-        this.history.push({ kind: 'store_info', at: simTimeSec });
+        this.record('store_info', simTimeSec);
         this.nextAt = simTimeSec + 5 + this.rand() * 3;
         return { kind: 'store_info', plan };
       }
@@ -151,10 +152,18 @@ export class LocalScheduler {
         this.lastAt.promo = simTimeSec;
         this.lastPromoAt = simTimeSec;
         this.lastAskHelpAt = simTimeSec;
-        this.history.push({ kind: 'promo', at: simTimeSec });
+        this.record('promo', simTimeSec);
         this.nextAt = simTimeSec + 5 + this.rand() * 3;
         return { kind: 'promo', plan };
       }
+    }
+    if (state.mode === 'OBSERVE' && simTimeSec - this.lastObservationAt >= 30) {
+      this.lastObservationAt = simTimeSec;
+      this.lastKind = 'browse';
+      this.lastAt.browse = simTimeSec;
+      this.record('browse', simTimeSec);
+      this.nextAt = simTimeSec + 5;
+      return { kind: 'browse', plan: planner.buildObservation(state, planner.nextRequestId()) };
     }
     for (let guard = 0; guard < FAMILIES.length * 2; guard++) {
       if (this.bag.length === 0) this.refill();
@@ -175,12 +184,17 @@ export class LocalScheduler {
         this.lastAskHelpAt = simTimeSec;
       }
       if (this.isProductPlan(plan)) this.lastProductAt = simTimeSec;
-      this.history.push({ kind, at: simTimeSec });
+      this.record(kind, simTimeSec);
       this.nextAt = simTimeSec + 5 + this.rand() * 3;
       return { kind, plan };
     }
     this.nextAt = simTimeSec + 3;
     return null;
+  }
+
+  private record(kind: LocalKind, at: number): void {
+    this.history.push({ kind, at });
+    if (this.history.length > 256) this.history.shift();
   }
 
   /** Called when a plan finishes; schedules a short gap before the next beat. */
