@@ -1,0 +1,384 @@
+{
+  "probedAt": "2026-12-19T05:03:49+00:00",
+  "endpoint": "https://kiosapi.com/v1/chat/completions",
+  "modelsListed": 18,
+  "cors": {
+    "preflightHttp": 204,
+    "postHttp": 200,
+    "accessControlAllowOrigin": "*",
+    "originTested": "http://127.0.0.1:8080",
+    "note": "Browser/WebView loopback bisa memanggil langsung; key dikirim lewat input modal dan tidak disimpan."
+  },
+  "summary": {
+    "plainOk": 15,
+    "plainTotal": 18,
+    "deadViaHttp524": [
+      "minimax-m3.1-flash-free",
+      "nemotron-3.5-bolt-e4b",
+      "step-5-preview"
+    ]
+  },
+  "models": [
+    {
+      "id": "subq-savant-1.4-free",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 1419,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": {
+        "http": 200,
+        "ms": 3157,
+        "ok": true
+      },
+      "json_schema_strict": {
+        "http": 200,
+        "ms": 2751,
+        "parsed": true,
+        "err": ""
+      }
+    },
+    {
+      "id": "solar-mini-4-5-free",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 1951,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": {
+        "http": 200,
+        "ms": 1795,
+        "ok": true
+      },
+      "json_schema_strict": {
+        "http": 200,
+        "ms": 1953,
+        "parsed": true,
+        "err": ""
+      }
+    },
+    {
+      "id": "deepseek-v4.1-flash-free",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 2186,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": {
+        "http": 200,
+        "ms": 3895,
+        "ok": true
+      },
+      "json_schema_strict": {
+        "http": 200,
+        "ms": 25059,
+        "parsed": true,
+        "err": ""
+      }
+    },
+    {
+      "id": "iceman-contributor-free",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 2954,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": {
+        "http": 200,
+        "ms": 5417,
+        "ok": true
+      },
+      "json_schema_strict": {
+        "http": 400,
+        "ms": 636,
+        "parsed": false,
+        "err": "Upstream request failed: [invalid_request_error] Unsupported `response_format`: schema.properties.steps.items: required must include every key in properties"
+      }
+    },
+    {
+      "id": "deepseek-v4.1-flash-1214-free",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 2272,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": {
+        "http": 200,
+        "ms": 2176,
+        "ok": true
+      },
+      "json_schema_strict": {
+        "http": 200,
+        "ms": 17040,
+        "parsed": true,
+        "err": ""
+      }
+    },
+    {
+      "id": "agnes-3.0-flash",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 16992,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": null,
+      "json_schema_strict": null
+    },
+    {
+      "id": "agnes-2.5-flash",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 24667,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": null,
+      "json_schema_strict": null
+    },
+    {
+      "id": "laguna-xs-2.1",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 463,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": {
+        "http": 200,
+        "ms": 759,
+        "ok": true
+      },
+      "json_schema_strict": {
+        "http": 200,
+        "ms": 2096,
+        "parsed": true,
+        "err": ""
+      }
+    },
+    {
+      "id": "nemotron-3-nano-omni-30b-a3b-reasoning",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 948,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": {
+        "http": 200,
+        "ms": 2636,
+        "ok": true
+      },
+      "json_schema_strict": {
+        "http": 200,
+        "ms": 3548,
+        "parsed": true,
+        "err": ""
+      }
+    },
+    {
+      "id": "nemotron-3-ultra-550b-a55b",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 10780,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": null,
+      "json_schema_strict": null
+    },
+    {
+      "id": "inkling-2-small",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 51185,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": null,
+      "json_schema_strict": null
+    },
+    {
+      "id": "minimax-m3.1-flash-free",
+      "plain": {
+        "http": null,
+        "ok": false,
+        "ms": 75012,
+        "finish": null,
+        "content_nonempty": false,
+        "err": "The operation was aborted due to timeout",
+        "retry_http": 524,
+        "retry_ok": false,
+        "retry_ms": 125383,
+        "retry_finish": null,
+        "retry_err": "<!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 8]>    <html class=\"no-"
+      },
+      "json_object": null,
+      "json_schema_strict": null
+    },
+    {
+      "id": "nemotron-3.5-lightning",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 1300,
+        "finish": "length",
+        "content_nonempty": false,
+        "err": null,
+        "retry_http": 200,
+        "retry_ok": true,
+        "retry_ms": 2855,
+        "retry_finish": "stop",
+        "retry_err": null
+      },
+      "json_object": null,
+      "json_schema_strict": {
+        "http": 200,
+        "ms": 4154,
+        "parsed": false,
+        "err": "Unexpected end of JSON input"
+      }
+    },
+    {
+      "id": "nemotron-3.5-super-vl",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 1170,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": {
+        "http": 200,
+        "ms": 2003,
+        "ok": true
+      },
+      "json_schema_strict": {
+        "http": 200,
+        "ms": 4636,
+        "parsed": false,
+        "err": "Unterminated string in JSON at position 264 (line 1 column 265)"
+      }
+    },
+    {
+      "id": "recursive/flint-v1.1",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 4103,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": {
+        "http": 200,
+        "ms": 24907,
+        "ok": false,
+        "note": "finish=length, konten kosong pada max_tokens=256"
+      },
+      "json_schema_strict": null
+    },
+    {
+      "id": "stealth/glyph-cluster",
+      "plain": {
+        "http": 200,
+        "ok": true,
+        "ms": 5878,
+        "finish": "stop",
+        "content_nonempty": true,
+        "err": null
+      },
+      "json_object": {
+        "http": 400,
+        "ms": 1285,
+        "ok": false,
+        "note": "structured output tidak didukung"
+      },
+      "json_schema_strict": null
+    },
+    {
+      "id": "nemotron-3.5-bolt-e4b",
+      "plain": {
+        "http": null,
+        "ok": false,
+        "ms": 75002,
+        "finish": null,
+        "content_nonempty": false,
+        "err": "The operation was aborted due to timeout",
+        "retry_http": 524,
+        "retry_ok": false,
+        "retry_ms": 125223,
+        "retry_finish": null,
+        "retry_err": "<!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 8]>    <html class=\"no-"
+      },
+      "json_object": null,
+      "json_schema_strict": null
+    },
+    {
+      "id": "step-5-preview",
+      "plain": {
+        "http": null,
+        "ok": false,
+        "ms": 75003,
+        "finish": null,
+        "content_nonempty": false,
+        "err": "The operation was aborted due to timeout",
+        "retry_http": 524,
+        "retry_ok": false,
+        "retry_ms": 125245,
+        "retry_finish": null,
+        "retry_err": "<!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 8]>    <html class=\"no-"
+      },
+      "json_object": null,
+      "json_schema_strict": null
+    }
+  ],
+  "findings": [
+    "Tiga model timeout sampai HTTP 524 Cloudflare (~125 dtk) pada dua percobaan: minimax-m3.1-flash-free, nemotron-3.5-bolt-e4b, step-5-preview.",
+    "nemotron-3.5-lightning hanya mengembalikan konten dengan max_tokens cukup (1024); token reasoning ikut terhitung.",
+    "Model reasoning (deepseek-v4.1-flash-free dan 1214-free) jauh lebih lambat saat json_schema (17–25 dtk) dibanding json_object (2–4 dtk).",
+    "stealth/glyph-cluster menolak response_format json_schema (HTTP 400).",
+    "iceman-contributor-free menolak json_schema yang field propertinya tidak semua required.",
+    "Probe ScenePlan menemukan output default melanggar policy (diskon/urgensi/stok fiktif) sehingga validator tiga tahap wajib menolak klaim tersebut."
+  ],
+  "recommendedFallbackChain": [
+    "laguna-xs-2.1",
+    "solar-mini-4-5-free",
+    "nemotron-3-nano-omni-30b-a3b-reasoning",
+    "subq-savant-1.4-free",
+    "deepseek-v4.1-flash-1214-free",
+    "localPlanner"
+  ],
+  "notes": [
+    "Key API tidak dicantumkan di laporan.",
+    "Gunakan response_format json_object + schema di prompt + validasi 3 tahap untuk kompatibilitas dan latensi terbaik."
+  ]
+}

@@ -16,7 +16,7 @@ Diakses/diperiksa 18 Desember 2026. Referensi menjadi panduan, bukan jaminan per
 - MDN CORS: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS — API jaringan lintas origin perlu dukungan server, auth header dapat trigger preflight.
 - MDN SpeechSynthesis: https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis — cari voice di perangkat, queue, cancel. Bukan jaminan TTS capture TikTok.
 - MDN WebGLRenderingContext.isContextLost(): https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/isContextLost — context loss scenario; recovery/fallback.
-- Provider/model belum dipilih: Codex harus membaca dokumentasi resmi provider terkini sebelum memilih API/auth/structured output dan harga. Jangan embed master API key pada klien.
+- Provider/model M4: endpoint OpenAI-compatible KiosAPI `https://kiosapi.com/v1/chat/completions` diprobe 19 Des 2026 (18 model, 15 hidup, CORS `*`, `json_object`/`json_schema` per model, model mati 524). Bukti: `evidence/m4/provider-probe.json`; keputusan dan rantai fallback: docs/03-AI-DIRECTOR.md. Jangan embed master API key pada klien/repo; key diinput lewat modal dan tidak disimpan. Dokumentasi resmi provider/structured output dan harga aktual tetap perlu diverifikasi sebelum rilis publik.
 - JSON Schema draft 2020-12: https://json-schema.org/draft/2020-12 — schema kontrak dalam paket; verifikasi validator runtime yang mendukung draft tersebut.
 
 ## C. Riset live-commerce (implikasi desain)

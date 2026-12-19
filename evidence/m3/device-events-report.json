@@ -1,0 +1,572 @@
+{
+  "startedAt": "2026-12-19T03:16:32.607Z",
+  "before": {
+    "t": 485.7,
+    "ws": "open",
+    "up": "unknown",
+    "mode": "UNKNOWN",
+    "room": null,
+    "pending": 0,
+    "active": "social-local-28",
+    "shot": "dialogue",
+    "actors": 14,
+    "proxyActive": 1,
+    "proxyAliases": [
+      {
+        "v": null,
+        "g": 3,
+        "l": "inactive"
+      },
+      {
+        "v": "Pengunjung #5",
+        "g": 1,
+        "l": "active_browse"
+      },
+      {
+        "v": null,
+        "g": 1,
+        "l": "inactive"
+      },
+      {
+        "v": null,
+        "g": 1,
+        "l": "inactive"
+      }
+    ],
+    "notice": "♥ Terima kasih sudah menyukai siaran ini.",
+    "noticeHidden": false,
+    "details": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 28 · Suka: 25 · Koin: 2",
+    "status": "LinkTok :8080 tersambung",
+    "badge": "TOKO VIRTUAL · LINKTOK",
+    "bodyHeader": "TOKO VIRTUAL · LINKTOK\nCAM 08 · DIALOG\nREGULAR PACK\nChoco Ma",
+    "prodVis": false,
+    "capVis": false,
+    "menuOpen": false,
+    "demoHidden": true
+  },
+  "commands": [
+    {
+      "ms": 1575,
+      "cmd": {
+        "action": "test",
+        "type": "comment",
+        "message": "halo tanpa prefix"
+      },
+      "after": {
+        "t": 487.1,
+        "ws": "open",
+        "up": "unknown",
+        "mode": "OBSERVE",
+        "room": null,
+        "pending": 0,
+        "active": "social-local-28",
+        "shot": "dialogue",
+        "actors": 14,
+        "proxyActive": 1,
+        "proxyAliases": [
+          {
+            "v": null,
+            "g": 3,
+            "l": "inactive"
+          },
+          {
+            "v": "Pengunjung #5",
+            "g": 1,
+            "l": "active_browse"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          }
+        ],
+        "notice": "",
+        "noticeHidden": true,
+        "details": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 29 · Suka: 25 · Koin: 2",
+        "status": "LinkTok :8080 tersambung",
+        "badge": "TOKO VIRTUAL · LINKTOK",
+        "bodyHeader": "TOKO VIRTUAL · LINKTOK\nCAM 08 · DIALOG\nREGULAR PACK\nChoco Ma",
+        "prodVis": false,
+        "capVis": false,
+        "menuOpen": false,
+        "demoHidden": true
+      }
+    },
+    {
+      "ms": 3100,
+      "cmd": {
+        "action": "test",
+        "type": "join"
+      },
+      "after": {
+        "t": 488.7,
+        "ws": "open",
+        "up": "unknown",
+        "mode": "OBSERVE",
+        "room": null,
+        "pending": 0,
+        "active": "social-local-28",
+        "shot": "dialogue",
+        "actors": 14,
+        "proxyActive": 1,
+        "proxyAliases": [
+          {
+            "v": "Pengunjung #6",
+            "g": 3,
+            "l": "inactive"
+          },
+          {
+            "v": "Pengunjung #5",
+            "g": 1,
+            "l": "active_browse"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          }
+        ],
+        "notice": "",
+        "noticeHidden": true,
+        "details": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 30 · Suka: 25 · Koin: 2",
+        "status": "LinkTok :8080 tersambung",
+        "badge": "TOKO VIRTUAL · LINKTOK",
+        "bodyHeader": "TOKO VIRTUAL · LINKTOK\nCAM 08 · DIALOG\nREGULAR PACK\nChoco Ma",
+        "prodVis": false,
+        "capVis": false,
+        "menuOpen": false,
+        "demoHidden": true
+      }
+    },
+    {
+      "ms": 4650,
+      "cmd": {
+        "action": "test",
+        "type": "follow"
+      },
+      "after": {
+        "t": 490.2,
+        "ws": "open",
+        "up": "unknown",
+        "mode": "OBSERVE",
+        "room": null,
+        "pending": 0,
+        "active": null,
+        "shot": "dialogue",
+        "actors": 14,
+        "proxyActive": 1,
+        "proxyAliases": [
+          {
+            "v": "Pengunjung #6",
+            "g": 3,
+            "l": "inactive"
+          },
+          {
+            "v": "Pengunjung #5",
+            "g": 1,
+            "l": "leaving"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          }
+        ],
+        "notice": "Terima kasih sudah mendukung toko virtual.",
+        "noticeHidden": false,
+        "details": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 30 · Suka: 25 · Koin: 2",
+        "status": "LinkTok :8080 tersambung",
+        "badge": "TOKO VIRTUAL · LINKTOK",
+        "bodyHeader": "TOKO VIRTUAL · LINKTOK\nCAM 08 · DIALOG\nREGULAR PACK\nChoco Ma",
+        "prodVis": false,
+        "capVis": false,
+        "menuOpen": false,
+        "demoHidden": true
+      }
+    },
+    {
+      "ms": 6167,
+      "cmd": {
+        "action": "test",
+        "type": "gift",
+        "giftName": "Rose",
+        "count": 1,
+        "coins": 1
+      },
+      "after": {
+        "t": 491.7,
+        "ws": "open",
+        "up": "unknown",
+        "mode": "OBSERVE",
+        "room": null,
+        "pending": 0,
+        "active": null,
+        "shot": "dialogue",
+        "actors": 14,
+        "proxyActive": 1,
+        "proxyAliases": [
+          {
+            "v": "Pengunjung #6",
+            "g": 3,
+            "l": "inactive"
+          },
+          {
+            "v": "Pengunjung #5",
+            "g": 1,
+            "l": "leaving"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          }
+        ],
+        "notice": "",
+        "noticeHidden": true,
+        "details": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 31 · Suka: 25 · Koin: 3",
+        "status": "LinkTok :8080 tersambung",
+        "badge": "TOKO VIRTUAL · LINKTOK",
+        "bodyHeader": "TOKO VIRTUAL · LINKTOK\nCAM 08 · DIALOG\nREGULAR PACK\nChoco Ma",
+        "prodVis": false,
+        "capVis": false,
+        "menuOpen": false,
+        "demoHidden": true
+      }
+    },
+    {
+      "ms": 7684,
+      "cmd": {
+        "action": "test",
+        "type": "share"
+      },
+      "after": {
+        "t": 493.2,
+        "ws": "open",
+        "up": "unknown",
+        "mode": "OBSERVE",
+        "room": null,
+        "pending": 0,
+        "active": null,
+        "shot": "dialogue",
+        "actors": 14,
+        "proxyActive": 1,
+        "proxyAliases": [
+          {
+            "v": "Pengunjung #6",
+            "g": 3,
+            "l": "inactive"
+          },
+          {
+            "v": "Pengunjung #5",
+            "g": 1,
+            "l": "leaving"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          }
+        ],
+        "notice": "",
+        "noticeHidden": true,
+        "details": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 31 · Suka: 25 · Koin: 3",
+        "status": "LinkTok :8080 tersambung",
+        "badge": "TOKO VIRTUAL · LINKTOK",
+        "bodyHeader": "TOKO VIRTUAL · LINKTOK\nCAM 08 · DIALOG\nREGULAR PACK\nChoco Ma",
+        "prodVis": false,
+        "capVis": false,
+        "menuOpen": false,
+        "demoHidden": true
+      }
+    },
+    {
+      "ms": 9235,
+      "cmd": {
+        "action": "test",
+        "type": "like",
+        "count": 5
+      },
+      "after": {
+        "t": 494.8,
+        "ws": "open",
+        "up": "unknown",
+        "mode": "OBSERVE",
+        "room": null,
+        "pending": 0,
+        "active": null,
+        "shot": "dialogue",
+        "actors": 14,
+        "proxyActive": 1,
+        "proxyAliases": [
+          {
+            "v": "Pengunjung #6",
+            "g": 3,
+            "l": "inactive"
+          },
+          {
+            "v": "Pengunjung #5",
+            "g": 1,
+            "l": "leaving"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          }
+        ],
+        "notice": "♥ Terima kasih sudah menyukai siaran ini.",
+        "noticeHidden": false,
+        "details": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 32 · Suka: 30 · Koin: 3",
+        "status": "LinkTok :8080 tersambung",
+        "badge": "TOKO VIRTUAL · LINKTOK",
+        "bodyHeader": "TOKO VIRTUAL · LINKTOK\nCAM 08 · DIALOG\nREGULAR PACK\nChoco Ma",
+        "prodVis": false,
+        "capVis": false,
+        "menuOpen": false,
+        "demoHidden": true
+      }
+    },
+    {
+      "ms": 10752,
+      "cmd": {
+        "action": "test",
+        "type": "like",
+        "count": 3
+      },
+      "after": {
+        "t": 496.3,
+        "ws": "open",
+        "up": "unknown",
+        "mode": "OBSERVE",
+        "room": null,
+        "pending": 0,
+        "active": "browse-local-29",
+        "shot": "cctv",
+        "actors": 14,
+        "proxyActive": 1,
+        "proxyAliases": [
+          {
+            "v": "Pengunjung #6",
+            "g": 3,
+            "l": "inactive"
+          },
+          {
+            "v": "Pengunjung #5",
+            "g": 1,
+            "l": "leaving"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          }
+        ],
+        "notice": "",
+        "noticeHidden": true,
+        "details": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 32 · Suka: 35 · Koin: 3",
+        "status": "LinkTok :8080 tersambung",
+        "badge": "TOKO VIRTUAL · LINKTOK",
+        "bodyHeader": "TOKO VIRTUAL · LINKTOK\nCAM 02 · CCTV\nREGULAR PACK\nChoco Marb",
+        "prodVis": false,
+        "capVis": false,
+        "menuOpen": false,
+        "demoHidden": true
+      }
+    },
+    {
+      "ms": 12351,
+      "cmd": {
+        "action": "test",
+        "type": "room"
+      },
+      "after": {
+        "t": 497.9,
+        "ws": "open",
+        "up": "unknown",
+        "mode": "OBSERVE",
+        "room": 56,
+        "pending": 0,
+        "active": "browse-local-29",
+        "shot": "cctv",
+        "actors": 14,
+        "proxyActive": 1,
+        "proxyAliases": [
+          {
+            "v": "Pengunjung #6",
+            "g": 3,
+            "l": "inactive"
+          },
+          {
+            "v": "Pengunjung #5",
+            "g": 1,
+            "l": "leaving"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          },
+          {
+            "v": null,
+            "g": 1,
+            "l": "inactive"
+          }
+        ],
+        "notice": "",
+        "noticeHidden": true,
+        "details": "TikTok: belum diketahui · Penonton: 56 · Antrean: 0 · Diabaikan: 32 · Suka: 35 · Koin: 3",
+        "status": "LinkTok :8080 tersambung",
+        "badge": "TOKO VIRTUAL · LINKTOK",
+        "bodyHeader": "TOKO VIRTUAL · LINKTOK\nCAM 02 · CCTV\nREGULAR PACK\nChoco Marb",
+        "prodVis": false,
+        "capVis": false,
+        "menuOpen": false,
+        "demoHidden": true
+      }
+    }
+  ],
+  "broadcasts": [
+    {
+      "ms": null,
+      "data": "{\"type\":\"comment\",\"ts\":1797650191249,\"username\":\"@andi\",\"message\":\"halo tanpa prefix\"}"
+    },
+    {
+      "ms": null,
+      "data": "{\"type\":\"join\",\"ts\":1797650192824,\"username\":\"@budi\"}"
+    },
+    {
+      "ms": null,
+      "data": "{\"type\":\"comment\",\"username\":\"@budi\",\"message\":\"keren banget!\",\"ts\":1797650193031}"
+    },
+    {
+      "ms": null,
+      "data": "{\"type\":\"follow\",\"ts\":1797650194349,\"username\":\"@dewi\"}"
+    },
+    {
+      "ms": null,
+      "data": "{\"type\":\"gift\",\"ts\":1797650195901,\"username\":\"@budi\",\"giftName\":\"Rose\",\"count\":1,\"coins\":1}"
+    },
+    {
+      "ms": null,
+      "data": "{\"type\":\"comment\",\"username\":\"@dewi\",\"message\":\"halo semua\",\"ts\":1797650196032}"
+    },
+    {
+      "ms": null,
+      "data": "{\"type\":\"share\",\"ts\":1797650197416,\"username\":\"@budi\"}"
+    },
+    {
+      "ms": null,
+      "data": "{\"type\":\"like\",\"ts\":1797650198934,\"username\":\"@sari\",\"count\":5}"
+    },
+    {
+      "ms": null,
+      "data": "{\"type\":\"comment\",\"username\":\"@putri\",\"message\":\"keren banget!\",\"ts\":1797650199034}"
+    },
+    {
+      "ms": null,
+      "data": "{\"type\":\"like\",\"ts\":1797650200485,\"username\":\"@sari\",\"count\":5}"
+    },
+    {
+      "ms": null,
+      "data": "{\"type\":\"room\",\"ts\":1797650202003,\"count\":56}"
+    },
+    {
+      "ms": null,
+      "data": "{\"type\":\"follow\",\"username\":\"@rizky\",\"ts\":1797650202036}"
+    }
+  ],
+  "notices": [
+    {
+      "ms": 30,
+      "notice": "♥ Terima kasih sudah menyukai siaran ini."
+    },
+    {
+      "ms": 3223,
+      "notice": "Terima kasih sudah mendukung toko virtual."
+    },
+    {
+      "ms": 7705,
+      "notice": "♥ Terima kasih sudah menyukai siaran ini."
+    }
+  ],
+  "logs": [],
+  "after": {
+    "t": 498,
+    "ws": "open",
+    "up": "unknown",
+    "mode": "OBSERVE",
+    "room": 56,
+    "pending": 0,
+    "active": "browse-local-29",
+    "shot": "cctv",
+    "actors": 14,
+    "proxyActive": 1,
+    "proxyAliases": [
+      {
+        "v": "Pengunjung #6",
+        "g": 3,
+        "l": "inactive"
+      },
+      {
+        "v": "Pengunjung #5",
+        "g": 1,
+        "l": "leaving"
+      },
+      {
+        "v": null,
+        "g": 1,
+        "l": "inactive"
+      },
+      {
+        "v": null,
+        "g": 1,
+        "l": "inactive"
+      }
+    ],
+    "notice": "",
+    "noticeHidden": true,
+    "details": "TikTok: belum diketahui · Penonton: 56 · Antrean: 0 · Diabaikan: 32 · Suka: 35 · Koin: 3",
+    "status": "LinkTok :8080 tersambung",
+    "badge": "TOKO VIRTUAL · LINKTOK",
+    "bodyHeader": "TOKO VIRTUAL · LINKTOK\nCAM 02 · CCTV\nREGULAR PACK\nChoco Marb",
+    "prodVis": false,
+    "capVis": false,
+    "menuOpen": false,
+    "demoHidden": true
+  }
+}

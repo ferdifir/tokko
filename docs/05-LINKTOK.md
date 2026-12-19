@@ -65,3 +65,19 @@ Presence adapter only submits normalized facts/requests. It never creates mesh o
 3. Uji delapan tipe event dari halaman uji LinkTok. Coba room nol dan positif, join berulang, komentar dengan dan tanpa awalan `..`, lalu putuskan dan jalankan ulang server. Panggung tetap berjalan saat sambungan hilang. Jika port berubah dan perlu memuat ulang halaman, buka URL scene pada port baru.
 4. Untuk mengambil alih, pilih **Hentikan panggung** agar adegan, audio, overlay, dan antrean langsung berhenti. **Lanjut scene** mengaktifkan adegan kembali. Suara diaktifkan secara terpisah. Operator juga bisa melewati satu adegan, mengosongkan antrean, atau memilih SKU yang tepat dari katalog. Nama akun tidak ditampilkan.
 5. Mode **DEMO** menyediakan uji komentar lokal saat LinkTok dimatikan. Tombol demo disembunyikan saat mode LinkTok aktif. Rekam bukti portrait, audio, serta skenario reconnect di perangkat sesuai [protokol QA](07-TEST-RELEASE.md).
+
+## Hasil uji perangkat M3 (2026-12-19)
+
+Perangkat TECNO LH6n (Android 14), build M3 di folder scene LinkTok, diuji lewat Chrome HP dan WebView internal LinkTok (`android-overlay`).
+
+| Skenario | Hasil |
+|---|---|
+| 7 event lewat aksi `test` LinkTok `/live` (comment, join, follow, gift, share, like, room) | Diterima scene; room `56` → OBSERVE; notice agregat tampil; WS tetap `open`; tanpa error console. Bukan event TikTok LIVE nyata; `status` upstream belum teruji (`up` tetap `unknown`). |
+| Stop/start server LinkTok dari UI | Stop → WS `connecting`, simulasi tetap maju (1,1 dtk); start ulang → reconnect ke 8080 dalam 116 ms; event pasca-reconnect diterima. |
+| Failover port (8080 tidak tersedia) | LinkTok pindah ke 8081; scene reconnect 3,19 dtk; event `room:60` + `join` diterima; kembali ke 8080 reconnect 3,43 dtk. |
+| Burst 100 join + 101 comment | 201/201 broadcast diterima dalam 1,54 dtk; antrean puncak 5 (≤20); 14 aktor; WS tetap `open`; tanpa crash. |
+| WebView internal LinkTok (**Buka di WebView**, opsi tambahan di samping Chrome) | Scene M3 full-bleed portrait; `localStorage` + WS `/live` tersambung (`LinkTok :8080 tersambung`); like menaikkan agregat Suka 18 → 23; shim `speechSynthesis`/`SpeechSynthesisUtterance` id-ID memanggil Google TTS native (callback `start`→`end` ±3,2 dtk); fullscreen API masuk/keluar via Back; tanpa crash. |
+
+Catatan: 1 warning `social-local-71 failed: step timeout` tercatat selama sesi; `cached_apps_freezer` sempat diubah sementara saat investigasi dan dikembalikan ke `device_default` sebelum uji WebView. Gate yang belum lulus: event TikTok LIVE nyata, `status` upstream, capture portrait + audio TikTok LIVE, TTS audible (baru log engine + callback), menu editor **Buka di WebView** (belum ditap terpisah), soak 1–4 jam, dan uji bebas-freeze jangka panjang.
+
+Bukti: `evidence/device/m3-phone-*.png`, `evidence/m3/device-{events,stopstart,port,burst}-report.json`.

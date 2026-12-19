@@ -1,0 +1,168 @@
+{
+  "startedAt": "2026-12-19T03:32:11.655Z",
+  "before": {
+    "now": 1515811,
+    "t": 1295.2,
+    "ws": "open",
+    "up": "unknown",
+    "mode": "OBSERVE",
+    "room": null,
+    "pending": 0,
+    "active": "delivery-local-80",
+    "shot": "door",
+    "actors": 14,
+    "proxies": [
+      {
+        "gen": 5,
+        "life": "inactive",
+        "alias": null,
+        "hasAlias": false
+      },
+      {
+        "gen": 3,
+        "life": "inactive",
+        "alias": null,
+        "hasAlias": false
+      },
+      {
+        "gen": 1,
+        "life": "inactive",
+        "alias": null,
+        "hasAlias": false
+      },
+      {
+        "gen": 1,
+        "life": "inactive",
+        "alias": null,
+        "hasAlias": false
+      }
+    ],
+    "proxyActive": 0,
+    "proxyAliased": 0,
+    "status": "LinkTok :8080 tersambung",
+    "details": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 0 · Diabaikan: 76 · Suka: 109 · Koin: 6509",
+    "notice": "",
+    "menuOpen": false,
+    "demoHidden": true,
+    "stats": {
+      "calls": 240,
+      "triangles": 83036
+    },
+    "cgroup": "5:freezer:/"
+  },
+  "opened": true,
+  "sendMs": 30,
+  "burstDurationMs": 1539,
+  "broadcastCount": {
+    "total": 201,
+    "join": 100,
+    "comment": 101,
+    "other": []
+  },
+  "cgroupAfterBurst": "5:freezer:/",
+  "after": {
+    "now": 1518858,
+    "t": 1298.1,
+    "ws": "open",
+    "up": "unknown",
+    "mode": "SERVE",
+    "room": null,
+    "pending": 5,
+    "active": "delivery-local-80",
+    "shot": "door",
+    "actors": 14,
+    "proxies": [
+      {
+        "gen": 5,
+        "life": "inactive",
+        "alias": "Pengunjung #10",
+        "hasAlias": true
+      },
+      {
+        "gen": 3,
+        "life": "inactive",
+        "alias": "Pengunjung #11",
+        "hasAlias": true
+      },
+      {
+        "gen": 1,
+        "life": "inactive",
+        "alias": "Pengunjung #12",
+        "hasAlias": true
+      },
+      {
+        "gen": 1,
+        "life": "inactive",
+        "alias": "Pengunjung #13",
+        "hasAlias": true
+      }
+    ],
+    "proxyActive": 0,
+    "proxyAliased": 4,
+    "status": "LinkTok :8080 tersambung",
+    "details": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 5 · Diabaikan: 172 · Suka: 109 · Koin: 6509",
+    "notice": "Pertanyaan diterima.",
+    "menuOpen": false,
+    "demoHidden": true,
+    "stats": {
+      "calls": 232,
+      "triangles": 77626
+    },
+    "cgroup": "5:freezer:/"
+  },
+  "menu": {
+    "now": 1519266,
+    "t": 1298.4,
+    "ws": "open",
+    "up": "unknown",
+    "mode": "SERVE",
+    "room": null,
+    "pending": 5,
+    "active": "delivery-local-80",
+    "shot": "door",
+    "actors": 14,
+    "proxies": [
+      {
+        "gen": 5,
+        "life": "inactive",
+        "alias": "Pengunjung #10",
+        "hasAlias": true
+      },
+      {
+        "gen": 3,
+        "life": "inactive",
+        "alias": "Pengunjung #11",
+        "hasAlias": true
+      },
+      {
+        "gen": 1,
+        "life": "inactive",
+        "alias": "Pengunjung #12",
+        "hasAlias": true
+      },
+      {
+        "gen": 1,
+        "life": "inactive",
+        "alias": "Pengunjung #13",
+        "hasAlias": true
+      }
+    ],
+    "proxyActive": 0,
+    "proxyAliased": 4,
+    "status": "LinkTok :8080 tersambung",
+    "details": "TikTok: belum diketahui · Penonton: belum diketahui · Antrean: 5 · Diabaikan: 172 · Suka: 109 · Koin: 6509",
+    "notice": "Pertanyaan diterima.",
+    "menuOpen": true,
+    "demoHidden": true,
+    "stats": {
+      "calls": 231,
+      "triangles": 76858
+    }
+  },
+  "logs": [
+    {
+      "type": "warning",
+      "text": "[scene] social-local-71 failed: step timeout"
+    }
+  ]
+}

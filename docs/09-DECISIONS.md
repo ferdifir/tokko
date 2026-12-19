@@ -19,7 +19,7 @@
 | Prefix | '..' explicit opt-in | all comment moderation switch |
 | Operator | human supervises; override/panic | permitted manual host-assist mode; no unattended public sale assumed |
 | AI calls | local heartbeat 1s; adaptive calls 20–45s; cap 60/h | latency, cost, provider constraints |
-| Provider | local demo first; approved hosted HTTPS gateway for master-key service | provider browser-scoped auth if supported; owner must approve external service, costs, privacy |
+| Provider | demo lokal dulu; endpoint OpenAI-compatible KiosAPI dengan key input modal (in-memory, tidak disimpan) dan fallback multi-model; gateway HTTPS bila dipakai publik | provider browser-scoped auth/gateway terkelola; owner approve biaya, privasi, dan kebijakan; tanpa API key tetap `LocalPlanner` |
 | Audio | local Android Web Speech TTS + captions | approved cloud TTS only if capture/device fails or better quality needed |
 | Quality | medium cap 6 (2 persistent staff + 0–4 nonstaff), low 4 high 8; variable occupancy, 30fps goal | actual benchmark / adaptive cap |
 | CTA | disabled or reference ask-admin mode until configured | verify official seller listing/manual pin/approved channel |
@@ -32,7 +32,7 @@
 ## Open questions (blocking milestone indicated)
 - M0: exact Android device(s), RAM/chip/OS and versions, screen-share eligibility, LinkTok actual imported folder/MIME/size support; owner test.
 - M1/M2: approved V2 layout/style fixed; real shop photos, logo vector, clean product photos/rights or licensed rig/audio only if needed for fidelity.
-- M4: AI vendor/model, per-session spend limit, latency tolerance, credential flow and approved data sharing. Confirm hosting/gateway allowed (remote only, full HP operational), or browser-scoped service; no assumption direct key works. If user chooses no paid AI, remain LocalPlanner and mark AI milestone pending.
+- M4: AI vendor/model, per-session spend limit, latency tolerance, credential flow and approved data sharing. Sudah diprobe 2026-12-19 (lihat `docs/03-AI-DIRECTOR.md` dan `evidence/m4/provider-probe.json`): KiosAPI `https://kiosapi.com/v1/chat/completions`, CORS `*`, 15/18 model hidup, rantai fallback `laguna-xs-2.1` → `solar-mini-4-5-free` → `nemotron-3-nano-omni-30b-a3b-reasoning` → `subq-savant-1.4-free` → `deepseek-v4.1-flash-1214-free` → `LocalPlanner`. Key diinput lewat modal dan tidak disimpan; owner tetap perlu tetapkan hard cap nominal/sesi dan apakah endpoint langsung boleh dipakai untuk rilis publik atau perlu gateway. Tanpa API key, `LocalPlanner` tetap penuh.
 - M5/M6: current SKU prices, variants, pack count, shelf life/ingredients, inventory, formal permitted checkout/pin/route, contact/purchase route confirmation (phone already owner-supplied; not verified checkout), seller platform status. Who moderates/owns public stream? Actual policy for Indonesia/selected account.
 - M6: target device performance, audio capture, thermal safety, acceptance.
 If not blocking current milestone, use documented defaults and note assumptions. Ask only the needed question when gate arrives.
