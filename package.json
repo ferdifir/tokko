@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "vite build",
+    "deploy:device": "node scripts/deploy-device.mjs",
     "preview": "vite preview --base ./",
     "verify:package": "python3 tools/verify_package.py",
     "smoke": "node scripts/smoke.mjs",
