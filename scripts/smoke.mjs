@@ -368,6 +368,10 @@ try {
       const decisions = payload.input.comments.map(({ index, kind }) => ({
         index,
         decision: kind === 'greeting' ? 'respond' : 'skip',
+        ...(kind === 'greeting' ? {
+          line: 'Halo, semoga suasana toko ini menemani harimu.',
+          frame: { azimuth: -40, sweep: 35, elevation: 18, distance: 2.1, fov: 38 },
+        } : {}),
       }));
       await route.fulfill({ json: { decisions }, headers: cors });
       return;
@@ -419,6 +423,9 @@ try {
     requests.length === 1 && requests[0].operation === 'review_comments'
       && requests[0].input.comments.map((item) => item.kind).join(',') === 'store_info,greeting'
       && (await director.evaluate(() => window.__livingStore.getState())).pendingComments.length === 0);
+  await director.waitForFunction(() => document.getElementById('line')?.textContent === 'Halo, semoga suasana toko ini menemani harimu.'
+    && document.getElementById('shotLabel')?.textContent.includes('TRACKING'));
+  check('AI directs a comment reply with original dialogue and a tracking camera', true);
   await director.evaluate(() => window.__livingStore.setAuto(true));
   await director.waitForFunction(() => document.getElementById('line')?.textContent.includes('halaman buku cerita'),
     null, { timeout: 120_000 }).catch(async (error) => {
@@ -448,6 +455,59 @@ try {
       && !document.getElementById('caption').classList.contains('visible');
   }) && aiErrors.length === 0);
   await director.close();
+
+  // A real LinkTok-shaped like reaches the director after the idle cashier is available.
+  const interaction = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  let interactionSocket;
+  let audienceInput;
+  await interaction.routeWebSocket(/^ws:\/\/127\.0\.0\.1:808[0-9]\/live$/, (socket) => { interactionSocket = socket; });
+  await interaction.route('https://director.example.test/react', async (route) => {
+    const headers = {
+      'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type',
+      'access-control-allow-methods': 'POST, OPTIONS',
+    };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const { input } = route.request().postDataJSON();
+    audienceInput = input;
+    const cashier = input.actors.find((actor) => actor.id === 'kasir');
+    await route.fulfill({ headers, json: {
+      schemaVersion: 2, sceneId: 'like-ai-overture', requestId: input.requestId, worldRevision: input.worldRevision,
+      planKind: 'social', title: 'Senyum di kasir', storySummary: 'Kasir melambaikan tangan saat dukungan muncul.',
+      threadId: null, actorGenerations: { kasir: cashier.generation },
+      steps: [
+        { action: 'frame', actorId: 'kasir', azimuth: -63, sweep: 55, elevation: 26, distance: 2.3, fov: 34, durationMs: 2800, timeoutMs: 3300 },
+        { action: 'animate', actorId: 'kasir', animation: 'wave', durationMs: 1600, timeoutMs: 2000 },
+        { action: 'speak', actorId: 'kasir', text: 'Lambaian dari meja kasir untuk kalian yang menemani!', tone: 'friendly', timeoutMs: 9000 },
+      ],
+    } });
+  });
+  await interaction.goto(base);
+  await interaction.waitForFunction(() => document.getElementById('load').style.display === 'none');
+  await interaction.evaluate(() => window.__livingStore.setAuto(false));
+  await interaction.locator('#world canvas').click();
+  await interaction.click('#menuBtn');
+  await interaction.click('#wsBtn');
+  await interaction.waitForFunction(() => window.__livingStore.getState().connection.ws === 'open');
+  interactionSocket.send(JSON.stringify({ type: 'status', state: 'connected' }));
+  await interaction.waitForFunction(() => window.__livingStore.getState().connection.upstream === 'connected');
+  await interaction.locator('#aiSetup summary').click();
+  await interaction.fill('#aiUrl', 'https://director.example.test/react');
+  await interaction.fill('#aiToken', 'mock-reaction-token');
+  await interaction.locator('#aiForm button[type="submit"]').click();
+  interactionSocket.send(JSON.stringify({ type: 'like', username: '@private_tap', count: 17 }));
+  await interaction.waitForFunction(() => document.getElementById('interactionNotice').textContent.includes('menyukai'));
+  await interaction.evaluate(() => window.__livingStore.setAuto(true));
+  await interaction.waitForFunction(() => window.__livingStore.getState().active?.sceneId === 'like-ai-overture'
+    && document.getElementById('shotLabel')?.textContent.includes('TRACKING'));
+  const initialCamera = await interaction.evaluate(() => window.__livingStore.camera.position.toArray());
+  await interaction.waitForFunction((start) => window.__livingStore.camera.position.toArray()
+    .some((value, axis) => Math.abs(value - start[axis]) > 0.005), initialCamera);
+  await interaction.waitForFunction(() => window.__livingStore.actors.get('kasir')?.pose === 'wave');
+  await interaction.waitForFunction(() => document.getElementById('line')?.textContent.includes('Lambaian dari meja kasir'));
+  check('Live like prompts a cashier gesture and an AI-directed moving camera', audienceInput?.audience?.kind === 'like'
+    && audienceInput.audience.count === 17 && !JSON.stringify(audienceInput).includes('private_tap'));
+  await interaction.screenshot({ path: 'evidence/live-like-ai-reaction.png' });
+  await interaction.close();
 
   // M5 uses a synthetic owner-reviewed catalog and a simulated LinkTok socket.
   const commerce = await browser.newPage({ viewport: { width: 390, height: 844 } });

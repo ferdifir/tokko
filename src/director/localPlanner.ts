@@ -341,6 +341,14 @@ export class LocalPlanner {
     ]);
   }
 
+  buildLikeReaction(state: WorldState): ScenePlan {
+    return this.finish(state, this.nextRequestId(), 'social', 'Reaksi kasir', 'Kasir membalas dukungan penonton dengan lambaian.', [
+      { action: 'frame', actorId: 'kasir', azimuth: -42, sweep: 24, elevation: 14, distance: 1.9, fov: 40, durationMs: 850, timeoutMs: 1200 },
+      { action: 'animate', actorId: 'kasir', animation: 'wave', durationMs: 1800, timeoutMs: 2200 },
+      { action: 'camera', shot: 'wide', durationMs: 350, timeoutMs: 800 },
+    ]);
+  }
+
   buildCommercePreview(state: WorldState, requestId: string, speech: string): ScenePlan {
     return this.finish(state, requestId, 'service', 'Bantuan toko', 'Kasir membantu dengan informasi lokal.', [
       { action: 'camera', shot: 'dialogue', durationMs: 500, timeoutMs: 1000 },

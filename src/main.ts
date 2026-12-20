@@ -1,5 +1,5 @@
 import type {
-  CameraShotId, PopulationEvent, Product, QualityTier, SanitizedIntent, ScenePlan, SceneStep, ValidationContext, WorldState,
+  CameraFrame, CameraShotId, PopulationEvent, Product, QualityTier, SanitizedIntent, ScenePlan, SceneStep, ValidationContext, WorldState,
 } from './config/types';
 import { loadData, type LoadedData } from './config/loadData';
 import { StoreRenderer } from './rendering/storeRenderer';
@@ -23,11 +23,11 @@ import { validateScenePlan } from './director/sceneValidator';
 import { ActionExecutor } from './scene/actionExecutor';
 import { hashSeed, isOccupied, isStaffRole } from './world/population';
 import { AiDirector } from './director/aiDirector';
-import { commentSignal, localCommentDecision, type CommentDecision } from './director/commentReview';
+import { commentSignal, localCommentDecision, type CommentDirection, type ReviewedComment } from './director/commentReview';
 import { AdaptiveQuality, CommentRate, FramePacer, PerformanceMonitor } from './runtime/performance';
 import { HttpsSceneGateway } from './director/aiGateway';
-import { buildDirectorInput, DirectorMemory } from './director/aiStory';
-import { hasCastTransition, inspectAiPlan, safeRoute, validPropStep } from './director/aiValidation';
+import { buildDirectorInput, DirectorMemory, type AudienceCue } from './director/aiStory';
+import { hasCastTransition, inspectAiPlan, safeFiction, safeRoute, validPropStep } from './director/aiValidation';
 
 class Runtime {
   readonly renderer: StoreRenderer;
@@ -51,14 +51,16 @@ class Runtime {
   private readonly lifecycle = new AbortController();
   private viewerService = false;
   private viewerFocus: string | null = null;
-  private nextWelcomeAt = 0;
-  private readonly commentsReady = new Set<string>();
+  private readonly audienceCues = new Map<AudienceCue['kind'], { cue: AudienceCue; expiresAt: number }>();
+  private readonly nextAudienceCueAt = { join: 0, like: 0 };
+  private readonly commentsReady = new Map<string, CommentDirection>();
+  private viewerFrame: CameraFrame | undefined;
+  private sceneSource: 'director' | 'operator' | 'viewer' | 'ai' | null = null;
   private readonly commentsInReview = new Set<string>();
   private aiScene = false;
   private readonly ai = new AiDirector();
   private readonly memory = new DirectorMemory();
   private nextAiAt = 0;
-  private aiCastWaitSince: number | null = null;
   private manualRequest = 0;
   private reactions = new LinkTokReactions();
   private invalidEvents = 0;
@@ -142,6 +144,11 @@ class Runtime {
           if (focus && this.renderer.focusViewer(focus, simTime)) return;
           this.renderer.setShot(shot, simTime, manual);
         },
+        frameActor: (step, simTime) => {
+          if (!this.renderer.frameActor(step, simTime)) return false;
+          this.ui.setShotLabel('dialogue', true);
+          return true;
+        },
         get activeShot() {
           return self.renderer.cameraRig.activeShot;
         },
@@ -161,8 +168,20 @@ class Runtime {
       getSimTime: () => this.simTime,
       characterNames: this.characterNames,
       characterPitch: this.characterPitch,
-      onSpeak: (actorId) => {
-        if (this.viewerService && actorId === 'kasir') this.setShot('cashier', false);
+      onSpeak: (actorId, line) => {
+        const socialReply = this.viewerService && (this.currentIntentClass === 'greeting' || this.currentIntentClass === 'social');
+        if (this.sceneSource === 'director' || this.sceneSource === 'ai' || socialReply) {
+          const now = performance.now();
+          if (this.memory.repeatsLine(line, now)) return false;
+          this.memory.noteLine(line, now);
+        }
+        if (this.viewerService && actorId === 'kasir') {
+          if (this.viewerFrame) {
+            const step = { ...this.viewerFrame, action: 'frame' as const, actorId, durationMs: 2400, timeoutMs: 3000 };
+            if (this.renderer.frameActor(step, this.simTime)) this.ui.setShotLabel('dialogue', true);
+            else this.setShot('cashier', false);
+          } else this.setShot('cashier', false);
+        }
       },
       onPropPatch: (propId, state, ownerActorId) => {
         this.dispatch({ type: 'prop_patch', propId, state, ownerActorId });
@@ -220,6 +239,8 @@ class Runtime {
     this.installWindowHooks();
     this.updateCommerceUi();
     this.ui.setQualityUi(this.adaptiveQuality.preference, this.renderer.quality);
+    if (['127.0.0.1', 'localhost'].includes(location.hostname) && /^808[0-9]$/.test(location.port)
+      && location.pathname.startsWith('/scene/')) this.linktok.start();
   }
 
   private initView(): void {
@@ -395,6 +416,7 @@ class Runtime {
   dispatch(action: DomainAction): ReturnType<typeof reduce> {
     if (action.type === 'set_ws' || (action.type === 'linktok' && action.event.type === 'status'
       && action.event.state.trim().toLowerCase() === 'disconnected')) {
+      this.audienceCues.clear();
       this.baskets.clear();
       this.commerce.clearPin();
       this.ui.clearCommerce();
@@ -433,7 +455,7 @@ class Runtime {
       if (ev.kind === 'pop_enter') {
         if (current.lifecycle !== 'entering' || !ev.targetId) return;
         const arrival = actors.enter(ev.actorId, ev.targetId, this.simTime);
-        if (ev.proxy) this.welcomeViewer();
+        if (ev.proxy) this.queueAudienceCue('join', 1, performance.now());
         await arrival;
         const now = this.state.actors[ev.actorId];
         if (this.disposed || !now || now.generation !== ev.generation || now.lifecycle !== 'entering') return;
@@ -557,8 +579,20 @@ class Runtime {
     };
   }
 
-  startPlan(plan: ScenePlan, source: 'director' | 'operator' | 'viewer' | 'ai' = 'director', viewerAlias?: string): boolean {
+  startPlan(
+    plan: ScenePlan, source: 'director' | 'operator' | 'viewer' | 'ai' = 'director',
+    viewerAlias?: string, direction?: CommentDirection,
+  ): boolean {
     if (this.paused || this.disposed || this.currentPlanPromise) return false;
+    const line = direction?.line;
+    let generatedLine = false;
+    if (line && plan.planKind === 'social' && safeFiction(line) && !this.memory.repeatsLine(line, performance.now())) {
+      plan = { ...plan, steps: plan.steps.map((step) => {
+        if (generatedLine || step.action !== 'speak' || step.actorId !== 'kasir') return step;
+        generatedLine = true;
+        return { ...step, text: line, timeoutMs: Math.max(step.timeoutMs, 12_500) };
+      }) };
+    }
     const check = validateScenePlan(plan, this.validationContext(plan));
     if (!check.ok) {
       console.warn(`[director] rejected ${plan.sceneId} (${check.stage}): ${check.reason}`);
@@ -571,7 +605,11 @@ class Runtime {
     const deadlineMs = this.simTime * 1000 + plan.steps.reduce((sum, step) => sum + step.timeoutMs, 0);
     this.dispatch({ type: 'start_scene', sceneId: plan.sceneId, deadlineMs, actors, reserveActors });
     if (this.state.active?.sceneId !== plan.sceneId) return false;
+    this.sceneSource = source;
     this.viewerService = viewerService;
+    this.viewerFrame = direction?.frame;
+    this.ui.setDirectorActivity(aiScene || direction?.frame || generatedLine
+      ? 'Adegan diarahkan AI' : source === 'viewer' ? 'Kasir menjawab dari data toko' : 'Adegan lokal');
     this.viewerFocus = viewerAlias ? Object.keys(this.state.actors).find((id) => {
       const actor = this.state.actors[id]!;
       return actor.viewerAlias === viewerAlias && (actor.lifecycle === 'entering' || actor.lifecycle === 'active_browse');
@@ -601,6 +639,10 @@ class Runtime {
         this.currentSceneId = null;
         this.currentPlanPromise = null;
         this.viewerService = false;
+        this.viewerFrame = undefined;
+        this.sceneSource = null;
+        this.ui.setDirectorActivity('');
+        if (this.renderer.cameraRig.isFraming) this.setShot('wide', false);
         this.viewerFocus = null;
         this.ui.clearCommerce();
         this.aiScene = false;
@@ -642,6 +684,7 @@ class Runtime {
       if (actor.lifecycle !== 'reserved' || rig.active) return false;
     } else if (!actor.lifecycle.startsWith('active') || !rig.active) return false;
     if (step.action === 'enter' || step.action === 'move' || step.action === 'exit') {
+      if (this.state.population.moving?.actorId === step.actorId) return false;
       const from = step.action === 'enter' ? 'exit'
         : actors.nav.nearest(rig.g.position.x, rig.g.position.z, isStaffRole(actor.role));
       const to = step.action === 'exit' ? 'exit' : step.targetId;
@@ -683,6 +726,7 @@ class Runtime {
       this.ai.enable(new HttpsSceneGateway(endpoint, token), cap);
       this.nextAiAt = this.simTime;
       this.nextDecisionAt = Math.min(this.nextDecisionAt, this.simTime + 2);
+      this.scheduler.nextAt = Math.min(this.scheduler.nextAt, this.simTime);
       this.updateAiUi();
       return true;
     } catch {
@@ -709,60 +753,98 @@ class Runtime {
     this.ui.setAiUi(status.enabled, status.enabled ? `${label} · ${status.sessionCalls}/${status.sessionCap}` : label);
   }
 
-  private tryAiBeat(): boolean {
-    if (this.ai.pending) return true;
-    if (!this.ai.canRequest() || this.simTime < this.nextAiAt || hasCastTransition(this.state)
-      || !this.scheduler.allowsRemoteBeat(this.state, this.simTime)) return false;
+  private tryAiBeat(cue?: AudienceCue, fallback?: () => void): boolean {
+    if (this.ai.pending) return !cue;
+    if (!this.ai.canRequest() || (!cue && (this.simTime < this.nextAiAt
+      || this.simTime < this.scheduler.nextAt))) return false;
     const now = performance.now();
     const input = buildDirectorInput(
       this.planner.nextRequestId(), this.state, this.validationContext(),
-      this.memory.snapshot(now), this.memory.viewerContext(now),
+      this.memory.snapshot(now), this.memory.viewerContext(now), cue,
     );
     const run = this.state.runId;
     const cap = this.state.population.cap;
+    const connection = this.state.connection;
     const fresh = () => !this.disposed && !this.paused && !document.hidden && this.renderer.cameraRig.auto
       && !this.currentPlanPromise && this.state.pendingComments.length === 0 && this.state.runId === run
-      && this.state.mode === input.mode && this.state.population.cap === cap;
+      && this.state.mode === input.mode && this.state.population.cap === cap
+      && this.state.connection.ws === connection.ws && this.state.connection.upstream === connection.upstream;
     const failures = this.ai.failedPlans;
-    const result = this.ai.tryPlan(input, (raw) => fresh()
-      ? inspectAiPlan(raw, input, this.state, this.validationContext(), this.data.store, this.renderer.actors.nav)
-      : { kind: 'stale' });
+    const inspect = (raw: unknown) => {
+      if (!fresh()) return { kind: 'stale' as const };
+      const checked = inspectAiPlan(raw, input, this.state, this.validationContext(), this.data.store, this.renderer.actors.nav);
+      if (checked.kind === 'valid' && checked.plan.steps.some((step) =>
+        (step.action === 'speak' || step.action === 'phone_voice') && this.memory.repeatsLine(step.text, performance.now()))) {
+        return { kind: 'invalid' as const, reason: 'recent dialogue repeated' };
+      }
+      return checked;
+    };
+    const result = this.ai.tryPlan(input, inspect);
     if (!result) return false;
-    this.memory.clearViewer();
-    this.nextAiAt = this.simTime + 20 + Math.random() * 25;
+    if (!cue) this.nextAiAt = this.simTime + 12;
+    this.ui.setDirectorActivity(cue ? 'AI menyiapkan reaksi kasir' : 'AI menyiapkan adegan');
     this.updateAiUi();
     void result.then((plan) => {
       if (this.ai.failedPlans > failures) this.reporting.aiFallback('ambient', this.simTime * 1000);
       if (!plan && this.ai.failedPlans === failures && !this.disposed) {
         console.warn('[director] AI plan discarded (stale world state)');
       }
-      if (plan && fresh()) {
-        const check = inspectAiPlan(plan, input, this.state, this.validationContext(), this.data.store, this.renderer.actors.nav);
-        if (check.kind === 'valid') {
-          this.currentIntentClass = 'ambient';
-          this.startPlan(check.plan, 'ai');
-        } else {
-          console.warn(`[director] AI plan ${plan.sceneId} rejected (${check.kind}: ${check.reason ?? 'unknown'})`);
-        }
-      } else if (plan) {
-        console.warn(`[director] AI plan ${plan.sceneId} discarded (world changed)`);
+      if (this.disposed) return;
+      let started = false;
+      if (plan && inspect(plan).kind === 'valid') {
+        this.currentIntentClass = 'ambient';
+        started = this.startPlan(plan, 'ai');
+        if (started) this.memory.clearViewer();
       }
-      if (!this.disposed) this.updateAiUi();
+      if (!started) {
+        if (!this.currentPlanPromise) this.ui.setDirectorActivity('');
+        fallback?.();
+      }
+      this.updateAiUi();
     });
     return true;
   }
 
-  private welcomeViewer(): void {
-    if (this.paused || document.hidden || this.currentPlanPromise || this.state.pendingComments.length
-      || this.speech.isSpeaking || !this.renderer.cameraRig.auto || this.simTime < this.nextWelcomeAt) return;
-    this.ai.cancel();
-    this.currentIntentClass = 'ambient';
-    if (this.startPlan(this.planner.buildWelcome(this.state))) this.nextWelcomeAt = this.simTime + 8;
+  private queueAudienceCue(kind: AudienceCue['kind'], count: number, now: number): void {
+    if (this.paused || count < 1) return;
+    const previous = this.audienceCues.get(kind);
+    const activeCount = previous && previous.expiresAt > now ? previous.cue.count : 0;
+    this.audienceCues.set(kind, { cue: { kind, count: Math.min(999, activeCount + count) }, expiresAt: now + 25_000 });
+  }
+
+  private serveAudienceCue(): boolean {
+    const now = performance.now();
+    for (const kind of ['join', 'like'] as const) {
+      const event = this.audienceCues.get(kind);
+      if (!event) continue;
+      if (event.expiresAt <= now) {
+        this.audienceCues.delete(kind);
+        continue;
+      }
+      if (now < this.nextAudienceCueAt[kind] || this.speech.isSpeaking) continue;
+      this.audienceCues.delete(kind);
+      this.nextAudienceCueAt[kind] = now + (kind === 'join' ? 8000 : 12_000);
+      const connection = this.state.connection;
+      const fallback = () => {
+        if (this.disposed || document.hidden || this.paused || !this.renderer.cameraRig.auto
+          || this.state.connection.ws !== connection.ws || this.state.connection.upstream !== connection.upstream
+          || this.state.connection.upstream === 'disconnected' || event.expiresAt <= performance.now()) return;
+        if (this.currentPlanPromise || this.state.pendingComments.length) {
+          if (!this.audienceCues.has(kind)) this.audienceCues.set(kind, event);
+          return;
+        }
+        this.currentIntentClass = 'ambient';
+        this.startPlan(kind === 'join' ? this.planner.buildWelcome(this.state) : this.planner.buildLikeReaction(this.state));
+      };
+      if (!this.tryAiBeat(event.cue, fallback)) fallback();
+      return true;
+    }
+    return false;
   }
 
   private reviewComments(): void {
     const pending = new Set(this.state.pendingComments.map((comment) => comment.id));
-    for (const id of this.commentsReady) {
+    for (const id of this.commentsReady.keys()) {
       if (!pending.has(id)) this.commentsReady.delete(id);
     }
     if (this.paused) return;
@@ -771,15 +853,15 @@ class Runtime {
       .slice(0, 8);
     if (!batch.length) return;
     const signals = batch.map((intent, index) => commentSignal(intent, index, this.data.catalog));
-    const fallback = signals.map(localCommentDecision);
-    const publish = (decisions: CommentDecision[]): void => {
+    const fallback = signals.map((signal) => ({ decision: localCommentDecision(signal) }));
+    const publish = (decisions: ReviewedComment[]): void => {
       const queued = new Set(this.state.pendingComments.map((comment) => comment.id));
       batch.forEach((comment, index) => {
         this.commentsInReview.delete(comment.id);
         if (!queued.has(comment.id)) return;
-        const decision = decisions[index]!;
+        const { decision, frame, line } = decisions[index]!;
         if (decision === 'skip') this.dispatch({ type: 'consume_comment', id: comment.id, nowMs: performance.now() });
-        else this.commentsReady.add(comment.id);
+        else this.commentsReady.set(comment.id, { frame, line });
       });
     };
     const request = this.ai.tryReview(signals);
@@ -791,7 +873,7 @@ class Runtime {
     }
   }
 
-  private serveIntent(intent: SanitizedIntent): void {
+  private serveIntent(intent: SanitizedIntent, direction: CommentDirection): void {
     if (this.paused) return;
     this.renderer.cameraRig.auto = true;
     this.renderer.cameraRig.shotLockUntil = 0;
@@ -804,12 +886,12 @@ class Runtime {
     this.currentIntentClass = intent.kind;
     this.reporting.serviceAck(intent.kind, atMs);
     if (intent.kind === 'cart_draft' || intent.kind === 'order_help') {
-      this.serveCommerce(intent, requestId, atMs);
+      this.serveCommerce(intent, requestId, atMs, direction);
       return;
     }
     if (intent.kind === 'store_info') {
       const plan = this.planner.buildStoreInfo(this.state, requestId, intent.topic ?? 'all');
-      if (this.startPlan(plan, 'viewer', intent.viewerAlias) && this.state.ai.enabled) {
+      if (this.startPlan(plan, 'viewer', intent.viewerAlias, direction) && this.state.ai.enabled) {
         this.memory.noteViewer({ kind: intent.kind, topic: intent.topic, skuIds: [] }, performance.now());
       }
       return;
@@ -830,18 +912,18 @@ class Runtime {
       this.resolvedOffers.delete(first);
     }
     const plan = this.planner.buildService(this.state, requestId, enriched);
-    if (this.startPlan(plan, 'viewer', intent.viewerAlias) && this.state.ai.enabled) {
+    if (this.startPlan(plan, 'viewer', intent.viewerAlias, direction) && this.state.ai.enabled) {
       const skuIds = draft.offers[0]?.items.map((item) => item.skuId) ?? [];
       this.memory.noteViewer({ kind: intent.kind, skuIds }, performance.now());
     }
   }
 
-  private serveCommerce(intent: SanitizedIntent, requestId: string, atMs: number): void {
+  private serveCommerce(intent: SanitizedIntent, requestId: string, atMs: number, direction: CommentDirection): void {
     if (intent.kind === 'cart_draft') {
       const basket = this.baskets.apply(intent.viewerAlias, intent.query, performance.now());
       this.aliasRegistry.keepBasket(intent.viewerAlias, basket.expiresAt);
       const plan = this.planner.buildCommercePreview(this.state, requestId, 'Ini keranjang simulasi. Belum ada pesanan.');
-      if (this.startPlan(plan, 'viewer', intent.viewerAlias)) {
+      if (this.startPlan(plan, 'viewer', intent.viewerAlias, direction)) {
         this.ui.showCommerce('Keranjang simulasi · belum ada pesanan', basket.message, basket, this.commerce.reviewedAt !== null);
         this.reporting.cartDraft(basket.items.map((item) => item.product.id), atMs);
       }
@@ -851,7 +933,7 @@ class Runtime {
     const product = genericRequest ? this.commerce.activePin(this.liveCommerce()) : null;
     const speech = product ? 'Cek produk yang dipin di fitur belanja LIVE.' : 'Untuk cara pemesanan, silakan tanyakan kepada admin toko.';
     const plan = this.planner.buildCommercePreview(this.state, requestId, speech);
-    if (this.startPlan(plan, 'viewer', intent.viewerAlias)) {
+    if (this.startPlan(plan, 'viewer', intent.viewerAlias, direction)) {
       this.ui.showCommerce('Cara pemesanan', product ? `${speech} ${product.name} · ${product.pack}` : speech);
       if (product) this.reporting.ctaDisplayed(speech, atMs, intent.kind);
     }
@@ -950,27 +1032,20 @@ class Runtime {
     }
     const intent = this.state.pendingComments[0];
     if (intent) {
-      if (this.commentsReady.delete(intent.id)) this.serveIntent(intent);
+      const direction = this.commentsReady.get(intent.id);
+      if (direction) {
+        this.commentsReady.delete(intent.id);
+        this.serveIntent(intent, direction);
+      }
       return;
     }
-    if (!this.renderer.cameraRig.auto) return;
+    if (!this.renderer.cameraRig.auto || this.ai.pending) return;
+    if (this.serveAudienceCue()) return;
     if (this.simTime < this.nextDecisionAt) return;
-    if (this.tryAiBeat()) {
-      this.aiCastWaitSince = null;
-      return;
-    }
-    // An AI heartbeat that is otherwise ready must not be starved by a
-    // population cast transition: let the transition settle briefly before
-    // the local planner consumes the beat slot. Bounded so a failed cast
-    // transition can never stall the local world.
-    if (this.ai.canRequest() && this.simTime >= this.nextAiAt
-      && this.scheduler.allowsRemoteBeat(this.state, this.simTime) && hasCastTransition(this.state)) {
-      this.aiCastWaitSince ??= this.simTime;
-      if (this.simTime - this.aiCastWaitSince < 12) return;
-    } else {
-      this.aiCastWaitSince = null;
-    }
-    const pick = this.scheduler.pick(this.state, this.simTime, this.planner);
+    if (this.tryAiBeat()) return;
+    const ai = this.ai.status();
+    const waitingForDirector = ai.enabled && !ai.limited && ai.health !== 'degraded';
+    const pick = this.scheduler.pick(this.state, this.simTime, this.planner, waitingForDirector);
     if (!pick) return;
     this.currentIntentClass = 'ambient';
     this.startPlan(pick.plan);
@@ -1089,6 +1164,7 @@ class Runtime {
     this.dispatch({ type: 'set_paused', paused: value, nowMs: performance.now() });
     this.ui.setPausedUi(value);
     if (value) {
+      this.audienceCues.clear();
       this.skipScene();
       this.ui.clearNotice();
       this.speech.cancel();
@@ -1241,14 +1317,26 @@ class Runtime {
       this.updateLinkUi();
     }
     if (event.type === 'gift' || event.type === 'like' || event.type === 'follow' || event.type === 'share') {
-      const notice = this.reactions.receive(event, receivedAt, !this.paused && !this.viewerService
-        && this.state.pendingComments.length === 0);
-      if (notice) this.ui.showNotice(notice);
+      const canShowNotice = !this.paused && !this.viewerService && this.state.pendingComments.length === 0;
+      const notice = this.reactions.receive(event, receivedAt, event.type === 'like' ? !this.paused : canShowNotice);
+      if (notice && canShowNotice) this.ui.showNotice(notice);
+      if (event.type === 'like') {
+        this.queueAudienceCue('like', event.count, receivedAt);
+        if (notice) this.ui.showLike();
+      }
     }
     for (const ev of out.events) {
       if (ev.kind === 'comment_rejected') this.rejectedComments++;
       if (ev.kind === 'comment_accepted') this.ui.showNotice('Komentar diterima.');
     }
+  }
+
+  demoReaction(type: 'join' | 'like'): void {
+    if (this.linktok.isEnabled || this.paused) return;
+    this.renderer.cameraRig.auto = true;
+    this.renderer.cameraRig.shotLockUntil = 0;
+    this.ui.setAutoUi(true);
+    this.ingestLinkTok({ type, username: '@demo_viewer', ...(type === 'like' ? { count: 1 } : {}) });
   }
 
   replayFixture(events: unknown[]): void {
@@ -1280,12 +1368,13 @@ async function boot(): Promise<void> {
     onPauseToggle: () => runtime?.onPauseToggle(),
     onQualityToggle: () => runtime?.onQualityToggle(),
     onDiagnosticsExport: () => runtime?.exportDiagnostics(),
-    onVisitor: () => runtime?.triggerLocal('visitor'),
+    onVisitor: () => runtime?.demoReaction('join'),
+    onLike: () => runtime?.demoReaction('like'),
     onPromo: () => runtime?.triggerLocal('promo'),
     onPhone: () => runtime?.triggerLocal('phone'),
     onDelivery: () => runtime?.triggerLocal('delivery'),
     onInfo: () => runtime?.triggerLocal('store_info'),
-    onComment: (message) => runtime?.ingestLinkTok({ type: 'comment', username: '@demo_ui', message }),
+    onComment: (message) => runtime?.ingestLinkTok({ type: 'comment', username: '@demo_viewer', message }),
     onWsToggle: () => runtime?.onWsToggle(),
     onForceSku: (sku) => runtime?.forceProduct(sku),
     onSkip: () => runtime?.skipScene(),

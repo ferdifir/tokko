@@ -1,3 +1,4 @@
+import { FRAME_LIMITS } from './framing';
 import type { PlanKind, SanitizedIntentKind, ScenePlan, StoreInfoTopic, ValidationContext, WorldState } from '../config/types';
 
 interface StoryBeat {
@@ -13,8 +14,18 @@ export interface ViewerContext {
   skuIds: string[];
 }
 
+export interface AudienceCue {
+  kind: 'join' | 'like';
+  count: number;
+}
+
+function dialogueKey(text: string): string {
+  return text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
 export class DirectorMemory {
   private beats: StoryBeat[] = [];
+  private dialogue: Array<{ text: string; at: number }> = [];
   private viewer: { value: ViewerContext; at: number } | null = null;
 
   record(plan: ScenePlan, now: number, remote: boolean): void {
@@ -25,6 +36,24 @@ export class DirectorMemory {
       at: now,
     });
     if (this.beats.length > 5) this.beats.shift();
+  }
+
+  repeatsLine(text: string, now: number): boolean {
+    const key = dialogueKey(text);
+    const words = new Set(key.split(' '));
+    return this.dialogue.some((line) => {
+      if (now - line.at > 300_000) return false;
+      if (line.text === key) return true;
+      const previous = new Set(line.text.split(' '));
+      if (words.size < 5 || previous.size < 5) return false;
+      const shared = [...words].filter((word) => previous.has(word)).length;
+      return shared / Math.max(words.size, previous.size) >= 0.82;
+    });
+  }
+
+  noteLine(text: string, now: number): void {
+    this.dialogue.push({ text: dialogueKey(text), at: now });
+    if (this.dialogue.length > 32) this.dialogue.shift();
   }
 
   noteViewer(value: ViewerContext, now: number): void {
@@ -57,12 +86,12 @@ export class DirectorMemory {
 
 export function buildDirectorInput(
   requestId: string, state: WorldState, ctx: ValidationContext,
-  story: ReturnType<DirectorMemory['snapshot']>, viewer: ViewerContext | null,
+  story: ReturnType<DirectorMemory['snapshot']>, viewer: ViewerContext | null, audience?: AudienceCue,
 ) {
   const population = Object.values(state.actors).filter((actor) => actor.lifecycle !== 'inactive').length;
   const actorIds = ctx.actors.filter((id) => {
     const actor = state.actors[id];
-    return actor && actor.role !== 'viewer_proxy'
+    return actor && actor.role !== 'viewer_proxy' && state.population.moving?.actorId !== id
       && (actor.lifecycle.startsWith('active') || ctx.enterableActorIds.includes(id));
   });
   const skus = ctx.catalog.products.filter((product) => product.available !== false).map((product) => product.id);
@@ -82,6 +111,7 @@ export function buildDirectorInput(
       waypoints: ctx.waypoints,
       zones: ctx.zoneIds,
       cameras: ctx.cameraIds,
+      framing: { action: 'frame', subject: 'actorId', units: 'degrees and metres, front is azimuth zero', limits: FRAME_LIMITS, durationMs: [800, 5000] },
       props: ctx.propIds,
       propHome: ctx.propHome,
       sounds: ctx.soundIds,
@@ -92,6 +122,10 @@ export function buildDirectorInput(
     exposureCandidates,
     story,
     viewer,
+    ...(audience ? { audience } : {}),
+    direction: audience
+      ? 'Write a short social reaction by kasir to this live cue. Use an actor-relative frame, a gesture, and original dialogue when useful.'
+      : 'Stage a new beat using the current cast. Prefer actor-relative framing and vary dialogue, actions, and composition across recent beats.',
     constraints: { schemaVersion: 2, maxSteps: 8, maxSceneMs: 45_000 },
   };
 }

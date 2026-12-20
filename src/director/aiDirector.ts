@@ -1,7 +1,7 @@
 import type { ScenePlan } from '../config/types';
 import { GatewayError, type SceneGateway } from './aiGateway';
 import type { DirectorInput } from './aiStory';
-import { parseCommentDecisions, type CommentDecision, type CommentSignal } from './commentReview';
+import { parseCommentDecisions, type ReviewedComment, type CommentSignal } from './commentReview';
 
 export type PlanDecision = { kind: 'valid'; plan: ScenePlan } | { kind: 'invalid' | 'stale'; reason?: string };
 
@@ -73,7 +73,7 @@ export class AiDirector {
     return now >= this.pausedUntil && now - (this.calls.at(-1) ?? -Infinity) >= MIN_INTERVAL && !this.status().limited;
   }
 
-  tryReview(comments: CommentSignal[]): Promise<CommentDecision[] | null> | null {
+  tryReview(comments: CommentSignal[]): Promise<ReviewedComment[] | null> | null {
     const gateway = this.gateway;
     if (!this.reviewSupported || !gateway?.reviewComments || !this.canRequest()) return null;
     const operation = new AbortController();
@@ -83,9 +83,9 @@ export class AiDirector {
 
   private async review(
     gateway: SceneGateway, comments: CommentSignal[], operation: AbortController,
-  ): Promise<CommentDecision[] | null> {
+  ): Promise<ReviewedComment[] | null> {
     try {
-      const response = await this.request(2500, operation.signal, (signal) => gateway.reviewComments!(comments, signal));
+      const response = await this.request(4000, operation.signal, (signal) => gateway.reviewComments!(comments, signal));
       const decisions = parseCommentDecisions(response, comments.length);
       if (decisions) this.healthy = true;
       else this.reviewSupported = false;

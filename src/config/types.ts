@@ -245,6 +245,14 @@ export interface WorldState {
   quality: QualityTier;
 }
 
+export interface CameraFrame {
+  azimuth: number;
+  sweep: number;
+  elevation: number;
+  distance: number;
+  fov: number;
+}
+
 export type SceneStep =
   | { action: 'move'; timeoutMs: number; actorId: string; targetId: string }
   | { action: 'animate'; timeoutMs: number; actorId: string; animation: AnimationClip; durationMs: number }
@@ -252,6 +260,7 @@ export type SceneStep =
   | { action: 'speak'; timeoutMs: number; actorId: string; text: string; tone: Tone }
   | { action: 'offer'; timeoutMs: number; actorId: string; skuIds: string[]; style: 'detail' | 'compare' | 'bundle' }
   | { action: 'offer'; timeoutMs: number; actorId: string; offerId: string; style: 'detail' | 'compare' | 'bundle' }
+  | ({ action: 'frame'; timeoutMs: number; actorId: string; durationMs: number } & CameraFrame)
   | { action: 'camera'; timeoutMs: number; shot: CameraShotId; targetId?: string; durationMs: number }
   | { action: 'prop'; timeoutMs: number; actorId: string; propId: string; verb: 'pick' | 'place' | 'ring' | 'inspect' }
   | { action: 'wait'; timeoutMs: number; durationMs: number }

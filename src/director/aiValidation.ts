@@ -8,7 +8,7 @@ import { validateScenePlan } from './sceneValidator';
 
 const SAFE_ID = /^[a-z0-9_-]{1,64}$/i;
 
-function safeFiction(raw: string): boolean {
+export function safeFiction(raw: string): boolean {
   const text = raw.normalize('NFKC');
   return isSafeDisplayText(text) && !containsForbiddenClaim(text) && !hasPriceNotation(text)
     && !/[<>@\p{Nd}\p{Cc}\p{Cf}]|(?:https?:|www\.)/iu.test(text)
@@ -34,6 +34,10 @@ function checkComposition(plan: ScenePlan, input: DirectorInput, state: WorldSta
   if (!SAFE_ID.test(plan.sceneId) || (plan.threadId !== null && !SAFE_ID.test(plan.threadId))
     || !safeFiction(plan.title) || !safeFiction(plan.storySummary)
     || plan.planKind === 'service') return false;
+  if (input.audience && (plan.planKind !== 'social'
+    || !plan.steps.some((step) => (step.action === 'speak' || step.action === 'animate' || step.action === 'emote') && step.actorId === 'kasir')
+    || plan.steps.some((step) => !['camera', 'frame', 'speak', 'animate', 'emote', 'wait'].includes(step.action)
+      || ('actorId' in step && step.actorId !== 'kasir')))) return false;
   const actors = new Map(input.actors.map((actor) => [actor.id, actor]));
   const positions = new Map(Object.entries(state.actors).map(([id, actor]) => [id, actor.waypoint]));
   const active = new Set(Object.entries(state.actors).filter(([, actor]) => actor.lifecycle.startsWith('active')).map(([id]) => id));
@@ -45,6 +49,7 @@ function checkComposition(plan: ScenePlan, input: DirectorInput, state: WorldSta
     if (actors.get(id)?.generation !== generation) return false;
   }
   for (const step of plan.steps) {
+    if ('targetId' in step && step.targetId && state.actors[step.targetId] && !actors.has(step.targetId)) return false;
     if (step.action === 'speak' || step.action === 'phone_voice') {
       if (!safeFiction(step.text)) return false;
     }

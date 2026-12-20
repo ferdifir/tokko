@@ -2,6 +2,7 @@ import type {
   AnimationClip, CameraShotId, Emotion, PlanKind, ScenePlan, SoundId,
   StoreInfoTopic, Tone, ValidationContext,
 } from '../config/types';
+import { FRAME_LIMITS, isCameraFrame } from './framing';
 import { containsForbiddenClaim, containsInjection, hasPriceNotation } from '../security/sanitize';
 
 export type ValidationResult =
@@ -71,6 +72,11 @@ function validateStepSchema(step: unknown): string | null {
       } else if (!isStr(step.offerId, 1, 64)) return 'bad offerId';
       return null;
     }
+    case 'frame':
+      if (!hasExactKeys(step, [...base, 'actorId', 'durationMs', ...Object.keys(FRAME_LIMITS)])
+        || !isStr(step.actorId, 1, 64) || !isInt(step.durationMs, 800, 5000) || !hasTimeout
+        || (step.timeoutMs as number) <= (step.durationMs as number) || !isCameraFrame(step)) return 'bad framing fields';
+      return null;
     case 'camera':
       if (!hasExactKeys(step, [...base, 'shot', 'durationMs'], ['targetId'])) return 'bad camera keys';
       if (!CAMERAS.includes(step.shot as CameraShotId) || !isInt(step.durationMs, 200, 10000) || !hasTimeout) return 'bad camera fields';
@@ -254,6 +260,7 @@ export function validateScenePlan(input: unknown, ctx: ValidationContext): Valid
       case 'emote':
       case 'face':
       case 'store_info':
+      case 'frame':
       case 'speak':
         if (actor && !active.has(actor)) return { ok: false, stage: 'semantic', reason: `actor ${actor} not active` };
         break;

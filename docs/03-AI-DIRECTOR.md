@@ -161,4 +161,29 @@ App menilai maksimal delapan komentar yang sudah lolos pemeriksaan input pada se
 
 Gateway memilih `respond` untuk pertanyaan toko, minat produk, atau interaksi yang layak dijawab, dan `skip` untuk obrolan yang tidak perlu tanggapan. Balas JSON `{"decisions":[{"index":0,"decision":"respond"},{"index":1,"decision":"skip"}]}` dengan tepat satu keputusan untuk setiap indeks batch. Terapkan batas token di server. App menangani scene dan jawaban memakai resolver lokal.
 
-Ulasan menggunakan kuota dan interval gateway yang sama dengan ScenePlan. Jika gateway tidak tersedia, respons tidak valid, atau permintaan melewati 2,5 detik, app memakai keputusan lokal untuk batch tersebut. Gateway lama yang mengembalikan ScenePlan atau menolak operasi ini masih bisa membuat adegan, sementara komentar berikutnya dinilai secara lokal selama sesi yang sama.
+Ulasan menggunakan kuota dan interval gateway yang sama dengan ScenePlan. Jika gateway tidak tersedia, respons tidak valid, atau permintaan melewati empat detik, app memakai keputusan lokal untuk batch tersebut. Gateway lama yang mengembalikan ScenePlan atau menolak operasi ini masih bisa membuat adegan, sementara komentar berikutnya dinilai secara lokal selama sesi yang sama.
+
+## Director interaksi live
+
+Saat diaktifkan, AI mendapat kesempatan pertama menyusun adegan. Jeda kuota dipakai untuk aktivitas toko, balasan lokal, dan kartu info atau promo yang terjadwal. Jika gateway tidak aktif atau bermasalah, panggung masuk mode lokal. Panel **Kamera → AI Director** menampilkan status gateway dan sumber adegan. Dialog otomatis yang sama atau nyaris sama dalam riwayat singkat lima menit dilewati. Jawaban katalog, jam, alamat, dan keranjang tetap memakai data yang sama saat ditanyakan kembali.
+
+- Aksi baru `frame` mengikuti kepala aktor dan dapat bergerak mengorbit selama `durationMs`. Contoh `{"action":"frame","actorId":"kasir","azimuth":-35,"sweep":45,"elevation":18,"distance":2,"fov":35,"durationMs":2000,"timeoutMs":2600}`. Sudut memakai derajat, jarak memakai meter, azimuth nol menghadap dari depan toko. Batas disediakan di `input.capabilities.framing`. Renderer membatasi posisi pada panggung dan memperpendek jarak bila rak menghalangi garis pandang. Kamera manual V2 tetap tersedia.
+- `input.audience` opsional berisi `{"kind":"join","count":1}` atau `{"kind":"like","count":17}`. Untuk sinyal ini gunakan `planKind:"social"`, pertahankan kasir sebagai satu-satunya aktor adegan, dan pilih gerak, ekspresi, ucapan atau framing yang sesuai. Runtime mengagregasi burst dan menunggu kasir selesai melayani. Saat sedang offline atau dibatasi kuota, join tetap dapat disambut dan like memicu lambaian kasir.
+- Untuk `review_comments`, balasan `respond` juga boleh berisi `frame` dengan lima parameter kamera dan `line` untuk sapaan atau interaksi sosial. Kasir memakai framing yang diusulkan ketika menjawab. Untuk pertanyaan faktual, perangkat tetap menyusun ucapannya. Batas tunggu ulasan adalah empat detik.
+- Scene dari server LinkTok di `http://127.0.0.1:8080–8089/scene/` mencoba menyambung otomatis. Di luar LinkTok, buka **Kamera → Demo Kejadian** dan pilih **+ Pengunjung**, **♥ Suka**, atau kirim komentar biasa. Simulasi memakai jalur interaksi yang sama dengan penerima event.
+
+### Menjalankan gateway
+
+`node tools/director-gateway.mjs` menjalankan adapter OpenAI-compatible di `127.0.0.1:8787/director`. Host gateway meneruskan endpoint tersebut melalui HTTPS. Android tetap menjalankan ZIP statis di LinkTok. Isi URL HTTPS dan token sesi di panel **AI Director**.
+
+| Variabel host gateway | Nilai |
+|---|---|
+| `TOKKO_ORIGINS` | Daftar origin scene persis, dipisahkan koma, misalnya `http://127.0.0.1:8080` |
+| `TOKKO_SESSION_TOKEN` | Token sesi minimal 24 karakter yang dimasukkan operator |
+| `TOKKO_PROVIDER_URL` | URL HTTPS lengkap endpoint chat completions provider |
+| `TOKKO_PROVIDER_KEY` | Kredensial provider di server |
+| `TOKKO_PROVIDER_MODEL` | Model yang mendukung keluaran JSON |
+| `TOKKO_MAX_CALLS` | Maksimum permintaan provider per jam, 1–60, default 60 |
+| `TOKKO_GATEWAY_PORT` | Port loopback adapter, default 8787 |
+
+Gateway menerima satu operasi dalam satu waktu dan membatasi ukuran data, durasi, dan keluaran. Uji adapter dengan provider tiruan lewat `node --test tests/integration/director-gateway.test.mjs`.

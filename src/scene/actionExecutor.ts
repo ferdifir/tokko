@@ -11,6 +11,7 @@ export interface ExecutorHost {
   actors: ActorController;
   camera: {
     setShot: (shot: CameraShotId, simTime: number, manual?: boolean) => void;
+    frameActor?: (step: Extract<SceneStep, { action: 'frame' }>, simTime: number) => boolean;
     activeShot: string;
   };
   ui: {
@@ -33,7 +34,7 @@ export interface ExecutorHost {
   onExposure?: (skuIds: string[], visibleMs: number) => void;
   /** Fired when the offer card is actually rendered (before the 6s hold). */
   onExposureStart?: (skuIds: string[], offerId?: string) => void;
-  onSpeak?: (actorId: string) => void;
+  onSpeak?: (actorId: string, text: string) => boolean | void;
   onActorLifecycle?: (actorId: string, lifecycle: string, waypoint?: string) => void;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
@@ -207,6 +208,11 @@ export class ActionExecutor {
         await this.sleep(Math.min(step.durationMs, step.timeoutMs), signal);
         return;
       }
+      case 'frame': {
+        if (!this.host.camera.frameActor?.(step, simTime)) throw new StepError('error', 'camera subject unavailable');
+        await this.sleep(step.durationMs, signal);
+        return;
+      }
       case 'camera': {
         this.host.camera.setShot(step.shot, this.simTime(), false);
         this.host.ui.setShotLabel(step.shot);
@@ -246,7 +252,7 @@ export class ActionExecutor {
         return;
       }
       case 'speak': {
-        this.host.onSpeak?.(step.actorId);
+        if (this.host.onSpeak?.(step.actorId, step.text) === false) return;
         const voice = this.voice(step.actorId);
         const done = this.host.speech.speak({
           speaker: this.speakerName(step.actorId),
@@ -265,6 +271,7 @@ export class ActionExecutor {
         return;
       }
       case 'phone_voice': {
+        if (this.host.onSpeak?.(`phone:${step.callerRole}`, step.text) === false) return;
         const roleLabel: Record<string, string> = {
           fictional_manager: 'Telepon · Manajer fiktif',
           fictional_customer: 'Telepon · Pelanggan fiktif',

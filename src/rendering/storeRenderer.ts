@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CameraShotId, CharactersConfig, QualityTier, StoreConfig } from '../config/types';
+import type { CameraShotId, CharactersConfig, QualityTier, SceneStep, StoreConfig } from '../config/types';
 import { SceneKit } from './kit';
 import { buildEnvironment, type EnvironmentRefs } from './environment';
 import { ActorController } from '../world/actorController';
@@ -18,6 +18,9 @@ export class StoreRenderer {
   private height = 1;
   private readonly labels = new Map<string, HTMLElement>();
   private readonly labelPoint = new THREE.Vector3();
+  private readonly cameraObstacles: THREE.Box3[];
+  private readonly sightLine = new THREE.Ray();
+  private readonly hit = new THREE.Vector3();
   private disposed = false;
   private readonly smallSphere = new THREE.SphereGeometry(1, 8, 6);
   private readonly simplifiedMeshes = new Map<THREE.Mesh, THREE.BufferGeometry>();
@@ -42,7 +45,15 @@ export class StoreRenderer {
     this.kit = new SceneKit(this.scene, this.renderer);
     this.env = buildEnvironment(this.kit, store.storeInfo);
     this.actors = new ActorController(this.kit, store, characters, 0);
-    this.cameraRig = new CameraRig(this.perspectiveCamera, store, () => this.actors.staffPosition());
+    const fixtureHeights: Record<string, number> = { mini_shelf: 2.1, regular_shelf: 2.1, bakpia_shelf: 2.0, cashier: 1.12, island_left: 1.15, island_right: 1.15 };
+    this.cameraObstacles = store.zones.filter((zone) => fixtureHeights[zone.id]).map((zone) => {
+      const [x, z] = zone.centerXZ;
+      const [width, depth] = zone.sizeXZ;
+      return new THREE.Box3(new THREE.Vector3(x - width / 2, 0, z - depth / 2),
+        new THREE.Vector3(x + width / 2, fixtureHeights[zone.id]!, z + depth / 2)).expandByScalar(0.10);
+    });
+    this.cameraRig = new CameraRig(this.perspectiveCamera, store, () => this.actors.staffPosition(),
+      (pos, target) => this.fitFramePosition(pos, target));
     // Small curved pieces use shared lower-resolution geometry in the low tier.
     // Preserve faces and all transforms, materials, rigs and camera framing.
     this.scene.traverse((object) => {
@@ -73,6 +84,36 @@ export class StoreRenderer {
 
   setShot(id: CameraShotId, simTime: number, manual = false): void {
     this.cameraRig.setShot(id, simTime, manual);
+  }
+
+  private fitFramePosition(pos: THREE.Vector3, target: THREE.Vector3): void {
+    const { width, height, depth } = this.store.room;
+    pos.x = THREE.MathUtils.clamp(pos.x, -width / 2 + 0.35, width / 2 - 0.35);
+    pos.y = THREE.MathUtils.clamp(pos.y, 1.7, height - 0.35);
+    pos.z = THREE.MathUtils.clamp(pos.z, -depth / 2 + 0.45, depth / 2 + 2);
+    this.sightLine.origin.copy(target);
+    this.sightLine.direction.copy(pos).sub(target).normalize();
+    let distance = target.distanceTo(pos);
+    for (const fixture of this.cameraObstacles) {
+      if (fixture.containsPoint(target)) continue;
+      if (this.sightLine.intersectBox(fixture, this.hit)) {
+        distance = Math.min(distance, Math.max(0.5, this.hit.distanceTo(target) - 0.2));
+      }
+    }
+    this.sightLine.at(distance, pos);
+  }
+
+  frameActor(step: Extract<SceneStep, { action: 'frame' }>, simTime: number): boolean {
+    const rig = this.actors.get(step.actorId);
+    if (!rig?.active) return false;
+    const target = new THREE.Vector3();
+    this.cameraRig.frameActor(step, () => {
+      if (!rig.active) return null;
+      rig.headPivot.getWorldPosition(target);
+      target.y += 0.02;
+      return target;
+    }, simTime, step.durationMs);
+    return true;
   }
 
   focusViewer(actorId: string, simTime: number): boolean {

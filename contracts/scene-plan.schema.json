@@ -306,6 +306,66 @@
             "type": "object",
             "properties": {
               "action": {
+                "const": "frame"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 801,
+                "maximum": 15000
+              },
+              "actorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 800,
+                "maximum": 5000
+              },
+              "azimuth": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "sweep": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 60
+              },
+              "elevation": {
+                "type": "number",
+                "minimum": 8,
+                "maximum": 55
+              },
+              "distance": {
+                "type": "number",
+                "minimum": 1.3,
+                "maximum": 4.2
+              },
+              "fov": {
+                "type": "number",
+                "minimum": 28,
+                "maximum": 55
+              }
+            },
+            "required": [
+              "action",
+              "timeoutMs",
+              "actorId",
+              "durationMs",
+              "azimuth",
+              "sweep",
+              "elevation",
+              "distance",
+              "fov"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
                 "const": "camera"
               },
               "timeoutMs": {

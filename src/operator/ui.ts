@@ -14,6 +14,7 @@ export interface UiCallbacks {
   onQualityToggle: () => void;
   onDiagnosticsExport: () => void;
   onVisitor: () => void;
+  onLike: () => void;
   onPromo: () => void;
   onPhone: () => void;
   onDelivery: () => void;
@@ -46,6 +47,8 @@ export class OperatorUi {
   private panelOpen = false;
   private uiTimer = 0;
   private noticeTimer = 0;
+  private readonly directorActivity = el<HTMLParagraphElement>('directorActivity');
+  private readonly likePulse = el<HTMLSpanElement>('likePulse');
   private readonly notice = el<HTMLDivElement>('interactionNotice');
   private readonly skuSelect = el<HTMLSelectElement>('skuSelect');
   private readonly demoControls = el<HTMLDivElement>('demoControls');
@@ -173,6 +176,10 @@ export class OperatorUi {
       this.closePanel();
       this.callbacks.onVisitor();
     };
+    el<HTMLButtonElement>('demoLikeBtn').onclick = () => {
+      this.closePanel();
+      this.callbacks.onLike();
+    };
     el<HTMLButtonElement>('promoBtn').onclick = () => {
       this.closePanel();
       this.callbacks.onPromo();
@@ -270,7 +277,7 @@ export class OperatorUi {
     }, { signal: this.listeners.signal });
   }
 
-  setShotLabel(shot: CameraShotId): void {
+  setShotLabel(shot: CameraShotId, directed = false): void {
     const meta: Record<string, { num: string; name: string }> = {
       wide: { num: '01', name: 'WIDE' }, cctv: { num: '02', name: 'CCTV' },
       cashier: { num: '03', name: 'KASIR' }, shelf: { num: '04', name: 'ETALASE' },
@@ -278,8 +285,8 @@ export class OperatorUi {
       product: { num: '07', name: 'PRODUK' }, dialogue: { num: '08', name: 'DIALOG' },
     };
     const m = meta[shot] ?? { num: '01', name: 'WIDE' };
-    this.shotLabel.textContent = `CAM ${m.num} · ${m.name}`;
-    document.querySelectorAll<HTMLElement>('[data-shot]').forEach((e) => e.classList.toggle('active', e.dataset.shot === shot));
+    this.shotLabel.textContent = directed ? 'CAM · TRACKING' : `CAM ${m.num} · ${m.name}`;
+    document.querySelectorAll<HTMLElement>('[data-shot]').forEach((e) => e.classList.toggle('active', !directed && e.dataset.shot === shot));
   }
 
   showCaption(speaker: string, text: string): void {
@@ -467,6 +474,20 @@ export class OperatorUi {
     for (const product of products) {
       this.skuSelect.add(new Option(`${product.name} · ${product.pack}`, product.id));
     }
+  }
+
+  setDirectorActivity(message: string): void {
+    this.directorActivity.textContent = message;
+    this.directorActivity.hidden = !message;
+  }
+
+  showLike(): void {
+    this.likePulse.getAnimations().forEach((animation) => animation.cancel());
+    this.likePulse.animate([
+      { opacity: 0, transform: 'translateY(12px) scale(.75)' },
+      { opacity: 1, transform: 'translateY(0) scale(1.15)', offset: .24 },
+      { opacity: 0, transform: 'translateY(-65px) scale(1)', offset: 1 },
+    ], { duration: 1250, easing: 'ease-out' });
   }
 
   showNotice(text: string): void {

@@ -22,6 +22,10 @@ Aplikasi interactive live commerce 3D seluruh ruangan toko, menghibur sambil mem
 11. [Living world](docs/11-LIVING-WORLD.md) — **dynamic cast, lifecycle, idle/passive/active scene, varied events and acceptance**.
 12. [Progress](PROGRESS.md) — handoff & ongoing actual results.
 
+## Coba interaksi di panggung
+
+Buka **Kamera → Demo Kejadian** untuk memasukkan pengunjung, memberi suka, atau mengirim komentar. Pada LinkTok, reaksi berasal dari event `/live`. Panel **AI Director** menampilkan apakah adegan disusun AI atau berjalan lokal. Untuk mengaktifkan AI, gunakan gateway HTTPS dengan token sesi. Repo menyediakan adapter OpenAI-compatible untuk dihoskan terpisah. [Panduan gateway dan framing](docs/03-AI-DIRECTOR.md#director-interaksi-live)
+
 ## Isi
 - data/catalog.json: 35 SKU dari 3 pricelist, harga sumber belum dikonfirmasi final.
 - data/store.json: blocking/cameras seed V2, info toko owner, quality/population/config; coordinates must be validated against actual mesh before use.

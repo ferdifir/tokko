@@ -1,3 +1,4 @@
+import { FRAME_LIMITS } from './framing';
 import type { CommentSignal } from './commentReview';
 import type { DirectorInput } from './aiStory';
 
@@ -87,7 +88,13 @@ export class HttpsSceneGateway implements SceneGateway {
       protocol: 'tokko-director-v1',
       operation: 'review_comments',
       limits: { maxInputTokens: 800, maxOutputTokens: 400 },
-      input: { comments },
+      input: {
+        comments,
+        direction: {
+          frame: FRAME_LIMITS,
+          line: 'Optional original Indonesian cashier dialogue only for greeting or social. No names, contact, prices, or claims.',
+        },
+      },
     }, signal, true);
   }
 

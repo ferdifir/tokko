@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CameraShotId, QualityTier, StoreConfig } from '../config/types';
+import type { CameraFrame, CameraShotId, QualityTier, StoreConfig } from '../config/types';
 import { clamp, V } from './kit';
 
 export interface ShotDef {
@@ -35,10 +35,11 @@ export class CameraRig {
   private basePos: THREE.Vector3;
   private baseLook: THREE.Vector3;
   private lookAt: THREE.Vector3;
+  private directed: { frame: CameraFrame; track: () => THREE.Vector3 | null; startedAt: number; durationMs: number } | null = null;
   private aspect = 9 / 16;
   private getStaffXZ: () => [number, number];
 
-  constructor(camera: THREE.PerspectiveCamera, store: StoreConfig, getStaffXZ: () => [number, number]) {
+  constructor(camera: THREE.PerspectiveCamera, store: StoreConfig, getStaffXZ: () => [number, number], private readonly fitPosition: (pos: THREE.Vector3, target: THREE.Vector3) => void) {
     this.camera = camera;
     this.getStaffXZ = getStaffXZ;
     this.shots = {} as Record<CameraShotId, ShotDef>;
@@ -75,10 +76,10 @@ export class CameraRig {
   }
 
   fitFov(): void {
-    const s = this.shots[this.activeShot];
+    const fov = this.directed?.frame.fov ?? this.shots[this.activeShot].fov;
     const a = this.aspect;
     this.camera.aspect = a;
-    this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(s.fov / 2)) * Math.max(1, 0.5625 / a)));
+    this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * Math.max(1, 0.5625 / a)));
     this.camera.updateProjectionMatrix();
   }
 
@@ -89,6 +90,7 @@ export class CameraRig {
       this.auto = false;
       this.shotLockUntil = Infinity;
     }
+    this.directed = null;
     this.activeShot = id;
     this.shotStarted = simTime;
     this.basePos = V(...shot.pos);
@@ -99,6 +101,7 @@ export class CameraRig {
   }
 
   focusViewer(head: THREE.Vector3, simTime: number): void {
+    this.directed = null;
     const side = head.x >= 0 ? -1 : 1;
     this.activeShot = 'dialogue';
     this.shotStarted = simTime;
@@ -109,7 +112,38 @@ export class CameraRig {
     this.updateCamera(simTime, true);
   }
 
+  get isFraming(): boolean {
+    return this.directed !== null;
+  }
+
+  frameActor(frame: CameraFrame, track: () => THREE.Vector3 | null, simTime: number, durationMs: number): void {
+    this.directed = { frame, track, startedAt: performance.now(), durationMs };
+    this.activeShot = 'dialogue';
+    this.shotStarted = simTime;
+    this.fitFov();
+    this.updateCamera(simTime, true);
+  }
+
   updateCamera(simTime: number, immediate = false): void {
+    if (this.directed) {
+      const { frame, track, startedAt, durationMs } = this.directed;
+      const target = track();
+      if (!target) {
+        this.setShot('wide', simTime);
+        return;
+      }
+      const elapsed = clamp((performance.now() - startedAt) / durationMs, 0, 1);
+      const progress = THREE.MathUtils.smoothstep(elapsed, 0, 1);
+      const angle = THREE.MathUtils.degToRad(frame.azimuth + frame.sweep * progress);
+      const elevation = THREE.MathUtils.degToRad(frame.elevation);
+      const horizontal = frame.distance * Math.cos(elevation);
+      const pos = target.clone().add(V(Math.sin(angle) * horizontal, Math.sin(elevation) * frame.distance, Math.cos(angle) * horizontal));
+      this.fitPosition(pos, target);
+      this.camera.position.copy(pos);
+      this.lookAt.copy(target);
+      this.camera.lookAt(this.lookAt);
+      return;
+    }
     const sh = this.shots[this.activeShot];
     const t = Math.min(1, (simTime - this.shotStarted) / Math.max(1, sh.duration));
     const pos = this.basePos.clone();

@@ -112,6 +112,41 @@ describe('AI scene projection and validation', () => {
     }).kind).toBe('invalid');
   });
 
+  it('keeps the cashier available while a population actor is moving', () => {
+    const { state } = setup();
+    const moving = { ...state, population: {
+      ...state.population, moving: { actorId: 'npc-1', generation: state.actors['npc-1']!.generation },
+    } };
+    const input = buildDirectorInput('moving', moving, context(moving), new DirectorMemory().snapshot(0), null);
+    expect(input.actors.some((actor) => actor.id === 'kasir')).toBe(true);
+    expect(input.actors.some((actor) => actor.id === 'npc-1')).toBe(false);
+  });
+
+  it('directs a cashier reaction from an aggregate like cue and validates the moving camera', () => {
+    const { state, plan } = setup();
+    const memory = new DirectorMemory();
+    const input = buildDirectorInput(plan.requestId, state, context(state), memory.snapshot(0), null, { kind: 'like', count: 17 });
+    expect(input.audience).toEqual({ kind: 'like', count: 17 });
+    const frame = { action: 'frame' as const, actorId: 'kasir', azimuth: -35, sweep: 47, elevation: 20, distance: 2.8, fov: 36, durationMs: 1600, timeoutMs: 2200 };
+    const reaction: ScenePlan = {
+      ...plan, planKind: 'social', actorGenerations: { kasir: state.actors.kasir.generation },
+      steps: [frame, { action: 'animate', actorId: 'kasir', animation: 'wave', durationMs: 1200, timeoutMs: 1500 }],
+    };
+    const inspect = (raw: unknown) => inspectAiPlan(raw, input, state, context(state), store, nav);
+    expect(inspect(reaction).kind).toBe('valid');
+    expect(inspect({ ...reaction, steps: [{ ...frame, sweep: 90 }, reaction.steps[1]] }).kind).toBe('invalid');
+    expect(inspect({ ...reaction, steps: [frame] }).kind).toBe('invalid');
+    expect(inspect({ ...reaction, actorGenerations: { kasir: state.actors.kasir.generation + 1 } }).kind).toBe('invalid');
+  });
+
+  it('suppresses recent repeated dialogue and leaves later or fresh lines available', () => {
+    const memory = new DirectorMemory();
+    memory.noteLine('Warna di rak ini tampak seperti halaman buku cerita.', 1000);
+    expect(memory.repeatsLine('Warna di rak ini tampak seperti halaman buku dongeng!', 4000)).toBe(true);
+    expect(memory.repeatsLine('Mari pindahkan pita ke meja.', 4000)).toBe(false);
+    expect(memory.repeatsLine('Warna di rak ini tampak seperti halaman buku cerita.', 301001)).toBe(false);
+  });
+
   it('reserves cast slots atomically and retires unused leases on cancellation', () => {
     const { state, plan } = setup();
     const env = { store, characters, aliasRegistry: new AliasRegistry(300, 90_000, 4), paused: false };
@@ -223,11 +258,14 @@ describe('comment heartbeat review', () => {
 
   it('batches only derived signals and honors one decision per comment under the shared cap', async () => {
     const comments = [comment('alamat toko?', 0), comment('😂😂', 1)];
-    const response = { decisions: [{ index: 1, decision: 'respond' }, { index: 0, decision: 'skip' }] };
+    const response = { decisions: [
+      { index: 1, decision: 'respond', line: 'Hai, Kak!', frame: { azimuth: 0, sweep: 150, elevation: 15, distance: 2, fov: 40 } },
+      { index: 0, decision: 'skip', line: 'Jangan dibaca' },
+    ] };
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(response));
     const director = new AiDirector(() => 0);
     director.enable(new HttpsSceneGateway('https://gateway.example/plan', 'ephemeral.test', fetchMock), 1);
-    expect(await director.tryReview(comments)).toEqual(['skip', 'respond']);
+    expect(await director.tryReview(comments)).toEqual([{ decision: 'skip' }, { decision: 'respond', line: 'Hai, Kak!' }]);
     const body = String(fetchMock.mock.calls[0]?.[1]?.body);
     expect(JSON.parse(body)).toMatchObject({
       protocol: 'tokko-director-v1', operation: 'review_comments',

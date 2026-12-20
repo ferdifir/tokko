@@ -1,7 +1,17 @@
-import type { Catalog, SanitizedIntent, SanitizedIntentKind, StoreInfoTopic } from '../config/types';
+import type { CameraFrame, Catalog, SanitizedIntent, SanitizedIntentKind, StoreInfoTopic } from '../config/types';
 import { matchProductsByName } from '../commerce/resolver';
+import { isCameraFrame } from './framing';
 
 export type CommentDecision = 'respond' | 'skip';
+
+export interface CommentDirection {
+  frame?: CameraFrame;
+  line?: string;
+}
+
+export interface ReviewedComment extends CommentDirection {
+  decision: CommentDecision;
+}
 
 export interface CommentSignal {
   index: number;
@@ -29,15 +39,24 @@ export function localCommentDecision(signal: CommentSignal): CommentDecision {
   return signal.kind === 'product_detail' || signal.kind === 'clarify' ? 'skip' : 'respond';
 }
 
-export function parseCommentDecisions(value: unknown, count: number): CommentDecision[] | null {
+export function parseCommentDecisions(value: unknown, count: number): ReviewedComment[] | null {
   if (!value || typeof value !== 'object' || !('decisions' in value)) return null;
   const decisions = value.decisions;
   if (!Array.isArray(decisions) || decisions.length !== count) return null;
-  const ordered = new Map<number, CommentDecision>();
+  const ordered = new Map<number, ReviewedComment>();
   for (const item of decisions) {
     if (!item || !Number.isInteger(item.index) || item.index < 0 || item.index >= count
       || ordered.has(item.index) || (item.decision !== 'respond' && item.decision !== 'skip')) return null;
-    ordered.set(item.index, item.decision);
+    const result: ReviewedComment = { decision: item.decision };
+    if (item.decision === 'respond') {
+      const frame: unknown = item.frame;
+      if (frame && typeof frame === 'object' && !Array.isArray(frame) && isCameraFrame(frame as Record<string, unknown>)) {
+        const { azimuth, sweep, elevation, distance, fov } = frame as CameraFrame;
+        result.frame = { azimuth, sweep, elevation, distance, fov };
+      }
+      if (typeof item.line === 'string' && item.line.trim() && item.line.length <= 140) result.line = item.line.trim();
+    }
+    ordered.set(item.index, result);
   }
   return Array.from({ length: count }, (_, index) => ordered.get(index)!);
 }

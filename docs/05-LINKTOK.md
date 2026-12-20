@@ -41,7 +41,7 @@ Field ts optional (ms); receive time used for TTL/deadlines; status has ts optio
 | room | update aggregate & presence mode | coalesce; no avatar per count |
 | comment | moderate, acknowledge, review on heartbeat, answer or skip | 20 queue, ≤1 pending/user, cooldown 10s, stale 90s |
 | gift | optional polite thank-you + small visual, no SKU purchase | coalesce ≤1 thanks/10s; coins sum only, no paid priority |
-| like | aggregated ambiance tiny reaction | window 5s, never spawn actor per like |
+| like | heart pulse and an aggregated cashier reaction on the next idle beat | pulse up to once per 5s, cashier cue up to once per 12s |
 | follow/share | thank-you optional, avoid interrupting service | ≤1 thanks/10s combined |
 | status | WS upstream state update/unknown/error, fallback | no raw status message shown; not authoritative count |
 | unknown/malformed | ignore with counter | no crash, no API |

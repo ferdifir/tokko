@@ -14,6 +14,7 @@
 #status{position:absolute;top:max(15px,env(safe-area-inset-top));left:12px;display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:6px;background:#422c23ae;backdrop-filter:blur(4px);border:1px solid #ffffff26;font-size:10px;letter-spacing:1px;font-weight:700;pointer-events:none;box-shadow:0 2px 8px #0002}
 .dot{background:#92d9a3;width:7px;height:7px;border-radius:50%;box-shadow:0 0 5px #92d9a3}
 #shotLabel{position:absolute;right:12px;top:max(15px,env(safe-area-inset-top));padding:6px 9px;border-radius:6px;background:#422c238f;font-size:10px;letter-spacing:.6px;pointer-events:none;color:#fff9eb}
+#likePulse{position:absolute;right:8%;bottom:31%;opacity:0;pointer-events:none;color:#ff646e;font-size:34px;text-shadow:0 2px 6px #56162380}@media(prefers-reduced-motion:reduce){#likePulse{display:none}}
 #caption{position:absolute;left:5%;right:5%;bottom:20%;padding:12px 13px;border-radius:10px;background:linear-gradient(110deg,#3f231eea,#38261ece);box-shadow:0 6px 20px #28140c55;border:1px solid #fff3;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .23s,transform .23s;max-width:480px;margin:auto;text-wrap:pretty}
 #caption.visible{opacity:1;transform:translateY(0)} #speaker{font-size:11px;font-weight:800;color:#ffd38b;letter-spacing:.45px;margin-bottom:4px;text-transform:uppercase}#line{font-size:14px;line-height:1.4;font-weight:550;text-shadow:0 1px 2px #0005}
 #product{position:absolute;left:5%;bottom:34%;width:90%;display:grid;grid-template-columns:38% 1fr;align-items:center;gap:12px;padding:10px;border-radius:10px;background:#fff8edee;color:#522521;box-shadow:0 6px 24px #3c241766;border:1px solid #fff;pointer-events:none;opacity:0;transform:translateY(-9px);transition:opacity .25s,transform .25s}
@@ -61,12 +62,13 @@ body.clean #shotLabel,body.clean #controls,body.clean #menuPanel,body.clean #sta
 <aside id="commerceCard" aria-live="polite" hidden>
 <h2 id="commerceTitle"></h2><p id="commerceMessage"></p><ul id="basketItems" hidden></ul><p id="basketSubtotal" hidden></p>
 </aside>
+<span id="likePulse" aria-hidden="true">♥</span>
 <div id="interactionNotice" role="status" hidden></div>
 <div id="caption" role="status" aria-live="polite"><div id="speaker"></div><div id="line"></div></div>
 <div id="startHint">Scene otomatis · ketuk untuk kontrol kamera</div>
 <div id="controls" class="hide"><button id="autoBtn" class="active" type="button">AUTO</button><button id="soundBtn" type="button">Suara mati</button><button id="menuBtn" type="button" aria-expanded="false">Kamera ☰</button></div>
 <div id="menuPanel" class="panel" hidden><div class="section-label">SUDUT KAMERA</div><div class="panelgrid" id="cameraButtons"></div>
-<div id="demoControls"><div class="section-label">DEMO KEJADIAN</div><div class="actions"><button id="visitorBtn">+ Pengunjung</button><button id="phoneBtn">Telepon</button><button id="deliveryBtn">Kurir</button><button id="promoBtn">Promosi</button></div>
+<div id="demoControls"><div class="section-label">DEMO KEJADIAN</div><div class="actions"><button id="visitorBtn">+ Pengunjung</button><button id="demoLikeBtn">♥ Suka</button><button id="phoneBtn">Telepon</button><button id="deliveryBtn">Kurir</button><button id="promoBtn">Promosi</button></div>
 <form id="commentBox"><input id="commentInput" placeholder="budget 50 ribu" maxlength="120" aria-label="Simulasi komentar"><button>Uji</button></form></div>
 <div class="section-label">TAMPILAN &amp; KONEKSI</div><div class="actions"><button id="qualityBtn">Grafis: Otomatis</button><button id="fullBtn">Fullscreen</button><button id="cleanBtn">Bersih</button></div><div class="actions" style="margin-top:6px"><button id="wsBtn">LinkTok: hubungkan</button><button id="pauseBtn">Jeda scene</button></div><div id="linkStatus">Mode demo lokal</div><div id="linkDetails"></div>
 <div class="section-label">KONTROL OPERATOR</div>
@@ -79,11 +81,12 @@ body.clean #shotLabel,body.clean #controls,body.clean #menuPanel,body.clean #sta
 <p id="commerceOperatorStatus" role="status"></p>
 </details>
 <details id="aiSetup"><summary>AI Director <span id="aiState">· Lokal</span></summary>
+<p id="directorActivity" role="status" hidden></p>
 <form id="aiForm" autocomplete="off">
-<label>URL gateway HTTPS<input id="aiUrl" type="url" maxlength="240" value="https://jacket-enforcer-superior.ngrok-free.dev/director/live" required></label>
+<label>URL gateway HTTPS<input id="aiUrl" type="url" maxlength="240" placeholder="https://gateway.example/director" required></label>
 <label>Token sesi gateway<input id="aiToken" type="password" autocomplete="new-password" maxlength="2048" required></label>
 <label>Batas panggilan sesi<input id="aiLimit" type="number" min="1" max="60" value="30" required></label>
-<p>Aktifkan untuk membagikan kondisi toko dan kategori pertanyaan ke gateway ini.</p>
+<p>Mode lokal berjalan sampai AI diaktifkan. Gateway menerima kondisi toko, jumlah interaksi, dan kategori komentar.</p>
 <button type="submit">Aktifkan AI</button><p id="aiError" role="status" hidden></p>
 </form><button id="aiOffBtn" type="button" hidden>Matikan AI</button>
 </details>
