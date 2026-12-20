@@ -54,7 +54,7 @@ describe('M6 simulated twelve-hour state rehearsal', () => {
       if (actor.role === 'fictional_customer') actor.lifecycle = 'inactive';
     }
     for (let i = 1; i <= 4; i++) {
-      const alias = env.aliasRegistry.touch(`@review-${i}`, 1000 + i);
+      const alias = env.aliasRegistry.touch(`@review-${i}`, 1000 + i, true);
       const slot = state.actors[`visitor-${i}`]!;
       slot.lifecycle = 'active_browse';
       slot.viewerAlias = alias.alias;

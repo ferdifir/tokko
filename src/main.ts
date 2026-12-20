@@ -23,6 +23,7 @@ import { validateScenePlan } from './director/sceneValidator';
 import { ActionExecutor } from './scene/actionExecutor';
 import { hashSeed, isOccupied, isStaffRole } from './world/population';
 import { AiDirector } from './director/aiDirector';
+import { commentSignal, localCommentDecision, type CommentDecision } from './director/commentReview';
 import { AdaptiveQuality, CommentRate, FramePacer, PerformanceMonitor } from './runtime/performance';
 import { HttpsSceneGateway } from './director/aiGateway';
 import { buildDirectorInput, DirectorMemory } from './director/aiStory';
@@ -49,6 +50,10 @@ class Runtime {
   private startHintTimeout = 0;
   private readonly lifecycle = new AbortController();
   private viewerService = false;
+  private viewerFocus: string | null = null;
+  private nextWelcomeAt = 0;
+  private readonly commentsReady = new Set<string>();
+  private readonly commentsInReview = new Set<string>();
   private aiScene = false;
   private readonly ai = new AiDirector();
   private readonly memory = new DirectorMemory();
@@ -131,13 +136,18 @@ class Runtime {
     this.executor = new ActionExecutor({
       actors: this.renderer.actors,
       camera: {
-        setShot: (shot: CameraShotId, simTime: number, manual = false) => this.renderer.setShot(shot, simTime, manual),
+        setShot: (shot: CameraShotId, simTime: number, manual = false) => {
+          const focus = this.viewerFocus;
+          this.viewerFocus = null;
+          if (focus && this.renderer.focusViewer(focus, simTime)) return;
+          this.renderer.setShot(shot, simTime, manual);
+        },
         get activeShot() {
           return self.renderer.cameraRig.activeShot;
         },
       },
       ui: {
-        setShotLabel: (shot) => this.ui.setShotLabel(shot),
+        setShotLabel: () => this.ui.setShotLabel(this.renderer.cameraRig.activeShot),
         showCaption: (speaker, text) => this.ui.showCaption(speaker, text),
         hideCaption: () => this.ui.hideCaption(),
         showProduct: (product, offer) => this.ui.showProduct(product, offer, this.commerce.reviewedAt !== null),
@@ -151,6 +161,9 @@ class Runtime {
       getSimTime: () => this.simTime,
       characterNames: this.characterNames,
       characterPitch: this.characterPitch,
+      onSpeak: (actorId) => {
+        if (this.viewerService && actorId === 'kasir') this.setShot('cashier', false);
+      },
       onPropPatch: (propId, state, ownerActorId) => {
         this.dispatch({ type: 'prop_patch', propId, state, ownerActorId });
       },
@@ -197,7 +210,7 @@ class Runtime {
         if (this.viewerService) this.currentAbort?.abort();
         this.updateLinkUi();
         if (state === 'open' && !this.paused) {
-          this.ui.showNotice(`Ketik ${this.data.store.defaults.commentPrefix} di awal pertanyaan.`);
+          this.ui.showNotice('Tulis pertanyaanmu di komentar.');
         }
       },
       onEvent: (result) => this.receiveSocketEvent(result),
@@ -389,6 +402,16 @@ class Runtime {
     const previous = this.state;
     const out = reduce(previous, action, this.reducerEnv);
     this.state = out.state;
+    if (previous.actors !== this.state.actors || action.type === 'tick' || action.type === 'set_ws'
+      || (action.type === 'linktok' && action.event.type === 'status')) {
+      const names = new Map(this.aliasRegistry.all().map((record) => [record.alias, record.displayName]));
+      const labels = new Map<string, string>();
+      for (const [id, actor] of Object.entries(this.state.actors)) {
+        const name = actor.viewerAlias && names.get(actor.viewerAlias);
+        if (actor.lifecycle !== 'inactive' && name) labels.set(id, name);
+      }
+      this.renderer.setViewerLabels(labels);
+    }
     this.performanceMonitor.queuePeak = Math.max(this.performanceMonitor.queuePeak, this.state.pendingComments.length);
     if (previous.mode !== this.state.mode || previous.connection.ws !== this.state.connection.ws
       || previous.connection.upstream !== this.state.connection.upstream) this.ai.cancel();
@@ -409,7 +432,9 @@ class Runtime {
     try {
       if (ev.kind === 'pop_enter') {
         if (current.lifecycle !== 'entering' || !ev.targetId) return;
-        await actors.enter(ev.actorId, ev.targetId, this.simTime);
+        const arrival = actors.enter(ev.actorId, ev.targetId, this.simTime);
+        if (ev.proxy) this.welcomeViewer();
+        await arrival;
         const now = this.state.actors[ev.actorId];
         if (this.disposed || !now || now.generation !== ev.generation || now.lifecycle !== 'entering') return;
         actors.browseAt(ev.actorId, ev.targetId, this.simTime);
@@ -465,6 +490,7 @@ class Runtime {
     if (now - this.lastTickWall >= 1000) {
       this.lastTickWall = now;
       this.dispatch({ type: 'tick', nowMs: now, simTimeMs: this.simTime * 1000 });
+      this.reviewComments();
       this.updateLinkUi();
       this.updateAiUi();
       this.baskets.prune(now);
@@ -531,7 +557,7 @@ class Runtime {
     };
   }
 
-  startPlan(plan: ScenePlan, source: 'director' | 'operator' | 'viewer' | 'ai' = 'director'): boolean {
+  startPlan(plan: ScenePlan, source: 'director' | 'operator' | 'viewer' | 'ai' = 'director', viewerAlias?: string): boolean {
     if (this.paused || this.disposed || this.currentPlanPromise) return false;
     const check = validateScenePlan(plan, this.validationContext(plan));
     if (!check.ok) {
@@ -546,6 +572,10 @@ class Runtime {
     this.dispatch({ type: 'start_scene', sceneId: plan.sceneId, deadlineMs, actors, reserveActors });
     if (this.state.active?.sceneId !== plan.sceneId) return false;
     this.viewerService = viewerService;
+    this.viewerFocus = viewerAlias ? Object.keys(this.state.actors).find((id) => {
+      const actor = this.state.actors[id]!;
+      return actor.viewerAlias === viewerAlias && (actor.lifecycle === 'entering' || actor.lifecycle === 'active_browse');
+    }) ?? null : null;
     this.aiScene = aiScene;
     if (aiScene) this.updateLinkUi();
     clearTimeout(this.infoCardHideTimeout);
@@ -562,7 +592,8 @@ class Runtime {
       return this.resolvedOffers.get(step.offerId)?.items.map((item) => item.skuId) ?? [];
     });
     const promise = this.executor.execute(
-      plan, abort.signal, () => (source === 'director' || aiScene) && this.state.pendingComments.length > 0,
+      plan, abort.signal, () => (source === 'director' || aiScene)
+        && this.state.pendingComments.some((comment) => this.commentsReady.has(comment.id)),
       aiScene ? (step) => this.prepareAiStep(plan, step) : undefined,
     ).then((outcome) => {
       if (this.currentAbort === abort) {
@@ -570,6 +601,7 @@ class Runtime {
         this.currentSceneId = null;
         this.currentPlanPromise = null;
         this.viewerService = false;
+        this.viewerFocus = null;
         this.ui.clearCommerce();
         this.aiScene = false;
         if (aiScene) {
@@ -720,9 +752,51 @@ class Runtime {
     return true;
   }
 
+  private welcomeViewer(): void {
+    if (this.paused || document.hidden || this.currentPlanPromise || this.state.pendingComments.length
+      || this.speech.isSpeaking || !this.renderer.cameraRig.auto || this.simTime < this.nextWelcomeAt) return;
+    this.ai.cancel();
+    this.currentIntentClass = 'ambient';
+    if (this.startPlan(this.planner.buildWelcome(this.state))) this.nextWelcomeAt = this.simTime + 8;
+  }
+
+  private reviewComments(): void {
+    const pending = new Set(this.state.pendingComments.map((comment) => comment.id));
+    for (const id of this.commentsReady) {
+      if (!pending.has(id)) this.commentsReady.delete(id);
+    }
+    if (this.paused) return;
+    const batch = this.state.pendingComments
+      .filter((comment) => !this.commentsReady.has(comment.id) && !this.commentsInReview.has(comment.id))
+      .slice(0, 8);
+    if (!batch.length) return;
+    const signals = batch.map((intent, index) => commentSignal(intent, index, this.data.catalog));
+    const fallback = signals.map(localCommentDecision);
+    const publish = (decisions: CommentDecision[]): void => {
+      const queued = new Set(this.state.pendingComments.map((comment) => comment.id));
+      batch.forEach((comment, index) => {
+        this.commentsInReview.delete(comment.id);
+        if (!queued.has(comment.id)) return;
+        const decision = decisions[index]!;
+        if (decision === 'skip') this.dispatch({ type: 'consume_comment', id: comment.id, nowMs: performance.now() });
+        else this.commentsReady.add(comment.id);
+      });
+    };
+    const request = this.ai.tryReview(signals);
+    if (request) {
+      for (const comment of batch) this.commentsInReview.add(comment.id);
+      void request.then((decisions) => publish(decisions ?? fallback));
+    } else {
+      publish(fallback);
+    }
+  }
+
   private serveIntent(intent: SanitizedIntent): void {
     if (this.paused) return;
-    this.ai.cancel();
+    this.renderer.cameraRig.auto = true;
+    this.renderer.cameraRig.shotLockUntil = 0;
+    this.ui.setAutoUi(true);
+    this.nextDecisionAt = this.simTime + 10;
     this.dispatch({ type: 'consume_comment', id: intent.id, nowMs: performance.now() });
     this.updateLinkUi();
     const requestId = this.planner.nextRequestId();
@@ -735,7 +809,7 @@ class Runtime {
     }
     if (intent.kind === 'store_info') {
       const plan = this.planner.buildStoreInfo(this.state, requestId, intent.topic ?? 'all');
-      if (this.startPlan(plan, 'viewer') && this.state.ai.enabled) {
+      if (this.startPlan(plan, 'viewer', intent.viewerAlias) && this.state.ai.enabled) {
         this.memory.noteViewer({ kind: intent.kind, topic: intent.topic, skuIds: [] }, performance.now());
       }
       return;
@@ -756,7 +830,7 @@ class Runtime {
       this.resolvedOffers.delete(first);
     }
     const plan = this.planner.buildService(this.state, requestId, enriched);
-    if (this.startPlan(plan, 'viewer') && this.state.ai.enabled) {
+    if (this.startPlan(plan, 'viewer', intent.viewerAlias) && this.state.ai.enabled) {
       const skuIds = draft.offers[0]?.items.map((item) => item.skuId) ?? [];
       this.memory.noteViewer({ kind: intent.kind, skuIds }, performance.now());
     }
@@ -767,7 +841,7 @@ class Runtime {
       const basket = this.baskets.apply(intent.viewerAlias, intent.query, performance.now());
       this.aliasRegistry.keepBasket(intent.viewerAlias, basket.expiresAt);
       const plan = this.planner.buildCommercePreview(this.state, requestId, 'Ini keranjang simulasi. Belum ada pesanan.');
-      if (this.startPlan(plan, 'viewer')) {
+      if (this.startPlan(plan, 'viewer', intent.viewerAlias)) {
         this.ui.showCommerce('Keranjang simulasi · belum ada pesanan', basket.message, basket, this.commerce.reviewedAt !== null);
         this.reporting.cartDraft(basket.items.map((item) => item.product.id), atMs);
       }
@@ -777,7 +851,7 @@ class Runtime {
     const product = genericRequest ? this.commerce.activePin(this.liveCommerce()) : null;
     const speech = product ? 'Cek produk yang dipin di fitur belanja LIVE.' : 'Untuk cara pemesanan, silakan tanyakan kepada admin toko.';
     const plan = this.planner.buildCommercePreview(this.state, requestId, speech);
-    if (this.startPlan(plan, 'viewer')) {
+    if (this.startPlan(plan, 'viewer', intent.viewerAlias)) {
       this.ui.showCommerce('Cara pemesanan', product ? `${speech} ${product.name} · ${product.pack}` : speech);
       if (product) this.reporting.ctaDisplayed(speech, atMs, intent.kind);
     }
@@ -874,9 +948,9 @@ class Runtime {
     if (Object.values(this.state.actors).filter(isOccupied).length > this.state.population.cap && !hasCastTransition(this.state)) {
       this.dispatch({ type: 'tick', nowMs: performance.now(), simTimeMs: this.simTime * 1000 });
     }
-    if (this.state.pendingComments.length > 0) {
-      const intent = this.state.pendingComments[0]!;
-      this.serveIntent(intent);
+    const intent = this.state.pendingComments[0];
+    if (intent) {
+      if (this.commentsReady.delete(intent.id)) this.serveIntent(intent);
       return;
     }
     if (!this.renderer.cameraRig.auto) return;
@@ -1173,14 +1247,7 @@ class Runtime {
     }
     for (const ev of out.events) {
       if (ev.kind === 'comment_rejected') this.rejectedComments++;
-      if (ev.kind === 'comment_accepted') {
-        this.ui.showNotice('Pertanyaan diterima.');
-        this.renderer.cameraRig.auto = true;
-        this.renderer.cameraRig.shotLockUntil = 0;
-        this.ui.setAutoUi(true);
-        this.nextDecisionAt = this.simTime + 10;
-        if (!this.currentPlanPromise) this.serveIntent(ev.intent);
-      }
+      if (ev.kind === 'comment_accepted') this.ui.showNotice('Komentar diterima.');
     }
   }
 
@@ -1218,10 +1285,7 @@ async function boot(): Promise<void> {
     onPhone: () => runtime?.triggerLocal('phone'),
     onDelivery: () => runtime?.triggerLocal('delivery'),
     onInfo: () => runtime?.triggerLocal('store_info'),
-    onComment: (q) => {
-      const message = q.startsWith('..') ? q : `.. ${q}`;
-      runtime?.ingestLinkTok({ type: 'comment', username: '@demo_ui', message });
-    },
+    onComment: (message) => runtime?.ingestLinkTok({ type: 'comment', username: '@demo_ui', message }),
     onWsToggle: () => runtime?.onWsToggle(),
     onForceSku: (sku) => runtime?.forceProduct(sku),
     onSkip: () => runtime?.skipScene(),

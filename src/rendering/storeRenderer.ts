@@ -16,6 +16,8 @@ export class StoreRenderer {
   quality: QualityTier = 'medium';
   private width = 1;
   private height = 1;
+  private readonly labels = new Map<string, HTMLElement>();
+  private readonly labelPoint = new THREE.Vector3();
   private disposed = false;
   private readonly smallSphere = new THREE.SphereGeometry(1, 8, 6);
   private readonly simplifiedMeshes = new Map<THREE.Mesh, THREE.BufferGeometry>();
@@ -73,6 +75,33 @@ export class StoreRenderer {
     this.cameraRig.setShot(id, simTime, manual);
   }
 
+  focusViewer(actorId: string, simTime: number): boolean {
+    const rig = this.actors.get(actorId);
+    if (!rig?.active) return false;
+    const head = rig.headPivot.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.14, 0));
+    this.cameraRig.focusViewer(head, simTime);
+    return true;
+  }
+
+  setViewerLabels(names: ReadonlyMap<string, string>): void {
+    for (const [actorId, label] of this.labels) {
+      if (names.has(actorId)) continue;
+      label.remove();
+      this.labels.delete(actorId);
+    }
+    for (const [actorId, name] of names) {
+      let label = this.labels.get(actorId);
+      if (!label) {
+        label = document.createElement('span');
+        label.className = 'viewer-label';
+        label.hidden = true;
+        this.labels.set(actorId, label);
+        this.worldEl.appendChild(label);
+      }
+      if (label.textContent !== name) label.textContent = name;
+    }
+  }
+
   update(dt: number, simTime: number): void {
     this.actors.update(dt, simTime);
     this.cameraRig.updateCamera(simTime);
@@ -80,6 +109,22 @@ export class StoreRenderer {
 
   render(): void {
     this.renderer.render(this.scene, this.perspectiveCamera);
+    for (const [actorId, label] of this.labels) {
+      const rig = this.actors.get(actorId);
+      if (!rig?.active) {
+        label.hidden = true;
+        continue;
+      }
+      const point = rig.headPivot.getWorldPosition(this.labelPoint);
+      point.y += 0.39;
+      point.project(this.perspectiveCamera);
+      label.hidden = Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || Math.abs(point.z) > 1;
+      if (label.hidden) continue;
+      const inset = label.offsetWidth / 2 + 4;
+      const x = THREE.MathUtils.clamp((point.x + 1) * this.width / 2, inset, this.width - inset);
+      const y = (1 - point.y) * this.height / 2;
+      label.style.transform = `translate(${x}px, ${Math.max(y, 28)}px) translate(-50%, -100%)`;
+    }
   }
 
   dispose(): void {
@@ -112,5 +157,6 @@ export class StoreRenderer {
     this.scene.clear();
     this.renderer.dispose();
     this.renderer.domElement.remove();
+    this.setViewerLabels(new Map());
   }
 }

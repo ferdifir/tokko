@@ -31,6 +31,10 @@ export class SpeechService {
     return this.enabled;
   }
 
+  get isSpeaking(): boolean {
+    return this.finishPending !== null;
+  }
+
   get hasIndonesianVoice(): boolean {
     return this.voices.some((voice) => /^id(?:[-_]|$)/i.test(voice.lang));
   }

@@ -3,7 +3,7 @@ import type {
 } from '../config/types';
 
 export interface AliasView {
-  all(): Array<{ proxySlot: string | null; alias: string; lastSeenAt: number }>;
+  all(): Array<{ proxySlot: string | null; alias: string; lastSeenAt: number; joinedAt?: number }>;
 }
 
 export interface BrowseSpot {
@@ -162,35 +162,28 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
   // --- presence mapping (room count + alias TTL) ---
   const roomFresh = state.audience.roomCount !== null && state.audience.roomReceivedAt !== null
     && ctx.nowMs - state.audience.roomReceivedAt <= store.roomFreshMs;
-  const freshEmpty = roomFresh && state.audience.roomCount === 0;
   const positiveRoom = roomFresh && state.audience.roomCount !== null && state.audience.roomCount > 0;
 
   const freshAliases = aliases.all()
     .filter((r) => r.proxySlot !== null && ctx.nowMs - r.lastSeenAt <= store.viewerAliasTtlMs)
-    .sort((a, b) => b.lastSeenAt - a.lastSeenAt);
+    .sort((a, b) => (a.joinedAt ?? 0) - (b.joinedAt ?? 0));
   const wantedProxySlots = new Set<string>();
-  if (!freshEmpty) {
-    const limit = Math.min(
-      maxNonStaff(store, cap), cfg.maxViewerProxies,
-      positiveRoom ? (state.audience.roomCount ?? 0) : freshAliases.length,
-    );
-    for (const rec of freshAliases.slice(0, limit)) {
-      const slot = actors[rec.proxySlot!];
-      if (slot?.lifecycle === 'inactive' || slot?.viewerAlias === rec.alias) wantedProxySlots.add(rec.proxySlot!);
-    }
-  }
-
-  // Keep proxy aliases attached to their slots while wanted (join/comment already set viewerAlias).
+  const limit = Math.min(maxNonStaff(store, cap), cfg.maxViewerProxies,
+    positiveRoom ? (state.audience.roomCount ?? 0) : freshAliases.length);
   for (const rec of freshAliases) {
-    const a = actors[rec.proxySlot!];
-    if (a && a.role === charactersVisitorRole(ctx.characters) && a.viewerAlias !== rec.alias && a.lifecycle === 'inactive') {
-      actors[rec.proxySlot!] = { ...a, viewerAlias: rec.alias, proxySeenAt: rec.lastSeenAt };
+    if (wantedProxySlots.size >= limit || !rec.proxySlot) break;
+    const slot = actors[rec.proxySlot];
+    if (!slot || slot.role !== ctx.characters.visitorPool.role) continue;
+    if (slot.lifecycle === 'inactive' && slot.viewerAlias !== rec.alias) {
+      actors[rec.proxySlot] = { ...slot, viewerAlias: rec.alias, proxySeenAt: rec.lastSeenAt };
       changed = true;
     }
+    if (slot.lifecycle === 'inactive' || slot.viewerAlias === rec.alias) wantedProxySlots.add(rec.proxySlot);
   }
 
   const proxyOccupied = occupiedEntries.filter(([, a]) => a.role === ctx.characters.visitorPool.role);
   const desiredProxies = wantedProxySlots.size;
+  const waitingProxy = [...wantedProxySlots].find((id) => actors[id]?.lifecycle === 'inactive');
   const desiredNonStaff = clamp(Math.max(targetNonStaff, desiredProxies), 0, maxNonStaff(store, cap));
 
   // --- retire / dwell decisions ---
@@ -236,7 +229,7 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
   if (!busyTransition && !moving && !changed) {
     // 2) cap/target excess: retire non-interacting fictional NPC first, then proxies, never staff
     const excess = occupiedCount - (store.population.staffCount + desiredNonStaff);
-    if (excess > 0) {
+    if (excess > 0 || (waitingProxy && occupiedCount >= cap)) {
       const npcVictims = occupiedEntries
         .filter(([id, a]) => a.lifecycle === 'active_browse' && a.role === 'fictional_customer' && !wantedProxySlots.has(id))
         .sort(([a], [b]) => b.localeCompare(a));
@@ -287,22 +280,11 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
   }
 
   // --- admission (one boundary transition at a time) ---
-  if (!busyTransition && !moving && !changed && ctx.simTimeMs >= nextArrivalAt && occupiedCount < cap) {
-    const activeProxySlots = new Set(proxyOccupied.filter(([, a]) => a.lifecycle !== 'leaving').map(([id]) => id));
+  if (!busyTransition && !moving && !changed && (waitingProxy || ctx.simTimeMs >= nextArrivalAt) && occupiedCount < cap) {
     const npcCount = occupiedEntries.filter(([, a]) => a.role === 'fictional_customer').length;
     const specialCount = occupiedEntries.filter(([, a]) => a.role === 'fictional_manager' || a.role === 'fictional_delivery').length;
     const currentNonStaff = occupiedCount - store.population.staffCount;
-
-    // proxies first when presence asks for them
-    let admitId: string | null = null;
-    if (activeProxySlots.size < desiredProxies) {
-      for (const slot of charactersProxySlots(ctx.characters)) {
-        if (wantedProxySlots.has(slot) && actors[slot]?.lifecycle === 'inactive') {
-          admitId = slot;
-          break;
-        }
-      }
-    }
+    let admitId = waitingProxy;
     const wantNpc = npcCount + specialCount < desiredNonStaff && currentNonStaff < desiredNonStaff;
     if (!admitId && wantNpc) {
       const candidate = entries
@@ -351,12 +333,4 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
     state: { ...state, actors, population, revision: state.revision + 1 },
     events,
   };
-}
-
-function charactersVisitorRole(characters: CharactersConfig): string {
-  return characters.visitorPool.role;
-}
-
-function charactersProxySlots(characters: CharactersConfig): string[] {
-  return characters.visitorPool.slots;
 }

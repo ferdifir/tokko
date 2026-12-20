@@ -140,6 +140,24 @@ describe('M1 population controller', () => {
     expect(after.state.actors.kasir.lifecycle).toBe('active_task');
   });
 
+  it('makes room for a join after a zero snapshot and selects waiting viewers in arrival order', () => {
+    const { env, alias, state: initial } = setup('pop-admission');
+    let state = apply(initial, { type: 'linktok', event: { type: 'room', count: 0 }, receivedAt: 100 }, env).state;
+    for (let i = 0; i < 8; i++) {
+      state = apply(state, { type: 'linktok', event: { type: 'join', username: `@viewer${i}` }, receivedAt: 200 + i }, env).state;
+    }
+    const result = runFor(state, env, 0, 9000, (current) => {
+      expect(occupiedCount(current)).toBeLessThanOrEqual(current.population.cap);
+    });
+    expect(result.transitions[0]).toMatchObject({ kind: 'pop_exit', proxy: false });
+    expect(result.transitions[1]).toMatchObject({ kind: 'pop_enter', actorId: 'visitor-1', proxy: true });
+    const selected = Object.values(result.state.actors).filter((actor) => actor.role === 'viewer_proxy' && actor.lifecycle !== 'inactive');
+    expect(selected.map((actor) => alias.all().find((record) => record.alias === actor.viewerAlias)?.displayName))
+      .toEqual(['@viewer0', '@viewer1', '@viewer2', '@viewer3']);
+    alias.prune(201 + store.viewerAliasTtlMs);
+    expect(alias.all().find((record) => record.displayName === '@viewer4')?.proxySlot).toBe('visitor-1');
+  });
+
   it('rejects stale generation completions and patches', () => {
     const { env } = setup('pop-stale');
     let state = createInitialState(store, characters, catalog, 'pop-stale', 'medium');

@@ -8,7 +8,7 @@ Ruang yang hidup, bukan enam karakter berjalan dalam loop selamanya. Jumlah kara
 - `audience.roomCount`: agregat LinkTok bila fresh, null jika unknown; bukan jumlah avatar. Tidak ada leave event atau gerakan viewer nyata.
 - `staff`: kasir Nara dan staf Dimas tetap berada di toko kecuali perubahan tugas (jangan hilangkan keduanya). Mereka bisa menyusun produk, memeriksa kemasan, ngobrol, menjawab telepon, menerima barang, membantu viewer.
 - `npc_customer`: fiksi independen dari viewer. Walk-in, browse, tanya staf, bercanda dengan teman, tunggu, pergi. Berbagai look/kepribadian/suara.
-- `viewer_proxy`: representasi ilustratif dari join/comment, alias anonim default, bukan klaim gerak/ucapan nyata. Pasif hanya browse/idle/look/leave ilustratif, tidak memalsukan pertanyaan, transaksi atau testimoni. Aktif menampilkan pertanyaan viewer yang valid dan telah dimoderasi (atau parafrase intent yang jelas) sebagai caption, staf menjawab. TTS viewer tidak otomatis membaca komentar mentah.
+- `viewer_proxy`: representasi ilustratif berdasarkan join. Saat terpilih dalam batas slot, karakter masuk lewat pintu dan HUD menampilkan username tersanitasi. Karakter browse atau berjalan sesuai simulasi. Staf menjawab komentar terpilih dari data lokal.
 - `special_npc`: bos/manajer fiksi, kurir, tamu bertanya arah, orang ingin tukar uang, dll. Boleh sementara masuk dan keluar lewat pintu; bukan karyawan/pemilik nyata.
 - Total aktor terlihat = staf + NPC + proxy + special. Max tier 4/6/8 (usulan); slot nonstaff **0 sampai max-2**. Reserve satu slot peristiwa/layanan bila memungkinkan, bukan memaksa slot kosong permanen. Saat penuh defer/retire NPC yang tidak sibuk di boundary; jangan teleport. `role` dan `appearanceId` terpisah sehingga variasi identitas visual dapat digunakan pada pool.
 
@@ -49,9 +49,9 @@ Ketika heartbeat memutuskan beat baru, AI menerima facts/capabilities: active/av
 Setiap event memiliki awal, aksi fisik, konsekuensi/respons karakter, penutup/unfinished thread, camera reason dan pilihan event berikut. Jangan memaksa penonton melihat promo berulang setiap 10 detik; jaga pacing. Tidak ada emergency atau klaim nyata yang menyesatkan; dialog aman dan singkat, jangan fake testimoni/GMV/pembelian. Contoh scene baru yang belum ada di seed harus bisa diekspresikan tanpa mengedit runtime code (capabilities tersedia). Aksi yang belum ada tidak boleh dibuat melalui kode AI.
 
 ## Active chat
-- Prefix `..` adalah default opt-in usulan, boleh ubah ke all moderated comments dengan operator setting. Tanya produk, budget, paket, alamat/jam/kontak, bercanda, permintaan interaksi, tanggapan ke event; tidak hanya filter kata produk. 
+- Komentar biasa masuk antrean moderasi tanpa format khusus. Heartbeat satu detik menilai komentar untuk dijawab atau dilewati. Gateway AI opsional menerima kategori dan sinyal lokal saja. Saat menjawab, kamera menyorot karakter viewer bila terlihat, lalu kasir saat berbicara.
 - Service actor menjawab singkat natural, relevan, lucu bila sesuai; bisa ajukan klarifikasi 1 turn dan lanjut saat comment valid berikutnya (TTL). Gunakan resolver untuk harga/fakta storeInfo, bukan LLM angka. 
-- Gift/like/follow/share memberi reaksi natural yang dibatasi rate, bukan transaksi atau paid queue. Join tidak harus memicu speech (pasif CCTV).
+- Gift/like/follow/share memberi reaksi natural yang dibatasi rate, bukan transaksi atau paid queue. Kasir dapat menyapa karakter yang baru tiba saat idle dan antrean komentar kosong.
 - Operator scenario simulator: set room 0/3/unknown, trigger join/comment, random event, force scene, pause, skip; manual spawn/despawn via bounded controller untuk QA saja. Real live tidak mengirim test event otomatis.
 
 ## Acceptance (M1 local, M3 LinkTok, M4 AI)

@@ -98,6 +98,17 @@ export class CameraRig {
     this.nextShot = simTime + shot.duration;
   }
 
+  focusViewer(head: THREE.Vector3, simTime: number): void {
+    const side = head.x >= 0 ? -1 : 1;
+    this.activeShot = 'dialogue';
+    this.shotStarted = simTime;
+    this.nextShot = simTime + this.shots.dialogue.duration;
+    this.baseLook.copy(head).add(V(0, -0.08, 0));
+    this.basePos.copy(head).add(V(side * 0.65, 0.34, head.z > 4.5 ? -1.85 : 1.85));
+    this.fitFov();
+    this.updateCamera(simTime, true);
+  }
+
   updateCamera(simTime: number, immediate = false): void {
     const sh = this.shots[this.activeShot];
     const t = Math.min(1, (simTime - this.shotStarted) / Math.max(1, sh.duration));

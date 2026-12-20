@@ -2,7 +2,7 @@ import type {
   ActorState, Catalog, CharactersConfig, LinkTokEvent, Mode, PopulationEvent, QualityTier,
   SanitizedIntent, StoreConfig, WorldState,
 } from '../config/types';
-import { buildIntent, sanitizeComment, normalizeWhitespace, isSafeDisplayText } from '../security/sanitize';
+import { buildIntent, sanitizeComment, normalizeWhitespace, isSafeDisplayText, sanitizeUsername } from '../security/sanitize';
 import {
   EXITABLE_ROLES, createPopulationState, createProxyActors, populationTick, spotFacing,
 } from '../world/population';
@@ -10,6 +10,8 @@ import {
 export interface AliasRecord {
   usernameKey: string;
   alias: string;
+  displayName: string;
+  joinedAt?: number;
   proxySlot: string | null;
   firstSeenAt: number;
   lastSeenAt: number;
@@ -27,43 +29,51 @@ export class AliasRegistry {
     return this.records.size;
   }
 
-  touch(username: string, now: number, allowProxy = true): AliasRecord {
+  touch(username: string, now: number, joined = false): AliasRecord {
     const key = normalizeWhitespace(username).toLowerCase();
-    const existing = this.records.get(key);
-    if (!existing && this.records.size >= this.maxRecords) this.evictOldest();
-    let proxySlot = existing?.proxySlot ?? null;
-    if (allowProxy && !proxySlot) {
-      const usedSlots = new Set(Array.from(this.records.values()).map((r) => r.proxySlot).filter(Boolean));
-      for (let i = 1; i <= this.maxProxies; i++) {
-        const slot = `visitor-${i}`;
-        if (!usedSlots.has(slot)) {
-          proxySlot = slot;
-          break;
-        }
-      }
+    let record = this.records.get(key);
+    if (!record) {
+      if (this.records.size >= this.maxRecords) this.evictOldest();
+      const alias = `Pengunjung #${this.nextNumber++}`;
+      record = { usernameKey: key, alias, displayName: sanitizeUsername(username) || alias, proxySlot: null, firstSeenAt: now, lastSeenAt: now };
+      this.records.set(key, record);
     }
-    if (existing) {
-      existing.lastSeenAt = now;
-      existing.proxySlot = proxySlot;
-      return existing;
+    record.lastSeenAt = now;
+    if (joined) {
+      record.joinedAt ??= now;
+      this.fillSlots(now);
     }
-    const alias = `Pengunjung #${this.nextNumber++}`;
-    const record: AliasRecord = { usernameKey: key, alias, proxySlot, firstSeenAt: now, lastSeenAt: now };
-    this.records.set(key, record);
     return record;
+  }
+
+  private fillSlots(now: number): void {
+    const used = new Set(this.all().map((record) => record.proxySlot));
+    const waiting = this.all().filter((record) => record.joinedAt !== undefined
+      && !record.proxySlot && now - record.lastSeenAt <= this.ttlMs)
+      .sort((a, b) => a.joinedAt! - b.joinedAt!);
+    for (let i = 1; i <= this.maxProxies; i++) {
+      const slot = `visitor-${i}`;
+      if (used.has(slot)) continue;
+      const record = waiting.shift();
+      if (!record) break;
+      record.proxySlot = slot;
+    }
   }
 
   prune(now: number): number {
     let removed = 0;
     for (const [key, rec] of this.records) {
       if (now - rec.lastSeenAt > this.ttlMs) {
-        if ((rec.basketUntil ?? 0) > now) rec.proxySlot = null;
-        else {
+        if ((rec.basketUntil ?? 0) > now) {
+          rec.joinedAt = undefined;
+          rec.proxySlot = null;
+        } else {
           this.records.delete(key);
           removed++;
         }
       }
     }
+    this.fillSlots(now);
     return removed;
   }
 
@@ -80,6 +90,13 @@ export class AliasRegistry {
     return Array.from(this.records.values());
   }
 
+  clearPresence(): void {
+    for (const record of this.records.values()) {
+      record.joinedAt = undefined;
+      record.proxySlot = null;
+    }
+  }
+
   clear(): void {
     this.records.clear();
   }
@@ -88,12 +105,16 @@ export class AliasRegistry {
     let oldestKey: string | null = null;
     let oldest = Infinity;
     for (const [key, rec] of this.records) {
-      if (rec.lastSeenAt < oldest) {
+      if (!rec.proxySlot && rec.lastSeenAt < oldest) {
         oldest = rec.lastSeenAt;
         oldestKey = key;
       }
     }
-    if (oldestKey) this.records.delete(oldestKey);
+    if (oldestKey !== null) this.records.delete(oldestKey);
+    else {
+      const first = this.records.keys().next();
+      if (!first.done) this.records.delete(first.value);
+    }
   }
 }
 
@@ -200,7 +221,7 @@ function computeMode(state: WorldState, paused: boolean, nowMs: number, freshMs:
   if (state.pendingComments.length > 0) return 'SERVE';
   const { roomCount, roomReceivedAt, lastEventAt } = state.audience;
   const roomFresh = roomCount !== null && roomReceivedAt !== null && nowMs - roomReceivedAt <= freshMs;
-  if (roomFresh && roomCount === 0) return 'EMPTY';
+  if (roomFresh && roomCount === 0 && (lastEventAt ?? -Infinity) <= roomReceivedAt!) return 'EMPTY';
   if (roomFresh && roomCount !== null && roomCount > 0) return 'OBSERVE';
   const recentActivity = lastEventAt !== null && nowMs - lastEventAt <= freshMs;
   if (recentActivity && state.connection.ws === 'open') return 'OBSERVE';
@@ -220,6 +241,7 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
       const ev = action.event;
       const now = action.receivedAt;
       if (ev.type === 'room') {
+        if (ev.count === 0) env.aliasRegistry.clearPresence();
         next = { ...state, audience: { ...state.audience, roomCount: ev.count, roomReceivedAt: now, lastEventAt: now } };
       } else if (ev.type === 'status') {
         const s = ev.state.trim().toLowerCase();
@@ -231,7 +253,7 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
           next = clearAudience(next);
         }
       } else if (ev.type === 'join') {
-        const rec = env.aliasRegistry.touch(ev.username, now);
+        const rec = env.aliasRegistry.touch(ev.username, now, true);
         next = {
           ...state,
           audience: { ...state.audience, lastEventAt: now },
@@ -246,11 +268,7 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
           events.push({ kind: 'comment_rejected', reason: 'paused' });
           break;
         }
-        if (!trimmed.startsWith(prefix)) {
-          events.push({ kind: 'comment_rejected', reason: 'no prefix' });
-          break;
-        }
-        const body = sanitizeComment(trimmed.slice(prefix.length));
+        const body = sanitizeComment(trimmed.startsWith(prefix) ? trimmed.slice(prefix.length) : trimmed);
         if (!body || !isSafeDisplayText(body)) {
           events.push({ kind: 'comment_rejected', reason: 'unsafe or empty' });
           break;

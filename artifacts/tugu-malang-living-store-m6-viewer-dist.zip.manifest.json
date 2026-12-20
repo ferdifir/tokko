@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "packageVersion": "0.2.0-m6",
+  "sourceHead": "10c86f774413baa75a8ca86da889e552f2451b85",
+  "sourceHasChanges": true,
+  "lockSha256": "1772c696d1e2d086e9ad2b6ca6d84cc6cec35f7ac5e93c2ffc75aa7e046b5218",
+  "archive": {
+    "name": "tugu-malang-living-store-m6-viewer-dist.zip",
+    "bytes": 644925,
+    "sha256": "1dd6227ac0469c92e1c50e7b3a4f471362ffcd5a833690faf437d80926e2b1a1"
+  },
+  "distBytes": 1192403,
+  "files": [
+    {
+      "path": "assets/build/index-CWCtPNBT.js",
+      "bytes": 698737,
+      "sha256": "c1539fba82cd4d156b811411cb25255563a4b6c210edc5601756bc93b301c817"
+    },
+    {
+      "path": "assets/products/bakpia-apel-malang.webp",
+      "bytes": 12586,
+      "sha256": "841fefe98dc0ae4b3b4d7c78f799f03cf87be1c084443ea722d6fd9b61137e53"
+    },
+    {
+      "path": "assets/products/bakpia-coklat.webp",
+      "bytes": 10230,
+      "sha256": "2a3c57c8bb1941ad12f2a5c75ea6c59fbc402f08bfc0f64ab7ccc38bed92a50c"
+    },
+    {
+      "path": "assets/products/bakpia-kacang-hijau.webp",
+      "bytes": 13730,
+      "sha256": "9ddbdfebb3ebc083ececacce0a41994fe1293b0695db7061a2ea943815311735"
+    },
+    {
+      "path": "assets/products/bakpia-keju.webp",
+      "bytes": 10118,
+      "sha256": "9665ab770d531a9d8c066fec410dc8f8d7c4a55a15a375a74faac3a71b5cc688"
+    },
+    {
+      "path": "assets/products/bakpia-klepon.webp",
+      "bytes": 11184,
+      "sha256": "40423fa9148cf17c3e0e02976a94cbc3331349a0a47f9d879d359a33b9d893d9"
+    },
+    {
+      "path": "assets/products/bakpia-special-edition.webp",
+      "bytes": 16360,
+      "sha256": "f03359c055499746a3876c5420ce329d14a88c8cffcaa079d630e7299775a5db"
+    },
+    {
+      "path": "assets/products/bakpia-susu-vanila.webp",
+      "bytes": 10636,
+      "sha256": "650ecb668c58fdcf8928c93edcd889f7aae46d2e6985e78ac7dacdae6d70faeb"
+    },
+    {
+      "path": "assets/products/bakpia-ubi-ungu.webp",
+      "bytes": 12090,
+      "sha256": "b5812b672cee0027321ed1965dc4731fc0fe8e57b765ab9e3cd494a43a04306b"
+    },
+    {
+      "path": "assets/products/mini-apel-malang.webp",
+      "bytes": 16712,
+      "sha256": "1751887f6a95c224930806f81d6e3cf27bddb5267897a05f12c23ec1cca22f9b"
+    },
+    {
+      "path": "assets/products/mini-avocado.webp",
+      "bytes": 12918,
+      "sha256": "b5be05753e7c27706ea951c580b40bfebe76dd2d0c4773cd1e83836975c8ce68"
+    },
+    {
+      "path": "assets/products/mini-black-forest.webp",
+      "bytes": 16742,
+      "sha256": "293d0e7fab0f149a7cb33b9161df70b95d7a6e0fbd824d59cb3e39fb5cfb9134"
+    },
+    {
+      "path": "assets/products/mini-brownies-coklat.webp",
+      "bytes": 16606,
+      "sha256": "454cdf77a2998f5bac72056d513939e663e2db06bbe7297b1cf63310c051aa7c"
+    },
+    {
+      "path": "assets/products/mini-brownies-keju.webp",
+      "bytes": 14596,
+      "sha256": "8877f92d810588672ba995328eaec45f3ccac95c22956a5ce3ce86832c7ef93b"
+    },
+    {
+      "path": "assets/products/mini-brownies-susu.webp",
+      "bytes": 14238,
+      "sha256": "b3f8a75bbe69ad0e5e0c95a0cd5da63e45b9969b029a298fca76731d4d1fdf5f"
+    },
+    {
+      "path": "assets/products/mini-brownies-tiramisu.webp",
+      "bytes": 16110,
+      "sha256": "8ca53abee4c5e3c4b4e8dba69f31687512bda597ddd29705c0079aa3f62d426b"
+    },
+    {
+      "path": "assets/products/mini-choco-pandan.webp",
+      "bytes": 14346,
+      "sha256": "aa483f2f6a86c54f3234dec622ed718d7a3998cfad575de9901e65bdd9e8a260"
+    },
+    {
+      "path": "assets/products/mini-durian.webp",
+      "bytes": 13404,
+      "sha256": "230f86681dbee3fa9d6d2ec18e3ece9ab8959add4d285720c2d3ce3d72cd6a42"
+    },
+    {
+      "path": "assets/products/mini-original-brownies.webp",
+      "bytes": 14542,
+      "sha256": "360f100967cfaa6e81fee7717c146902cd972afdc68b26de98f0f782b36fd0f9"
+    },
+    {
+      "path": "assets/products/mini-talas-keju.webp",
+      "bytes": 13626,
+      "sha256": "9c38981e38804f823c3d3fb5957a9b7f9b3963df44c329bb6344269e7fe3faaf"
+    },
+    {
+      "path": "assets/products/mini-ting-ting-kacang.webp",
+      "bytes": 13298,
+      "sha256": "1aa5a9c7df7805e33d4a9a244703760cc0534d07e537e84101a30dba98152e3e"
+    },
+    {
+      "path": "assets/products/regular-apel-malang.webp",
+      "bytes": 10442,
+      "sha256": "5654e5c97ba431164eb1557e734a9a53141b0159243d39ade734bc646b08c0da"
+    },
+    {
+      "path": "assets/products/regular-avocado.webp",
+      "bytes": 8866,
+      "sha256": "34dd756f13eb6bdc9c36d2e877adcfd33b82715ea2f66479da1bb4827155d59a"
+    },
+    {
+      "path": "assets/products/regular-black-forest.webp",
+      "bytes": 12264,
+      "sha256": "0ebbc58f8b2cfe612aee8a81ba97c5067cb6d135b812891abb504051c3b479dc"
+    },
+    {
+      "path": "assets/products/regular-brownies-coklat.webp",
+      "bytes": 9808,
+      "sha256": "1089bf35429ce518b6c3d0e3c5c91759ca78fa58f6d022b564a060605f6ee45f"
+    },
+    {
+      "path": "assets/products/regular-brownies-keju.webp",
+      "bytes": 9090,
+      "sha256": "2d48223ff7d12d74d54eb306d8c9c0ca5c6e71b7abd41251bff5d79e644b5e21"
+    },
+    {
+      "path": "assets/products/regular-brownies-susu.webp",
+      "bytes": 9312,
+      "sha256": "a3d0c86a7a7265bc962946e273f6071e5fb895209d1ba38f51248b0b4ecd43be"
+    },
+    {
+      "path": "assets/products/regular-brownies-tiramisu.webp",
+      "bytes": 11054,
+      "sha256": "fd9cce7ad98c1bc8078c87c0e400b7679a184b01cb9c3d5eb6728376fc2a60bf"
+    },
+    {
+      "path": "assets/products/regular-choco-marble.webp",
+      "bytes": 12504,
+      "sha256": "d6a7d773801060eb339f49a5570d541ca5f574c44446b7ace22168042e15cfa2"
+    },
+    {
+      "path": "assets/products/regular-choco-pandan.webp",
+      "bytes": 8924,
+      "sha256": "d3bd6d4e6d04a0ab9469f02037ee02b2583d24ce197e20a05c6557fdd3cf736c"
+    },
+    {
+      "path": "assets/products/regular-cokelat-pistachio.webp",
+      "bytes": 20094,
+      "sha256": "b7524b4f2526d8568e37374f48a93ec1805ba1e14437f79eb5a00156779f7ed4"
+    },
+    {
+      "path": "assets/products/regular-durian.webp",
+      "bytes": 9896,
+      "sha256": "1633aba989a7a99517d8e38e8389c522b23a59a3ac768719b87ef56701ba2511"
+    },
+    {
+      "path": "assets/products/regular-original-brownies.webp",
+      "bytes": 10012,
+      "sha256": "82d9a51d348a0557f3427243f30ffa7edadddcd8ccb8d30046892d3cd48a7857"
+    },
+    {
+      "path": "assets/products/regular-pink-lava.webp",
+      "bytes": 9956,
+      "sha256": "c07537eb26285c4fee88a75886cfc604deb81775e45e2414da01165e8cbbb046"
+    },
+    {
+      "path": "assets/products/regular-talas-keju.webp",
+      "bytes": 9762,
+      "sha256": "3ec7ba218f0b097979e0d71a7a4fbd5288bbd62e915d38a18a65f2514acc6394"
+    },
+    {
+      "path": "assets/products/regular-ting-ting-kacang.webp",
+      "bytes": 10078,
+      "sha256": "959408b10b9d2f043a5ff679ae6674b2000cf4801fb52205a0575f7456f34deb"
+    },
+    {
+      "path": "data/catalog.json",
+      "bytes": 23984,
+      "sha256": "70bd74da389e8095ad63d2aba524c6e7c1e6af187a1b11c1b862295f45375110"
+    },
+    {
+      "path": "data/characters.json",
+      "bytes": 4823,
+      "sha256": "e3a86c92537d55e628e71969af9e1b06e2700af93538fdf3a59ed57d2c3d690c"
+    },
+    {
+      "path": "data/scene-seeds.json",
+      "bytes": 5150,
+      "sha256": "b80fd7ad257429fb4f1726d0cce989af55b329563a436e42d5a6db2d809a0152"
+    },
+    {
+      "path": "data/store.json",
+      "bytes": 9483,
+      "sha256": "56589c2edda177939c39ba2ef4b888bd9eabc19b14d61a6392665cb2f98fcae5"
+    },
+    {
+      "path": "index.html",
+      "bytes": 14092,
+      "sha256": "a659ba6ea17b85e7dace2357bb968152ec89e3e75ce39a01f683eeece8cd24ff"
+    }
+  ]
+}

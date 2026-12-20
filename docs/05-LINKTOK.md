@@ -11,7 +11,7 @@ Sumber kebenaran: project LinkTok Bab 1/Cara Kerja, Bab 4/Rakit Uji, Lampiran A�
 ## Payload
 ```json
 {"type":"join","username":"@dewi","ts":1797337187288}
-{"type":"comment","username":"@e","message":".. budget 50 ribu untuk pacar","ts":1797337187288}
+{"type":"comment","username":"@e","message":"budget 50 ribu untuk pacar","ts":1797337187288}
 {"type":"gift","username":"@budi","giftName":"Rose","count":1,"coins":1,"ts":1797337187288}
 {"type":"like","username":"@ani","count":5,"ts":1797337187288}
 {"type":"follow","username":"@budi","ts":1797337187288}
@@ -29,16 +29,17 @@ Field ts optional (ms); receive time used for TTL/deadlines; status has ts optio
 
 ## Viewer representation algorithm (MVP defaults)
 - `room.count` is only aggregate. Last receive time fresh ≤30s (tune based actual room event cadence). Fresh zero -> EMPTY; positive -> OBSERVE; unknown/stale with recent join/comment ≤30s -> OBSERVE with inferred activity, count hidden; else UNKNOWN. SERVE can overlay if valid comment pending while upstream available; fictional dummy in DEMO.
-- Join is observed, not membership roster. Keep one ephemeral alias (default anonymized e.g. Pengunjung #12), TTL 90s since last activity, max pool 4 visitors (shared nonstaff slots; total actor limit depending tier). If full, sample new joins or represent aggregate only, never claim full roster. Fresh count smaller than represented, retire oldest illustrative avatars through path to exit at boundary, not state that person actually left; count zero retire all viewer proxies at boundary, leaving fictional NPC/staff independent. Positive count without join uses only fictional NPC scenes; do not assign identities. If join duplicate refresh TTL, avoid new actor. Comment from unrepresented -> assign pool or serve anonymous slot. Missing leave handled naturally. No actual movement inference from passive user, avatar is illustration; no attributed speech/action purchase unless comment intent supports it.
-- Room count 0 with known contradictory recent event: prefer latest received valid room snapshot for passive count; accepted comment still gets response. Stale/dropped room -> no count shown.
-- Prefix `..` only for active interaction default; non-prefixed comments count as activity (not automatic dialogue or API). Operator may choose all safe comments with throttling after M3; prefix shown briefly in safe zone; product, budget, location/hour/contact and social intent all supported.
+- Each join registers one illustrative viewer character. Up to four characters get slots in join order, subject to the quality tier and fresh positive room count. The population controller makes space by walking an idle fictional customer out when needed. Extra viewers can still comment and receive service. Repeated joins refresh presence without duplicating a character.
+- A HUD shows the admitted viewer's sanitized username during the broadcast. The scene uses a separate ephemeral alias for matchmaking and baskets. Viewer names stay in memory and are excluded from AI requests and reports.
+- A zero room snapshot clears prior join eligibility. Existing viewer characters walk out at a safe boundary. A subsequent join can enter while the aggregate still shows zero. Presence expires after 90 seconds without activity.
+- Plain comments and legacy comments starting with `..` use the same moderation and queue. A one-second heartbeat reviews up to eight candidates at a time. The opt-in AI gateway can choose `respond` or `skip`; local rules decide when a gateway decision is unavailable. Prices and store facts come from local data.
 
 ## Event behavior
 | Event | Action | Limits |
 |---|---|---|
-| join | admit bounded illustrative avatar through door, browsing/observation CCTV when apt | TTL 90s, max tier; no user sentiment or order |
+| join | admit an illustrative avatar through the door, show username, greet on arrival if cashier is idle | TTL 90s, up to four viewer avatars, one welcome per eight simulation seconds |
 | room | update aggregate & presence mode | coalesce; no avatar per count |
-| comment | parse `..`, moderate, ack, queue, serve | 20 queue, ≤1 pending/user, cooldown 10s, stale 90s |
+| comment | moderate, acknowledge, review on heartbeat, answer or skip | 20 queue, ≤1 pending/user, cooldown 10s, stale 90s |
 | gift | optional polite thank-you + small visual, no SKU purchase | coalesce ≤1 thanks/10s; coins sum only, no paid priority |
 | like | aggregated ambiance tiny reaction | window 5s, never spawn actor per like |
 | follow/share | thank-you optional, avoid interrupting service | ≤1 thanks/10s combined |

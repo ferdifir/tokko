@@ -8,8 +8,8 @@ export function normalizeWhitespace(input: string): string {
 }
 
 export function sanitizeUsername(raw: string): string {
-  const clean = normalizeWhitespace(raw).replace(/[<>]/g, '');
-  return clean.slice(0, MAX_USERNAME);
+  const clean = normalizeWhitespace(raw).replace(/[^\p{L}\p{M}\p{N}_.@-]/gu, '');
+  return Array.from(clean).slice(0, MAX_USERNAME).join('');
 }
 
 export function sanitizeComment(raw: string): string {
@@ -75,11 +75,11 @@ export function classifyIntent(raw: string): { kind: SanitizedIntentKind; topic?
   if (/^(?:tambah|hapus)(?:\s|$)|^(?:keranjang|reset keranjang)[?.!]*$/.test(q)) return { kind: 'cart_draft' };
   if (/^(?:(?:cara|mau)\s+)?(?:pesan|checkout|order)(?:\s|$)/.test(q)) return { kind: 'order_help' };
   const budgetIDR = parseBudget(q);
-  if (/(alamat|lokasi|dimana|di mana|jam buka|buka jam|jam berapa|tutup|kontak|nomor|telepon|wa|whatsapp)/i.test(q)) {
+  if (/(alamat|lokasi|dimana|di mana|jam buka|buka jam|jam berapa|tutup|kontak|nomor|telepon|\bwa\b|whatsapp)/i.test(q)) {
     const topic: StoreInfoTopic =
       /(alamat|lokasi|dimana|di mana)/i.test(q) ? 'address'
         : /(jam buka|buka jam|jam berapa|tutup)/i.test(q) ? 'hours'
-          : /(kontak|nomor|telepon|wa|whatsapp)/i.test(q) ? 'contact'
+          : /(kontak|nomor|telepon|\bwa\b|whatsapp)/i.test(q) ? 'contact'
             : 'all';
     return { kind: 'store_info', topic, budgetIDR };
   }

@@ -6,6 +6,8 @@ import { AiDirector } from '../../src/director/aiDirector';
 import { GatewayError, HttpsSceneGateway, parseGatewayUrl } from '../../src/director/aiGateway';
 import { buildDirectorInput, DirectorMemory } from '../../src/director/aiStory';
 import { inspectAiPlan } from '../../src/director/aiValidation';
+import { commentSignal, localCommentDecision } from '../../src/director/commentReview';
+import { buildIntent } from '../../src/security/sanitize';
 import { NavGraph } from '../../src/world/nav';
 
 const read = <T>(file: string): T => JSON.parse(fs.readFileSync(file, 'utf8')) as T;
@@ -212,6 +214,46 @@ describe('AI request admission and fallback', () => {
     expect(pending).not.toBeNull();
     director.cancel();
     expect(await pending).toBeNull();
+  });
+});
+
+describe('comment heartbeat review', () => {
+  const comment = (message: string, index: number) =>
+    commentSignal(buildIntent(message, 'private-alias', 'private-id', 0)!, index, catalog);
+
+  it('batches only derived signals and honors one decision per comment under the shared cap', async () => {
+    const comments = [comment('alamat toko?', 0), comment('😂😂', 1)];
+    const response = { decisions: [{ index: 1, decision: 'respond' }, { index: 0, decision: 'skip' }] };
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(response));
+    const director = new AiDirector(() => 0);
+    director.enable(new HttpsSceneGateway('https://gateway.example/plan', 'ephemeral.test', fetchMock), 1);
+    expect(await director.tryReview(comments)).toEqual(['skip', 'respond']);
+    const body = String(fetchMock.mock.calls[0]?.[1]?.body);
+    expect(JSON.parse(body)).toMatchObject({
+      protocol: 'tokko-director-v1', operation: 'review_comments',
+      input: { comments: [
+        { index: 0, kind: 'store_info', topic: 'address', mentionsProduct: false, readsAsQuestion: true, hasWords: true },
+        { index: 1, kind: 'product_detail', mentionsProduct: false, readsAsQuestion: false, hasWords: false },
+      ] },
+    });
+    expect(body).not.toMatch(/alamat toko|private-|😂/);
+    expect(director.tryReview(comments)).toBeNull();
+    expect(director.status()).toMatchObject({ limited: true, sessionCalls: 1 });
+  });
+
+  it('leaves unsupported responses to local review and preserves autonomous scene requests', async () => {
+    const { input, plan, inspect } = setup();
+    const comments = [comment('brownies keju', 0), comment('😂😂', 1)];
+    const gateway = { plan: vi.fn().mockResolvedValue(plan),
+      reviewComments: vi.fn().mockResolvedValue({ decisions: [{ index: 0, decision: 'skip' }, { index: 0, decision: 'respond' }] }) };
+    let now = 0;
+    const director = new AiDirector(() => now);
+    director.enable(gateway, 3);
+    expect(await director.tryReview(comments)).toBeNull();
+    expect(comments.map(localCommentDecision)).toEqual(['respond', 'skip']);
+    now += 15_000;
+    expect(director.tryReview(comments)).toBeNull();
+    expect(await director.tryPlan(input, inspect)).toEqual(plan);
   });
 });
 

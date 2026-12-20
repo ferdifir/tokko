@@ -33,6 +33,7 @@ export interface ExecutorHost {
   onExposure?: (skuIds: string[], visibleMs: number) => void;
   /** Fired when the offer card is actually rendered (before the 6s hold). */
   onExposureStart?: (skuIds: string[], offerId?: string) => void;
+  onSpeak?: (actorId: string) => void;
   onActorLifecycle?: (actorId: string, lifecycle: string, waypoint?: string) => void;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
@@ -245,6 +246,7 @@ export class ActionExecutor {
         return;
       }
       case 'speak': {
+        this.host.onSpeak?.(step.actorId);
         const voice = this.voice(step.actorId);
         const done = this.host.speech.speak({
           speaker: this.speakerName(step.actorId),

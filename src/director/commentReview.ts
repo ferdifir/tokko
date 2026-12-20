@@ -1,0 +1,43 @@
+import type { Catalog, SanitizedIntent, SanitizedIntentKind, StoreInfoTopic } from '../config/types';
+import { matchProductsByName } from '../commerce/resolver';
+
+export type CommentDecision = 'respond' | 'skip';
+
+export interface CommentSignal {
+  index: number;
+  kind: SanitizedIntentKind;
+  topic?: StoreInfoTopic;
+  mentionsProduct: boolean;
+  readsAsQuestion: boolean;
+  hasWords: boolean;
+}
+
+export function commentSignal(intent: SanitizedIntent, index: number, catalog: Catalog): CommentSignal {
+  return {
+    index,
+    kind: intent.kind,
+    topic: intent.topic,
+    mentionsProduct: matchProductsByName(catalog, intent.query).length > 0,
+    readsAsQuestion: /\?|\b(?:apa|apakah|berapa|gimana|bagaimana|boleh|bisa|what|how|is there)\b/i.test(intent.query),
+    hasWords: /\p{L}{2}/u.test(intent.query) && !/^(.)\1{3,}[\s!?.]*$/iu.test(intent.query),
+  };
+}
+
+export function localCommentDecision(signal: CommentSignal): CommentDecision {
+  if (!signal.hasWords) return 'skip';
+  if (signal.mentionsProduct || signal.readsAsQuestion) return 'respond';
+  return signal.kind === 'product_detail' || signal.kind === 'clarify' ? 'skip' : 'respond';
+}
+
+export function parseCommentDecisions(value: unknown, count: number): CommentDecision[] | null {
+  if (!value || typeof value !== 'object' || !('decisions' in value)) return null;
+  const decisions = value.decisions;
+  if (!Array.isArray(decisions) || decisions.length !== count) return null;
+  const ordered = new Map<number, CommentDecision>();
+  for (const item of decisions) {
+    if (!item || !Number.isInteger(item.index) || item.index < 0 || item.index >= count
+      || ordered.has(item.index) || (item.decision !== 'respond' && item.decision !== 'skip')) return null;
+    ordered.set(item.index, item.decision);
+  }
+  return Array.from({ length: count }, (_, index) => ordered.get(index)!);
+}

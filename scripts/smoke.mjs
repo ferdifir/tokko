@@ -118,7 +118,7 @@ try {
   // Store info service via LinkTok comment path (same parser/reducer/executor)
   const tInfo = Date.now();
   const parsed = await page.evaluate(() => {
-    const res = window.__livingStore.ingestLinkTok({ type: 'comment', username: '@smoke', message: '.. alamat toko dan jam buka?' });
+    const res = window.__livingStore.ingestLinkTok({ type: 'comment', username: '@smoke', message: 'alamat toko dan jam buka?' });
     return res.ok;
   });
   check('comment event parsed', parsed === true);
@@ -252,7 +252,11 @@ try {
   });
   await live.goto(base, { waitUntil: 'load', timeout: 60000 });
   await live.waitForFunction(() => document.getElementById('load').style.display === 'none');
-  await live.evaluate(() => window.__livingStore.setAuto(false));
+  await live.evaluate(() => {
+    // The cast must have the same cap throughout the join test on software GPUs.
+    window.__livingStore.setQuality('medium');
+    window.__livingStore.setAuto(false);
+  });
   await live.locator('#world canvas').click();
   await live.click('#menuBtn');
   await live.click('#wsBtn');
@@ -269,19 +273,43 @@ try {
   check('M3 fresh zero and LinkTok live status are distinct', (await state()).mode === 'EMPTY'
     && (await live.locator('#status').textContent()).includes('LIVE LINKTOK'));
   await live.screenshot({ path: 'evidence/m3-operator-linktok.png' });
+  await live.evaluate(() => window.__livingStore.setAuto(true));
   for (let i = 0; i < 100; i++) send({ type: 'join', username: `@burst${i}` });
   send({ type: 'room', count: 3 });
   await waitForRoom(3);
   check('M3 positive room stays passive and illustrative proxy slots are capped', (await state()).mode === 'OBSERVE'
     && Object.values((await state()).actors).filter((actor) => actor.role === 'viewer_proxy' && actor.viewerAlias).length <= 4);
+  await live.waitForFunction(() => document.getElementById('line')?.textContent === 'Selamat datang, Kak!'
+    && window.__livingStore.activeShot === 'cashier', null, { timeout: 90000 }).catch(async (error) => {
+    const trace = await live.evaluate(() => ({
+      simTime: window.__livingStore.simTime,
+      quality: window.__livingStore.getState().quality,
+      actors: Object.fromEntries(Object.entries(window.__livingStore.getState().actors)
+        .map(([id, actor]) => [id, actor.lifecycle])),
+    }));
+    throw new Error(`Idle welcome did not appear: ${JSON.stringify(trace)}`, { cause: error });
+  });
+  await live.evaluate(() => window.__livingStore.setAuto(false));
+  send({ type: 'join', username: '@burst0' });
+  await live.waitForFunction(() => !window.__livingStore.getState().active);
+  await live.locator('.viewer-label').filter({ hasText: /^@burst0$/ }).waitFor({ state: 'visible', timeout: 30000 });
+  check('Viewer burst admits the first viewer through the door with a username HUD and idle welcome',
+    ['entering', 'active_browse'].includes((await state()).actors['visitor-1'].lifecycle));
+  if (await live.locator('#menuPanel').isVisible()) await live.click('#menuBtn');
+  await live.screenshot({ path: 'evidence/viewer-username-hud.png' });
   send({ type: 'gift', username: '@fixture', giftName: 'Rose', count: 3, coins: 9 });
   send({ type: 'like', username: '@fixture', count: 4 });
   send({ type: 'follow', username: '@fixture' });
   send({ type: 'share', username: '@fixture' });
   sockets.at(-1).send('{malformed');
-  send({ type: 'comment', username: '@first', message: '.. alamat toko?' });
+  send({ type: 'comment', username: '@burst0', message: 'alamat toko?' });
+  await live.waitForFunction(() => window.__livingStore.activeShot === 'dialogue'
+    && window.__livingStore.getState().active?.sceneId.startsWith('service-'));
+  await live.waitForFunction(() => window.__livingStore.activeShot === 'cashier'
+    && document.getElementById('line')?.textContent.includes('tunjukkan alamat'));
+  check('Plain viewer question frames their avatar and then the speaking cashier', true);
   await live.waitForSelector('#storeInfo.visible');
-  send({ type: 'comment', username: '@first', message: '.. jam buka?' });
+  send({ type: 'comment', username: '@burst0', message: 'jam buka?' });
   for (let i = 0; i < 100; i++) send({ type: 'comment', username: `@queue${i}`, message: '.. brownies keju' });
   await live.waitForFunction(() => window.__livingStore.getState().pendingComments.length === 20);
   const queued = await state();
@@ -292,6 +320,10 @@ try {
   await live.waitForFunction(() => document.getElementById('linkDetails').textContent.includes('Koin: 9'));
   check('M3 reaction diagnostics are aggregate and app sends no WebSocket commands',
     (await live.locator('#linkDetails').textContent()).includes('Suka: 4') && sentByApp.length === 0);
+  if (!(await live.locator('#menuPanel').isVisible())) {
+    await live.locator('#world canvas').click();
+    await live.click('#menuBtn');
+  }
   await live.click('#panicBtn');
   const paused = await state();
   check('M3 panic clears queued comments and active overlays', paused.mode === 'PAUSED' && paused.pendingComments.length === 0
@@ -332,6 +364,14 @@ try {
     }
     const payload = request.postDataJSON();
     requests.push(payload);
+    if (payload.operation === 'review_comments') {
+      const decisions = payload.input.comments.map(({ index, kind }) => ({
+        index,
+        decision: kind === 'greeting' ? 'respond' : 'skip',
+      }));
+      await route.fulfill({ json: { decisions }, headers: cors });
+      return;
+    }
     const cashier = payload.input.actors.find((actor) => actor.id === 'kasir');
     const body = payload.repair ? {
       schemaVersion: 2, sceneId: 'mock-ai-etalase', requestId: payload.input.requestId,
@@ -365,16 +405,20 @@ try {
   await director.click('#menuBtn');
   await director.locator('#aiSetup summary').click();
   await director.fill('#aiUrl', 'https://director.example.test/scene');
-  await director.fill('#aiLimit', '2');
+  await director.fill('#aiLimit', '3');
   await director.screenshot({ path: 'evidence/m4-director-setup.png' });
   await director.fill('#aiToken', 'mock-ephemeral-token');
   await director.locator('#aiForm button[type="submit"]').click();
   check('M4 enable clears the session token from the operator form', await director.locator('#aiToken').inputValue() === '');
-  await director.evaluate(() => window.__livingStore.ingestLinkTok({
-    type: 'comment', username: '@private_fixture', message: '.. halo private fixture body',
-  }));
+  await director.evaluate(() => {
+    window.__livingStore.ingestLinkTok({ type: 'comment', username: '@skip_fixture', message: 'alamat toko?' });
+    window.__livingStore.ingestLinkTok({ type: 'comment', username: '@private_fixture', message: 'halo private fixture body' });
+  });
   await director.waitForFunction(() => window.__livingStore.getState().active?.sceneId.startsWith('social-'));
-  check('M4 viewer greeting starts through the local plan', requests.length === 0);
+  check('Comment heartbeat honors the gateway skip and respond decisions before local service',
+    requests.length === 1 && requests[0].operation === 'review_comments'
+      && requests[0].input.comments.map((item) => item.kind).join(',') === 'store_info,greeting'
+      && (await director.evaluate(() => window.__livingStore.getState())).pendingComments.length === 0);
   await director.evaluate(() => window.__livingStore.setAuto(true));
   await director.waitForFunction(() => document.getElementById('line')?.textContent.includes('halaman buku cerita'),
     null, { timeout: 120_000 }).catch(async (error) => {
@@ -388,11 +432,11 @@ try {
   });
   const posted = JSON.stringify(requests);
   check('M4 director repairs and stages a novel gateway plan within the session cap',
-    requests.length === 2 && requests[0].repair === false && requests[1].repair === true
-      && (await director.evaluate(() => window.__livingStore.getState())).ai.callsHour === 2
+    requests.length === 3 && requests[1].repair === false && requests[2].repair === true
+      && (await director.evaluate(() => window.__livingStore.getState())).ai.callsHour === 3
       && (await director.evaluate(() => window.__livingStore.getState())).props.phone.ownerActorId === 'kasir');
   check('M4 gateway receives intent category with no private viewer content',
-    requests[0].input.viewer?.kind === 'greeting' && !posted.includes('private_fixture')
+    requests[1].input.viewer?.kind === 'greeting' && !posted.includes('private_fixture') && !posted.includes('skip_fixture')
       && !posted.includes('private fixture body') && !posted.includes('mock-ephemeral-token'));
   await director.locator('#world canvas').click({ position: { x: 195, y: 300 } });
   await director.click('#menuBtn');

@@ -16,7 +16,7 @@
 | Stack | TS/Vite/Three WebGL | test M0; if module MIME problem, IIFE/static bundling; consider alternatives only if actual device incompatible |
 | Look | preserve V2 approved stylized human rigs/interior; improve detail when feasible | visual comparison every milestone; owner approval for material change |
 | Layout | V2 fictional store (~8.9×12m), 7 built-in shots + dialogue extension | adjust framing and nav without redesign; physical store not replicated |
-| Prefix | '..' explicit opt-in | all comment moderation switch |
+| Comments | plain chat enters heartbeat moderation | legacy `..` accepted |
 | Operator | human supervises; override/panic | permitted manual host-assist mode; no unattended public sale assumed |
 | AI calls | local heartbeat 1s; adaptive calls 20–45s; cap 60/h | latency, cost, provider constraints |
 | Provider | demo lokal dulu; build M4 memakai gateway HTTPS dengan token sesi dalam memori; probe KiosAPI menjadi acuan pilihan model di gateway | provider browser-scoped auth/gateway terkelola; owner approve biaya, privasi, dan kebijakan; tanpa API key tetap `LocalPlanner` |
@@ -24,7 +24,7 @@
 | Quality | medium cap 6 (2 persistent staff + 0–4 nonstaff), low 4 high 8; variable occupancy, 30fps goal | actual benchmark / adaptive cap |
 | CTA | disabled or reference ask-admin mode until configured | verify official seller listing/manual pin/approved channel |
 | Catalog | supplied three posters, source status unverified | owner validates price dates, photos, stock & official details |
-| Visitor | anonymized alias by default, visual proxy + TTL | optional username display with explicit operator/privacy setting |
+| Visitor | bounded visual proxies with a sanitized username HUD and 90s presence TTL | internal alias stays separate from the on-screen label |
 | Commerce | basket simulation, no payment/transact | later verified API separate project |
 | Reuse | modular catalog/branding, Tugu first | full multi-tenant engine deferred |
 | Runtime limits | 4h soak gate, initial ≤25 MB dist | adjust to device/import results |

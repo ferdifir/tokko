@@ -1,10 +1,11 @@
+import type { CommentSignal } from './commentReview';
 import type { DirectorInput } from './aiStory';
 
 const RESPONSE_LIMIT = 16 * 1024;
 const REQUEST_LIMIT = 12 * 1024;
 
 export class GatewayError extends Error {
-  constructor(readonly kind: 'invalid' | 'auth' | 'rate' | 'network', readonly retryMs = 0) {
+  constructor(readonly kind: 'invalid' | 'auth' | 'rate' | 'network' | 'unsupported', readonly retryMs = 0) {
     super(kind);
   }
 }
@@ -58,6 +59,7 @@ async function readScene(response: Response): Promise<unknown> {
 
 export interface SceneGateway {
   plan(input: DirectorInput, repair: boolean, signal: AbortSignal): Promise<unknown>;
+  reviewComments?(comments: CommentSignal[], signal: AbortSignal): Promise<unknown>;
 }
 
 export class HttpsSceneGateway implements SceneGateway {
@@ -71,13 +73,26 @@ export class HttpsSceneGateway implements SceneGateway {
     this.url = url;
   }
 
-  async plan(input: DirectorInput, repair: boolean, signal: AbortSignal): Promise<unknown> {
-    const body = JSON.stringify({
+  plan(input: DirectorInput, repair: boolean, signal: AbortSignal): Promise<unknown> {
+    return this.post({
       protocol: 'tokko-director-v1',
       repair,
       limits: { maxInputTokens: 2500, maxOutputTokens: 1000 },
       input,
-    });
+    }, signal);
+  }
+
+  reviewComments(comments: CommentSignal[], signal: AbortSignal): Promise<unknown> {
+    return this.post({
+      protocol: 'tokko-director-v1',
+      operation: 'review_comments',
+      limits: { maxInputTokens: 800, maxOutputTokens: 400 },
+      input: { comments },
+    }, signal, true);
+  }
+
+  private async post(payload: object, signal: AbortSignal, commentReview = false): Promise<unknown> {
+    const body = JSON.stringify(payload);
     if (new TextEncoder().encode(body).byteLength > REQUEST_LIMIT) throw new GatewayError('invalid');
     const response = await this.request.call(globalThis, this.url, {
       method: 'POST',
@@ -92,6 +107,7 @@ export class HttpsSceneGateway implements SceneGateway {
     });
     if (!response.ok) {
       await response.body?.cancel();
+      if (commentReview && [400, 404, 405, 422, 501].includes(response.status)) throw new GatewayError('unsupported');
       if (response.status === 401 || response.status === 403) throw new GatewayError('auth');
       if (response.status === 429) {
         const value = response.headers.get('retry-after') ?? '';
