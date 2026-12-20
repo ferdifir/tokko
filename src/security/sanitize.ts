@@ -84,7 +84,9 @@ export function classifyIntent(raw: string): { kind: SanitizedIntentKind; topic?
     return { kind: 'store_info', topic, budgetIDR };
   }
   if (/(budget|anggaran|bujet|rp\s*\d|\d+\s*(ribu|rb|k)\b)/i.test(q)) return { kind: 'budget_bundle', budgetIDR };
-  if (/(banding|compare|beda|perbedaan|mini|regular)/i.test(q)) return { kind: 'compare', budgetIDR };
+  if (/(banding|compare|beda|perbedaan)/i.test(q) || (/\bmini\b/.test(q) && /\bregular\b/.test(q))) {
+    return { kind: 'compare', budgetIDR };
+  }
   if (/(rekomendasi|saran|pilih|buat|untuk|keluarga|pacar|teman)/i.test(q)) return { kind: 'recommendation', budgetIDR };
   if (/(pesan|beli|checkout|keranjang|cara order)/i.test(q)) return { kind: 'order_help', budgetIDR };
   if (/^(halo|hai|hello|hi|assalam|pagi|siang|malam)\b/i.test(q)) return { kind: 'greeting', budgetIDR };

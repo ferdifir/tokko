@@ -16,7 +16,7 @@ export interface ViewerContext {
 }
 
 export interface AudienceCue {
-  kind: 'join' | 'like';
+  kind: 'join' | 'like' | 'gift';
   count: number;
 }
 
@@ -127,7 +127,7 @@ export function buildDirectorInput(
     viewer,
     ...(audience ? { audience } : {}),
     direction: audience
-      ? 'Write a short social reaction by kasir to this live cue. Use an actor-relative frame, a gesture, and original dialogue when useful.'
+      ? 'Write a short social reaction by kasir to this live cue. Use an actor-relative frame, a visible wave or nod for likes and gifts, and original dialogue when useful. For gifts, thank all contributors together, with no names or purchase claims.'
       : 'Stage a new beat using the current cast. Direct active viewer avatars to browse at free viewerBrowseWaypoints with move; viewer proxies never speak. Prefer actor-relative framing and vary dialogue, actions, and composition across recent beats.',
     constraints: { schemaVersion: 2, maxSteps: 8, maxSceneMs: 45_000 },
   };

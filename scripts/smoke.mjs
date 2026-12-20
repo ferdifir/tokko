@@ -371,12 +371,26 @@ try {
   });
   check('Full shop answers a viewer without an avatar by looking at the camera', firstScene && looksAtCamera);
 
+  const giftWaited = await turns.evaluate(() => {
+    const app = window.__livingStore;
+    const sceneId = app.getState().active?.sceneId;
+    app.ingestLinkTok({ type: 'gift', username: '@supporter', giftName: 'Rose', count: 2, coins: 2 });
+    return app.getState().active?.sceneId === sceneId &&
+      document.getElementById('likePulse').textContent === '🎁' && document.getElementById('interactionNotice').hidden;
+  });
+  check('Gift feedback leaves the active cashier reply on screen without a text popup', giftWaited);
   await turns.evaluate(() => {
     const app = window.__livingStore;
     for (const [username, message] of [
       ['@second', 'Jam berapa tutup?'], ['@third', 'Jam buka hari ini?'], ['@first', 'Ada nomor WhatsApp?'],
     ]) app.ingestLinkTok({ type: 'comment', username, message });
   });
+  const giftNod = turns.waitForFunction(() => window.__livingStore.actors.get('kasir')?.pose === 'nod'
+    && window.__livingStore.actors.get('kasir').headPivot.rotation.x > 0.13
+    && !window.__livingStore.getState().pendingComments.some((comment) => comment.topic === 'contact')
+    && !document.getElementById('caption').classList.contains('visible'), null, { timeout: 45000 })
+    .then(() => turns.screenshot({ path: 'evidence/live-gift-cashier-nod.png' }))
+    .then(() => true, () => false);
   await turns.waitForFunction(() => {
     const queue = window.__livingStore.getState().pendingComments;
     return queue.length === 2 && queue.every((comment) => comment.topic === 'hours');
@@ -387,6 +401,7 @@ try {
   check('Two store-hour questions are consumed by one cashier answer',
     !(await turns.locator('#interactionNotice').textContent())?.includes('Komentar diterima'));
   await turns.screenshot({ path: 'evidence/viewer-grouped-hours.png' });
+  check('Queued gift produces a visible cashier nod once the active viewer finishes', await giftNod);
   await turns.close();
 
   // M4 runs through the shipped operator form and a mock HTTPS gateway.
@@ -503,6 +518,7 @@ try {
   const interaction = await browser.newPage({ viewport: { width: 390, height: 844 } });
   let interactionSocket;
   let audienceInput;
+  let groundedInput;
   await interaction.routeWebSocket(/^ws:\/\/127\.0\.0\.1:808[0-9]\/live$/, (socket) => { interactionSocket = socket; });
   await interaction.route('https://director.example.test/react', async (route) => {
     const headers = {
@@ -510,7 +526,13 @@ try {
       'access-control-allow-methods': 'POST, OPTIONS',
     };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    const { input } = route.request().postDataJSON();
+    const { input, operation } = route.request().postDataJSON();
+    if (operation === 'review_comments') {
+      groundedInput = input;
+      return route.fulfill({ headers, json: { decisions: input.comments.map(({ index }) => ({
+        index, decision: 'respond', reply: 'Buat yang tadi tanya, {{hours}}, Kak.',
+      })) } });
+    }
     audienceInput = input;
     const cashier = input.actors.find((actor) => actor.id === 'kasir');
     await route.fulfill({ headers, json: {
@@ -526,7 +548,10 @@ try {
   });
   await interaction.goto(base);
   await interaction.waitForFunction(() => document.getElementById('load').style.display === 'none');
-  await interaction.evaluate(() => window.__livingStore.setAuto(false));
+  await interaction.evaluate(() => {
+    window.__livingStore.setQuality('medium');
+    window.__livingStore.setAuto(false);
+  });
   await interaction.locator('#world canvas').click();
   await interaction.click('#menuBtn');
   await interaction.click('#wsBtn');
@@ -538,7 +563,8 @@ try {
   await interaction.fill('#aiToken', 'mock-reaction-token');
   await interaction.locator('#aiForm button[type="submit"]').click();
   interactionSocket.send(JSON.stringify({ type: 'like', username: '@private_tap', count: 17 }));
-  await interaction.waitForFunction(() => document.getElementById('interactionNotice').textContent.includes('menyukai'));
+  await interaction.waitForFunction(() => document.getElementById('linkDetails').textContent.includes('Suka: 17')
+    && document.getElementById('interactionNotice').hidden);
   await interaction.evaluate(() => window.__livingStore.setAuto(true));
   await interaction.waitForFunction(() => window.__livingStore.getState().active?.sceneId === 'like-ai-overture'
     && document.getElementById('shotLabel')?.textContent.includes('TRACKING'));
@@ -550,6 +576,13 @@ try {
   check('Live like prompts a cashier gesture and an AI-directed moving camera', audienceInput?.audience?.kind === 'like'
     && audienceInput.audience.count === 17 && !JSON.stringify(audienceInput).includes('private_tap'));
   await interaction.screenshot({ path: 'evidence/live-like-ai-reaction.png' });
+  await interaction.evaluate(() => window.__livingStore.setAuto(false));
+  interactionSocket.send(JSON.stringify({ type: 'comment', username: '@private_hours', message: 'Jam berapa tutup?' }));
+  await interaction.waitForFunction((hours) => document.getElementById('line')?.textContent ===
+    `Buat yang tadi tanya, ${hours}, Kak.`, store.storeInfo.hoursDisplay);
+  check('Cashier speaks a model-written reply filled with verified store hours', groundedInput?.comments[0]?.facts?.hours === store.storeInfo.hoursDisplay
+    && !JSON.stringify(groundedInput).includes('private_hours') && !JSON.stringify(groundedInput).includes('Jam berapa tutup?'));
+  await interaction.screenshot({ path: 'evidence/live-ai-store-hours.png' });
   await interaction.close();
 
   // M5 uses a synthetic owner-reviewed catalog and a simulated LinkTok socket.

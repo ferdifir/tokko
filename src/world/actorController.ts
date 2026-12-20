@@ -237,7 +237,7 @@ export class ActorController {
     const poseMap: Record<AnimationClip, string> = {
       idle: 'idle', walk: 'idle', browse: 'browse', wave: 'wave', talk: 'talk', point: 'point',
       pick: 'browse', place: 'browse', phone: 'phone', laugh: 'talk', think: 'think', sweep: 'stock',
-      turn: 'idle', hold: 'carry', pack: 'browse', handoff: 'carry', nod: 'talk',
+      turn: 'idle', hold: 'carry', pack: 'browse', handoff: 'carry', nod: 'nod',
     };
     const sec = durationMs / 1000;
     this.pose(actorId, poseMap[animation] ?? 'idle', sec, null, simTime);

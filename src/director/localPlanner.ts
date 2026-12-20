@@ -343,10 +343,10 @@ export class LocalPlanner {
     ]);
   }
 
-  buildLikeReaction(state: WorldState): ScenePlan {
+  buildAudienceReaction(state: WorldState, kind: "like" | "gift"): ScenePlan {
     return this.finish(state, this.nextRequestId(), 'social', 'Reaksi kasir', 'Kasir membalas dukungan penonton dengan lambaian.', [
       { action: 'frame', actorId: 'kasir', azimuth: -42, sweep: 24, elevation: 14, distance: 1.9, fov: 40, durationMs: 850, timeoutMs: 1200 },
-      { action: 'animate', actorId: 'kasir', animation: 'wave', durationMs: 1800, timeoutMs: 2200 },
+      { action: 'animate', actorId: 'kasir', animation: kind === 'gift' ? 'nod' : 'wave', durationMs: 1800, timeoutMs: 2200 },
       { action: 'camera', shot: 'wide', durationMs: 350, timeoutMs: 800 },
     ]);
   }

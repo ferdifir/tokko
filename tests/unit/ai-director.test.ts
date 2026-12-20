@@ -146,22 +146,26 @@ describe('AI scene projection and validation', () => {
     expect(inspect({ ...scene, steps: [{ action: 'speak', actorId: 'visitor-1', timeoutMs: 1000, text: 'Halo', tone: 'friendly' }] }).kind).toBe('invalid');
   });
 
-  it('directs a cashier reaction from an aggregate like cue and validates the moving camera', () => {
-    const { state, plan } = setup();
-    const memory = new DirectorMemory();
-    const input = buildDirectorInput(plan.requestId, state, context(state), memory.snapshot(0), null, { kind: 'like', count: 17 });
-    expect(input.audience).toEqual({ kind: 'like', count: 17 });
-    const frame = { action: 'frame' as const, actorId: 'kasir', azimuth: -35, sweep: 47, elevation: 20, distance: 2.8, fov: 36, durationMs: 1600, timeoutMs: 2200 };
-    const reaction: ScenePlan = {
-      ...plan, planKind: 'social', actorGenerations: { kasir: state.actors.kasir.generation },
-      steps: [frame, { action: 'animate', actorId: 'kasir', animation: 'wave', durationMs: 1200, timeoutMs: 1500 }],
-    };
-    const inspect = (raw: unknown) => inspectAiPlan(raw, input, state, context(state), store, nav);
-    expect(inspect(reaction).kind).toBe('valid');
-    expect(inspect({ ...reaction, steps: [{ ...frame, sweep: 90 }, reaction.steps[1]] }).kind).toBe('invalid');
-    expect(inspect({ ...reaction, steps: [frame] }).kind).toBe('invalid');
-    expect(inspect({ ...reaction, actorGenerations: { kasir: state.actors.kasir.generation + 1 } }).kind).toBe('invalid');
-  });
+  it.each([['like', 'wave'], ['gift', 'nod']] as const)(
+    'requires a visible gesture for aggregate %s cues and validates the moving camera', (kind, animation) => {
+      const { state, plan } = setup();
+      const memory = new DirectorMemory();
+      const input = buildDirectorInput(plan.requestId, state, context(state), memory.snapshot(0), null, { kind, count: 17 });
+      expect(input.audience).toEqual({ kind, count: 17 });
+      const frame = { action: 'frame' as const, actorId: 'kasir', azimuth: -35, sweep: 47, elevation: 20, distance: 2.8, fov: 36, durationMs: 1600, timeoutMs: 2200 };
+      const reaction: ScenePlan = {
+        ...plan, planKind: 'social', actorGenerations: { kasir: state.actors.kasir.generation },
+        steps: [frame, { action: 'animate', actorId: 'kasir', animation, durationMs: 1200, timeoutMs: 1500 }],
+      };
+      const inspect = (raw: unknown) => inspectAiPlan(raw, input, state, context(state), store, nav);
+      expect(inspect(reaction).kind).toBe('valid');
+      expect(inspect({ ...reaction, steps: [{ ...frame, sweep: 90 }, reaction.steps[1]] }).kind).toBe('invalid');
+      expect(inspect({ ...reaction, steps: [
+        frame, { action: 'speak', actorId: 'kasir', text: 'Terima kasih sudah menemani!', tone: 'friendly', timeoutMs: 4000 },
+      ] }).kind).toBe('invalid');
+      expect(inspect({ ...reaction, actorGenerations: { kasir: state.actors.kasir.generation + 1 } }).kind).toBe('invalid');
+    },
+  );
 
   it('suppresses recent repeated dialogue and leaves later or fresh lines available', () => {
     const memory = new DirectorMemory();
@@ -301,6 +305,22 @@ describe('comment heartbeat review', () => {
     expect(body).not.toMatch(/alamat toko|private-|😂/);
     expect(director.tryReview(comments)).toBeNull();
     expect(director.status()).toMatchObject({ limited: true, sessionCalls: 1 });
+  });
+
+  it('carries a grounded reply through the direct Kios provider and the decision parser', async () => {
+    const reply = 'Buat yang tadi tanya, {{hours}}, Kak.';
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content: JSON.stringify({ decisions: [{ index: 0, decision: 'respond', reply }] }) } }],
+    }));
+    const director = new AiDirector(() => 0);
+    director.enable(new KiosApiGateway('https://provider.example/complete', 'ephemeral.fixture', 'model-fixture', fetchMock), 1);
+    const facts = { hours: store.storeInfo.hoursDisplay };
+    expect(await director.tryReview([{ ...comment('Jam berapa tutup?', 0), facts }]))
+      .toEqual([{ decision: 'respond', reply }]);
+    const messages = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).messages;
+    expect(messages[0].content).toContain('{{hours}}');
+    expect(JSON.parse(messages[1].content).comments[0]).toMatchObject({ facts });
+    expect(messages[1].content).not.toMatch(/Jam berapa tutup|private-/);
   });
 
   it('leaves unsupported responses to local review and preserves autonomous scene requests', async () => {

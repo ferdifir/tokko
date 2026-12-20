@@ -423,6 +423,9 @@ export function updateCharacterRig(c: CharacterRig, dt: number, simTime: number)
   c.rig.position.y = walking ? Math.abs(Math.sin(cycle)) * 0.033 : Math.sin(cycle) * 0.008;
   c.rig.rotation.y = Math.sin(cycle) * (walking ? 0.06 : 0.018);
   c.headPivot.rotation.x = talking ? 0.06 + Math.sin(cycle * 2) * 0.055 : c.pose === 'browse' ? 0.07 : Math.sin(cycle * 0.6) * 0.022;
+  if (!walking && !talking && c.pose === 'nod') {
+    c.headPivot.rotation.x = (1 - Math.cos(simTime * 9)) * 0.16;
+  }
   c.headPivot.rotation.y = walking ? Math.sin(cycle * 0.55) * 0.065 : Math.sin(cycle * 0.85) * 0.10;
   c.mouth.scale.y = talking ? c.mouthRest * (1.25 + Math.abs(Math.sin(simTime * 11)) * 1.55) : c.mouthRest;
   if (simTime > c.blinkAt) {

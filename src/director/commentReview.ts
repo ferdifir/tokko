@@ -1,3 +1,4 @@
+import type { ReplyFacts } from './groundedReply';
 import type { CameraFrame, Catalog, SanitizedIntent, SanitizedIntentKind, StoreInfoTopic } from '../config/types';
 import { matchProductsByName } from '../commerce/resolver';
 import { isCameraFrame } from './framing';
@@ -7,11 +8,13 @@ export type CommentDecision = 'respond' | 'skip';
 export interface CommentDirection {
   frame?: CameraFrame;
   line?: string;
+  groundedLine?: string;
 }
 
 export interface ReviewedComment extends CommentDirection {
   decision: CommentDecision;
   priority?: number;
+  reply?: string;
 }
 
 export interface CommentSignal {
@@ -26,6 +29,7 @@ export interface CommentSignal {
   waitingSeconds?: number;
   sameAnswerAs?: number;
   skuIds?: string[];
+  facts?: ReplyFacts;
 }
 
 export function commentSignal(intent: SanitizedIntent, index: number, catalog: Catalog): CommentSignal {
@@ -63,6 +67,7 @@ export function parseCommentDecisions(value: unknown, count: number): ReviewedCo
         const { azimuth, sweep, elevation, distance, fov } = frame as CameraFrame;
         result.frame = { azimuth, sweep, elevation, distance, fov };
       }
+      if (typeof item.reply === 'string' && item.reply.trim() && item.reply.length <= 220) result.reply = item.reply.trim();
       if (typeof item.line === 'string' && item.line.trim() && item.line.length <= 140) result.line = item.line.trim();
     }
     ordered.set(item.index, result);

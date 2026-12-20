@@ -91,15 +91,17 @@ describe('LinkTok loopback transport', () => {
 });
 
 describe('LinkTok reactions', () => {
-  it('coalesces likes and thanks, preserves counts, and stays silent during service', () => {
+  it('rate-limits like, gift, and support feedback independently while preserving counts', () => {
     const reactions = new LinkTokReactions();
     expect(reactions.receive({ type: 'gift', username: '@viewer', giftName: 'Rose', count: 3, coins: 9 }, 0, true)).toBeTruthy();
-    expect(reactions.receive({ type: 'follow', username: '@viewer' }, 9999, true)).toBeNull();
-    expect(reactions.receive({ type: 'share', username: '@viewer' }, 10000, false)).toBeNull();
+    expect(reactions.receive({ type: 'follow', username: '@viewer' }, 1, true)).toBe(true);
+    expect(reactions.receive({ type: 'share', username: '@viewer' }, 9999, true)).toBe(false);
+    expect(reactions.receive({ type: 'gift', username: '@viewer', giftName: 'Rose', count: 1, coins: 3 }, 3000, true)).toBe(false);
+    expect(reactions.receive({ type: 'share', username: '@viewer' }, 10000, false)).toBe(false);
     expect(reactions.receive({ type: 'share', username: '@viewer' }, 10001, true)).toBeTruthy();
     expect(reactions.receive({ type: 'like', username: '@viewer', count: 4 }, 0, true)).toBeTruthy();
-    expect(reactions.receive({ type: 'like', username: '@viewer', count: 8 }, 3000, true)).toBeNull();
+    expect(reactions.receive({ type: 'like', username: '@viewer', count: 8 }, 3000, true)).toBe(false);
     expect(reactions.receive({ type: 'like', username: '@viewer', count: 2 }, 5000, true)).toBeTruthy();
-    expect(reactions.snapshot()).toEqual({ likes: 14, totalCoins: 9 });
+    expect(reactions.snapshot()).toEqual({ likes: 14, totalCoins: 12 });
   });
 });

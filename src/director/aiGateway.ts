@@ -1,3 +1,4 @@
+import { GROUNDED_REPLY_INSTRUCTION } from './groundedReply';
 import { FRAME_LIMITS } from './framing';
 import type { CommentSignal } from './commentReview';
 import type { DirectorInput } from './aiStory';
@@ -87,11 +88,12 @@ export class HttpsSceneGateway implements SceneGateway {
     return this.post({
       protocol: 'tokko-director-v1',
       operation: 'review_comments',
-      limits: { maxInputTokens: 800, maxOutputTokens: 400 },
+      limits: { maxInputTokens: 1400, maxOutputTokens: 600 },
       input: {
         comments,
         direction: {
           frame: FRAME_LIMITS,
+          reply: GROUNDED_REPLY_INSTRUCTION,
           line: 'Optional original Indonesian cashier dialogue only for greeting or social. No names, contact, prices, or claims.',
         },
       },

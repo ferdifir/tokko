@@ -15,6 +15,7 @@ export interface UiCallbacks {
   onDiagnosticsExport: () => void;
   onVisitor: () => void;
   onLike: () => void;
+  onGift: () => void;
   onPromo: () => void;
   onPhone: () => void;
   onDelivery: () => void;
@@ -181,6 +182,10 @@ export class OperatorUi {
     el<HTMLButtonElement>('demoLikeBtn').onclick = () => {
       this.closePanel();
       this.callbacks.onLike();
+    };
+    el<HTMLButtonElement>('demoGiftBtn').onclick = () => {
+      this.closePanel();
+      this.callbacks.onGift();
     };
     el<HTMLButtonElement>('promoBtn').onclick = () => {
       this.closePanel();
@@ -491,7 +496,8 @@ export class OperatorUi {
     this.directorActivity.hidden = !message;
   }
 
-  showLike(): void {
+  showAudiencePulse(kind: 'like' | 'gift'): void {
+    this.likePulse.textContent = kind === 'like' ? '♥' : '🎁';
     this.likePulse.getAnimations().forEach((animation) => animation.cancel());
     this.likePulse.animate([
       { opacity: 0, transform: 'translateY(12px) scale(.75)' },

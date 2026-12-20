@@ -38,6 +38,8 @@ function checkComposition(plan: ScenePlan, input: DirectorInput, state: WorldSta
     || !plan.steps.some((step) => (step.action === 'speak' || step.action === 'animate' || step.action === 'emote') && step.actorId === 'kasir')
     || plan.steps.some((step) => !['camera', 'frame', 'speak', 'animate', 'emote', 'wait'].includes(step.action)
       || ('actorId' in step && step.actorId !== 'kasir')))) return false;
+  if (input.audience && input.audience.kind !== 'join' && !plan.steps.some((step) =>
+    step.action === 'animate' && step.actorId === 'kasir' && (step.animation === 'wave' || step.animation === 'nod'))) return false;
   const actors = new Map(input.actors.map((actor) => [actor.id, actor]));
   const positions = new Map(Object.entries(state.actors).map(([id, actor]) => [id, actor.waypoint]));
   const active = new Set(Object.entries(state.actors).filter(([, actor]) => actor.lifecycle.startsWith('active')).map(([id]) => id));

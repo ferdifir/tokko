@@ -34,6 +34,7 @@ export interface ExecutorHost {
   onExposure?: (skuIds: string[], visibleMs: number) => void;
   /** Fired when the offer card is actually rendered (before the 6s hold). */
   onExposureStart?: (skuIds: string[], offerId?: string) => void;
+  storeInfoSpeech?: () => string | undefined;
   onSpeak?: (actorId: string, text: string) => boolean | void;
   onActorLifecycle?: (actorId: string, lifecycle: string, waypoint?: string) => void;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
@@ -92,8 +93,10 @@ export class ActionExecutor {
     if (step.action === 'move' || step.action === 'enter' || step.action === 'exit') {
       this.host.actors.cancelMovement(step.actorId);
     }
-    if (step.action === 'speak' || step.action === 'phone_voice') {
+    if (step.action === 'speak' || step.action === 'phone_voice' || step.action === 'store_info') {
       this.host.speech.cancel();
+      const rig = this.host.actors.get(step.actorId);
+      if (rig) rig.talkUntil = 0;
       this.host.ui.hideCaption();
     }
     if (step.action === 'offer') {
@@ -325,15 +328,25 @@ export class ActionExecutor {
       }
       case 'store_info': {
         const answer = resolveStoreInfo(this.host.store.storeInfo, step.topic);
+        const text = this.host.storeInfoSpeech?.() ?? answer.tts;
         this.host.ui.showStoreInfo(answer, step.topic);
-        const done = this.host.speech.speak({
-          speaker: this.speakerName(step.actorId),
-          text: answer.tts,
-          pitch: this.voice(step.actorId).pitch,
-          rate: this.voice(step.actorId).rate,
-          locale: 'id-ID',
-        });
-        await done;
+        if (this.host.onSpeak?.(step.actorId, text) !== false) {
+          const rig = this.host.actors.get(step.actorId);
+          if (rig) {
+            rig.pose = 'talk';
+            rig.talkUntil = simTime + Math.min(step.timeoutMs / 1000, Math.max(1.5, text.length * 0.08));
+          }
+          await this.host.speech.speak({
+            speaker: this.speakerName(step.actorId),
+            text,
+            pitch: this.voice(step.actorId).pitch,
+            rate: this.voice(step.actorId).rate,
+            locale: 'id-ID',
+          });
+        }
+        const rig = this.host.actors.get(step.actorId);
+        if (rig) rig.talkUntil = 0;
+        this.host.ui.hideCaption();
         this.host.ui.clearStoreInfo();
         return;
       }

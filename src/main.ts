@@ -28,6 +28,7 @@ import { CONVERSATION_GRACE_MS, nextViewerTurn, sharedAnswerKey, type ReadyQuest
 import { AdaptiveQuality, CommentRate, FramePacer, PerformanceMonitor } from './runtime/performance';
 import { HttpsSceneGateway } from './director/aiGateway';
 import { KiosApiGateway } from './director/kiosGateway';
+import { bindGroundedReply, replyFacts } from './director/groundedReply';
 import { buildDirectorInput, DirectorMemory, type AudienceCue } from './director/aiStory';
 import { hasCastTransition, inspectAiPlan, safeFiction, safeRoute, validPropStep } from './director/aiValidation';
 
@@ -71,11 +72,13 @@ class Runtime {
   private viewerSubject: string | null = null;
   private conversationUntil = 0;
   private conversationIntent: SanitizedIntent | null = null;
-  private readonly audienceCues = new Map<AudienceCue['kind'], { cue: AudienceCue; expiresAt: number }>();
-  private readonly nextAudienceCueAt = { join: 0, like: 0 };
+  private readonly audienceCues = new Map<AudienceCue['kind'], { cue: AudienceCue; queuedAt: number; expiresAt: number }>();
+  private readonly nextAudienceCueAt = { join: 0, like: 0, gift: 0 };
+  private reactionBetweenReplies = false;
+  private storeInfoLine: string | undefined;
   private readonly commentsReady = new Map<string, ReadyQuestion>();
   private viewerFrame: CameraFrame | undefined;
-  private sceneSource: 'director' | 'operator' | 'viewer' | 'ai' | null = null;
+  private sceneSource: 'director' | 'operator' | 'viewer' | 'ai' | 'reaction' | null = null;
   private readonly commentsInReview = new Set<string>();
   private aiScene = false;
   private readonly ai = new AiDirector();
@@ -188,9 +191,10 @@ class Runtime {
       getSimTime: () => this.simTime,
       characterNames: this.characterNames,
       characterPitch: this.characterPitch,
+      storeInfoSpeech: () => this.storeInfoLine,
       onSpeak: (actorId, line) => {
         const socialReply = this.viewerService && (this.currentIntentClass === 'greeting' || this.currentIntentClass === 'social');
-        if (this.sceneSource === 'director' || this.sceneSource === 'ai' || socialReply) {
+        if (this.sceneSource === 'director' || this.sceneSource === 'ai' || this.sceneSource === 'reaction' || socialReply) {
           const now = performance.now();
           if (this.memory.repeatsLine(line, now)) return false;
           this.memory.noteLine(line, now);
@@ -450,6 +454,7 @@ class Runtime {
     if (action.type === 'set_ws' || (action.type === 'linktok' && action.event.type === 'status'
       && action.event.state.trim().toLowerCase() === 'disconnected')) {
       this.audienceCues.clear();
+      this.reactionBetweenReplies = false;
       this.clearConversation();
       this.baskets.clear();
       this.commerce.clearPin();
@@ -627,20 +632,33 @@ class Runtime {
   }
 
   startPlan(
-    plan: ScenePlan, source: 'director' | 'operator' | 'viewer' | 'ai' = 'director',
+    plan: ScenePlan, source: 'director' | 'operator' | 'viewer' | 'ai' | 'reaction' = 'director',
     viewerAlias?: string, direction?: CommentDirection,
   ): boolean {
     if (this.paused || this.disposed || this.currentPlanPromise) return false;
-    const line = direction?.line;
-    let generatedLine = false;
-    if (line && plan.planKind === 'social' && safeFiction(line) && !this.memory.repeatsLine(line, performance.now())) {
+    const original = plan;
+    const storeInfoSpeech = direction?.groundedLine
+      && plan.steps.some((step) => step.action === 'store_info') ? direction.groundedLine : undefined;
+    const socialLine = direction?.line && plan.planKind === 'social' && safeFiction(direction.line)
+      && !this.memory.repeatsLine(direction.line, performance.now()) ? direction.line : undefined;
+    const line = storeInfoSpeech ? undefined : direction?.groundedLine ?? socialLine;
+    let generatedLine = !!storeInfoSpeech;
+    if (storeInfoSpeech) {
+      // The store card is still shown by the existing store_info step.
+      plan = { ...plan, steps: plan.steps.filter((step) => step.action !== 'speak') };
+    } else if (line) {
       plan = { ...plan, steps: plan.steps.map((step) => {
         if (generatedLine || step.action !== 'speak' || step.actorId !== 'kasir') return step;
         generatedLine = true;
         return { ...step, text: line, timeoutMs: Math.max(step.timeoutMs, 12_500) };
       }) };
     }
-    const check = validateScenePlan(plan, this.validationContext(plan));
+    let check = validateScenePlan(plan, this.validationContext(plan));
+    if (!check.ok && generatedLine) {
+      plan = original;
+      generatedLine = false;
+      check = validateScenePlan(plan, this.validationContext(plan));
+    }
     if (!check.ok) {
       console.warn(`[director] rejected ${plan.sceneId} (${check.stage}): ${check.reason}`);
       return false;
@@ -656,6 +674,7 @@ class Runtime {
     this.sceneSource = source;
     this.viewerService = viewerService;
     this.viewerFrame = direction?.frame;
+    this.storeInfoLine = generatedLine ? storeInfoSpeech : undefined;
     this.ui.setDirectorActivity(aiScene || direction?.frame || generatedLine
       ? 'Adegan diarahkan AI' : source === 'viewer' ? 'Kasir menjawab dari data toko' : 'Adegan lokal');
     this.viewerFocus = viewerSubject;
@@ -679,7 +698,7 @@ class Runtime {
       if ('skuIds' in step) return step.skuIds;
       return this.resolvedOffers.get(step.offerId)?.items.map((item) => item.skuId) ?? [];
     });
-    const hasDialogue = plan.steps.some((step) => step.action === 'speak' || step.action === 'phone_voice');
+    const hasDialogue = plan.steps.some((step) => step.action === 'speak' || step.action === 'phone_voice' || step.action === 'store_info');
     const promise = this.executor.execute(
       plan, abort.signal, () => !hasDialogue && (source === 'director' || aiScene)
         && this.state.pendingComments.some((comment) => this.commentsReady.has(comment.id)),
@@ -691,6 +710,7 @@ class Runtime {
         this.currentPlanPromise = null;
         this.viewerService = false;
         this.viewerFrame = undefined;
+        this.storeInfoLine = undefined;
         this.sceneSource = null;
         this.ui.setDirectorActivity('');
         if (this.renderer.cameraRig.isFraming) this.setShot('wide', false);
@@ -885,20 +905,27 @@ class Runtime {
   private queueAudienceCue(kind: AudienceCue['kind'], count: number, now: number): void {
     if (this.paused || count < 1) return;
     const previous = this.audienceCues.get(kind);
-    const activeCount = previous && previous.expiresAt > now ? previous.cue.count : 0;
-    this.audienceCues.set(kind, { cue: { kind, count: Math.min(999, activeCount + count) }, expiresAt: now + 25_000 });
+    const waiting = previous && previous.expiresAt > now ? previous : undefined;
+    this.audienceCues.set(kind, {
+      cue: { kind, count: Math.min(999, (waiting?.cue.count ?? 0) + count) },
+      queuedAt: waiting?.queuedAt ?? now,
+      expiresAt: now + (kind === 'join' ? 25_000 : 90_000),
+    });
   }
 
-  private serveAudienceCue(): boolean {
+  private serveAudienceCue(betweenReplies = false): boolean {
     const now = performance.now();
-    for (const kind of ['join', 'like'] as const) {
-      const event = this.audienceCues.get(kind);
-      if (!event) continue;
+    // Older signals go first. Group bursts without granting priority to gift value.
+    const events = [...this.audienceCues.values()].sort((a, b) => a.queuedAt - b.queuedAt);
+    for (const event of events) {
+      const { kind } = event.cue;
       if (event.expiresAt <= now) {
         this.audienceCues.delete(kind);
         continue;
       }
-      if (now < this.nextAudienceCueAt[kind] || this.speech.isSpeaking) continue;
+      if (betweenReplies && (kind === 'join' || now - event.queuedAt < 8000)) continue;
+      if (now < this.nextAudienceCueAt[kind] || this.speech.isSpeaking
+        || (kind !== 'join' && now - event.queuedAt < 450)) continue;
       this.audienceCues.delete(kind);
       this.nextAudienceCueAt[kind] = now + (kind === 'join' ? 8000 : 12_000);
       const connection = this.state.connection;
@@ -906,14 +933,19 @@ class Runtime {
         if (this.disposed || document.hidden || this.paused || !this.renderer.cameraRig.auto
           || this.state.connection.ws !== connection.ws || this.state.connection.upstream !== connection.upstream
           || this.state.connection.upstream === 'disconnected' || event.expiresAt <= performance.now()) return;
-        if (this.currentPlanPromise || this.state.pendingComments.length) {
-          if (!this.audienceCues.has(kind)) this.audienceCues.set(kind, event);
+        if (this.currentPlanPromise || this.reducerEnv.conversationAlias || (!betweenReplies && this.state.pendingComments.length)) {
+          const newer = this.audienceCues.get(kind);
+          this.audienceCues.set(kind, newer
+            ? { ...event, cue: { kind, count: Math.min(999, event.cue.count + newer.cue.count) }, expiresAt: newer.expiresAt }
+            : event);
+          this.nextAudienceCueAt[kind] = now;
           return;
         }
         this.currentIntentClass = 'ambient';
-        this.startPlan(kind === 'join' ? this.planner.buildWelcome(this.state) : this.planner.buildLikeReaction(this.state));
+        const plan = kind === 'join' ? this.planner.buildWelcome(this.state) : this.planner.buildAudienceReaction(this.state, kind);
+        this.startPlan(plan, 'reaction');
       };
-      if (!this.tryAiBeat(event.cue, fallback)) fallback();
+      if (betweenReplies || !this.tryAiBeat(event.cue, fallback)) fallback();
       return true;
     }
     return false;
@@ -954,14 +986,16 @@ class Runtime {
     const batch = pendingReview.sort((a, b) => Number(b.viewerAlias === activeAlias) - Number(a.viewerAlias === activeAlias))
       .slice(0, 8).map((intent) => this.contextualIntent(intent));
     if (!batch.length || now - Math.min(...batch.map((intent) => intent.receivedAt)) < 450) return;
-    const drafts = batch.map((intent) => ['compare', 'product_detail'].includes(intent.kind)
+    const drafts = batch.map((intent) => ['compare', 'product_detail', 'budget_bundle', 'recommendation'].includes(intent.kind)
       ? this.planner.resolveIntent(intent, intent.id) : undefined);
+    const facts = batch.map((intent, index) => replyFacts(intent, this.data.store, this.data.catalog, drafts[index]));
     const keys = batch.map((intent, index) => sharedAnswerKey(intent, drafts[index]));
     const signals = batch.map((intent, index) => {
       const signal = commentSignal(intent, index, this.data.catalog);
       const sameAnswerAs = keys[index] ? keys.indexOf(keys[index]!) : -1;
       return {
         ...signal,
+        ...(facts[index] ? { facts: facts[index] } : {}),
         activeConversation: intent.viewerAlias === activeAlias,
         onStage: this.visibleViewer(intent.viewerAlias) !== null,
         waitingSeconds: Math.floor((now - intent.receivedAt) / 1000),
@@ -976,11 +1010,12 @@ class Runtime {
       batch.forEach((comment, index) => {
         this.commentsInReview.delete(comment.id);
         if (!queued.has(comment.id)) return;
-        const { decision, frame, line, priority } = decisions[index]!;
+        const { decision, frame, line, priority, reply } = decisions[index]!;
         if (decision === 'skip') skipped.push(comment.id);
         else {
           this.commentsReady.set(comment.id, {
-            direction: { frame, line }, priority: priority ?? 0, batchAt: now, answerKey: keys[index]!, service: drafts[index],
+            direction: { frame, line, groundedLine: bindGroundedReply(reply, facts[index], comment.kind === 'store_info' ? 260 : 160) },
+            priority: priority ?? 0, batchAt: now, answerKey: keys[index]!, service: drafts[index],
           });
           if (signals[index]!.mentionsProduct) {
             const record = this.aliasRegistry.all().find((item) => item.alias === comment.viewerAlias);
@@ -1013,6 +1048,7 @@ class Runtime {
     const requestId = this.planner.nextRequestId();
     const atMs = this.simTime * 1000;
     this.currentIntentClass = intent.kind;
+    this.reactionBetweenReplies = false;
     for (const comment of answered) this.reporting.serviceAck(comment.kind, atMs);
     this.conversationIntent = intent;
     if (intent.kind === 'cart_draft' || intent.kind === 'order_help') {
@@ -1166,6 +1202,11 @@ class Runtime {
     const alias = this.reducerEnv.conversationAlias ?? null;
     if (alias && !this.state.pendingComments.some((intent) => intent.viewerAlias === alias)) return;
     if (this.state.pendingComments.length) {
+      if (!alias && !this.reactionBetweenReplies && this.renderer.cameraRig.auto && !this.ai.pending
+        && this.serveAudienceCue(true)) {
+        this.reactionBetweenReplies = true;
+        return;
+      }
       const turn = nextViewerTurn(this.state.pendingComments, this.commentsReady, now, alias);
       const first = turn[0];
       if (first) {
@@ -1469,12 +1510,12 @@ class Runtime {
     }
     if (event.type === 'gift' || event.type === 'like' || event.type === 'follow' || event.type === 'share') {
       const canShowNotice = !this.paused && !this.viewerService && this.state.pendingComments.length === 0;
-      const notice = this.reactions.receive(event, receivedAt, event.type === 'like' ? !this.paused : canShowNotice);
-      if (notice && canShowNotice) this.ui.showNotice(notice);
-      if (event.type === 'like') {
-        this.queueAudienceCue('like', event.count, receivedAt);
-        if (notice) this.ui.showLike();
-      }
+      const isStageReaction = event.type === 'like' || event.type === 'gift';
+      const showFeedback = this.reactions.receive(event, receivedAt, isStageReaction ? !this.paused : canShowNotice);
+      if (isStageReaction) {
+        this.queueAudienceCue(event.type, event.count, receivedAt);
+        if (showFeedback) this.ui.showAudiencePulse(event.type);
+      } else if (showFeedback) this.ui.showNotice('Terima kasih sudah mendukung toko virtual.');
     }
     for (const ev of out.events) {
       if (ev.kind === 'comment_rejected') {
@@ -1487,12 +1528,14 @@ class Runtime {
     }
   }
 
-  demoReaction(type: 'join' | 'like'): void {
+  demoReaction(type: 'join' | 'like' | 'gift'): void {
     if (this.linktok.isEnabled || this.paused) return;
     this.renderer.cameraRig.auto = true;
     this.renderer.cameraRig.shotLockUntil = 0;
     this.ui.setAutoUi(true);
-    this.ingestLinkTok({ type, username: '@demo_viewer', ...(type === 'like' ? { count: 1 } : {}) });
+    if (type === 'gift') {
+      this.ingestLinkTok({ type, username: '@demo_viewer', giftName: 'Rose', count: 1, coins: 1 });
+    } else this.ingestLinkTok({ type, username: '@demo_viewer', ...(type === 'like' ? { count: 1 } : {}) });
   }
 
   replayFixture(events: unknown[]): void {
@@ -1526,6 +1569,7 @@ async function boot(): Promise<void> {
     onDiagnosticsExport: () => runtime?.exportDiagnostics(),
     onVisitor: () => runtime?.demoReaction('join'),
     onLike: () => runtime?.demoReaction('like'),
+    onGift: () => runtime?.demoReaction('gift'),
     onPromo: () => runtime?.triggerLocal('promo'),
     onPhone: () => runtime?.triggerLocal('phone'),
     onDelivery: () => runtime?.triggerLocal('delivery'),

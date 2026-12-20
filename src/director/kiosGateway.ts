@@ -1,3 +1,4 @@
+import { GROUNDED_REPLY_INSTRUCTION } from './groundedReply';
 import type { DirectorInput } from './aiStory';
 import { GatewayError, type SceneGateway } from './aiGateway';
 import { FRAME_LIMITS } from './framing';
@@ -17,7 +18,8 @@ Kamu moderator interaksi live toko virtual Tugu Malang.
 Kamu menerima daftar sinyal komentar yang sudah disanitasi (tanpa username/teks mentah).
 Balas HANYA JSON {"decisions":[{"index":<index>,"decision":"respond"|"skip", ...}]} dengan tepat satu keputusan untuk setiap index.
 Pilih "respond" untuk pertanyaan seputar toko/produk, sapaan, atau interaksi sosial yang layak dijawab; pilih "skip" untuk spam/obrolan yang tidak perlu ditanggapi.
-Untuk "respond" boleh sertakan frame kamera kasir {"azimuth":-180..180,"sweep":-60..60,"elevation":8..55,"distance":1.3..4.2,"fov":28..55} dan line sapaan/interaksi sosial singkat (<=140 karakter) dalam bahasa Indonesia, tanpa nama, harga, angka, klaim, atau fakta toko.`;
+Untuk "respond" boleh sertakan frame kamera kasir {"azimuth":-180..180,"sweep":-60..60,"elevation":8..55,"distance":1.3..4.2,"fov":28..55} dan line sapaan/interaksi sosial singkat (<=140 karakter) dalam bahasa Indonesia, tanpa nama, harga, angka, klaim, atau fakta toko.
+${GROUNDED_REPLY_INSTRUCTION}`;
 
 const SYSTEM_PROMPT = `Kamu AI Director toko virtual Tugu Malang, bukan penjual manusia nyata.
 Buat satu adegan baru yang natural, ringan, dan membantu mengenal produk tanpa tekanan. Locale id-ID.
@@ -46,7 +48,8 @@ Aksi yang BOLEH dipakai:
 Aturan aktor:
 - actorId HARUS dari input.actors. Untuk aksi speak/animate/emote/frame, pilih aktor yang lifecycle-nya diawali "active" (staf/karyawan aktif). Jangan pakai viewer_proxy untuk bicara. Jika tidak ada aktor active, cukup camera + wait.
 - Untuk viewer_proxy yang aktif, arahkan avatar berjalan melihat rak dengan move atau rekam dengan frame. Avatar tidak berbicara.
-- Jika input.audience ada (join/like), WAJIB planKind "social", hanya aktor "kasir" yang boleh tampil dalam steps, dan minimal satu aksi speak/animate/emote dari kasir. Gunakan frame/camera, animate atau emote dan speak singkat sebagai reaksi.
+- Jika input.audience ada (join/like/gift), WAJIB planKind "social", hanya aktor "kasir" yang boleh tampil dalam steps, dan minimal satu aksi speak/animate/emote dari kasir. Gunakan frame/camera, animate atau emote dan speak singkat sebagai reaksi.
+- Untuk like dan gift, animasikan lambaian atau anggukan kasir di depan kamera; utamakan gesture sebelum ucapan. Jika beberapa gift, ucapkan terima kasih untuk semuanya tanpa nama atau angka.
 - actorGenerations harus memuat setiap actorId yang muncul di steps dengan generation persis dari input.actors.
 
 Aturan konten:
@@ -167,6 +170,7 @@ export class KiosApiGateway implements SceneGateway {
           }
           if (Object.keys(frame).length === Object.keys(FRAME_LIMITS).length) out.frame = frame;
         }
+        if (typeof d.reply === 'string' && d.reply.trim().length <= 220) out.reply = d.reply.trim();
         const line = cleanText(d.line, 140);
         if (line && safeFiction(line)) out.line = line;
       }
