@@ -276,7 +276,7 @@ export class ActorController {
     c.route = [];
   }
 
-  ambientTick(simTime: number, activeShot: CameraShotId): void {
+  ambientTick(simTime: number, activeShot: CameraShotId, preserveCashier = false): void {
     for (const name of ITINERARY_IDS) {
       const c = this.rigs.get(name);
       if (!c || !c.active) continue;
@@ -299,7 +299,7 @@ export class ActorController {
       }
     }
     const kasir = this.rigs.get('kasir');
-    if (kasir && simTime > kasir.poseUntil) {
+    if (kasir && !preserveCashier && simTime > kasir.poseUntil) {
       kasir.pose = 'idle';
       kasir.faceGoal = activeShot === 'cashier' ? -0.57 : 0;
     }

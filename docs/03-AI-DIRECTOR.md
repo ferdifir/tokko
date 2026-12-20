@@ -187,3 +187,11 @@ Saat diaktifkan, AI mendapat kesempatan pertama menyusun adegan. Jeda kuota dipa
 | `TOKKO_GATEWAY_PORT` | Port loopback adapter, default 8787 |
 
 Gateway menerima satu operasi dalam satu waktu dan membatasi ukuran data, durasi, dan keluaran. Uji adapter dengan provider tiruan lewat `node --test tests/integration/director-gateway.test.mjs`.
+
+### Giliran percakapan di toko
+
+Heartbeat meninjau satu batch berisi maksimal delapan komentar. Untuk setiap entri, gateway menerima kategori, produk katalog yang berhasil dikenali, usia pertanyaan, apakah penonton terlihat, dan apakah dia sedang diajak bicara. `sameAnswerAs` menunjuk indeks dengan jawaban lokal yang sama. Model mengembalikan `respond` atau `skip`, dengan `priority` opsional 0–9. Angka lebih besar dilayani lebih dulu dalam batch. Pertanyaan lama mendapat giliran agar tidak terus tersalip.
+
+Kasir menuntaskan adegan berlisan dan melanjutkan pertanyaan susulan dari penonton yang sama selama percakapannya aktif. Setelah sebuah jawaban selesai, jeda empat detik memberi ruang untuk pertanyaan lanjutan. Satu slot antrean disisakan untuk susulan penonton aktif saat chat ramai. Pertanyaan serupa digabung ketika info toko atau hasil resolver yang akan disampaikan sama. Perintah keranjang selalu berlaku untuk penontonnya sendiri. Nama penonton dan teks mentah komentar tetap di perangkat.
+
+AI dapat memberi aksi `move` kepada avatar aktif menuju titik kosong pada `input.capabilities.viewerBrowseWaypoints`. Kapasitas toko dan jalur gerak tetap dicek oleh runtime. Orang yang bertanya diprioritaskan ketika ada tempat. Saat penonton yang bertanya belum tampil, kasir menghadap kamera saat menjawab. Panggung memberi respons melalui adegan dan dialog kasir.

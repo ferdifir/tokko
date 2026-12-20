@@ -3,7 +3,7 @@ import type {
 } from '../config/types';
 
 export interface AliasView {
-  all(): Array<{ proxySlot: string | null; alias: string; lastSeenAt: number; joinedAt?: number }>;
+  all(): Array<{ proxySlot: string | null; alias: string; lastSeenAt: number; joinedAt?: number; questionAt?: number }>;
 }
 
 export interface BrowseSpot {
@@ -110,6 +110,7 @@ export interface PopulationTickContext {
   nowMs: number;
   /** simulation clock (ms) used for dwell/arrival/recompute timers */
   simTimeMs: number;
+  directViewerMovement?: boolean;
 }
 
 export interface PopulationTickResult {
@@ -163,7 +164,13 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
 
   const freshAliases = aliases.all()
     .filter((r) => r.proxySlot !== null && ctx.nowMs - r.lastSeenAt <= store.viewerAliasTtlMs)
-    .sort((a, b) => (a.joinedAt ?? 0) - (b.joinedAt ?? 0));
+    .sort((a, b) => {
+      const onStage = (record: typeof a) => actors[record.proxySlot!]?.viewerAlias === record.alias
+        && actors[record.proxySlot!]?.lifecycle !== 'inactive';
+      return Number(onStage(b)) - Number(onStage(a))
+        || Number(b.questionAt !== undefined) - Number(a.questionAt !== undefined)
+        || (a.joinedAt ?? 0) - (b.joinedAt ?? 0);
+    });
   const wantedProxySlots = new Set<string>();
   const limit = Math.min(maxNonStaff(store, cap), cfg.maxViewerProxies,
     positiveRoom ? (state.audience.roomCount ?? 0) : freshAliases.length);
@@ -181,6 +188,7 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
   const proxyOccupied = occupiedEntries.filter(([, a]) => a.role === ctx.characters.visitorPool.role);
   const desiredProxies = wantedProxySlots.size;
   const waitingProxy = [...wantedProxySlots].find((id) => actors[id]?.lifecycle === 'inactive');
+  const protectedActors = new Set(state.active?.actors);
   const desiredNonStaff = clamp(Math.max(targetNonStaff, desiredProxies), 0, maxNonStaff(store, cap));
 
   // --- retire / dwell decisions ---
@@ -193,7 +201,7 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
 
   const startExit = (actorId: string): void => {
     const a = actors[actorId];
-    if (!a || a.lifecycle !== 'active_browse') return;
+    if (!a || a.lifecycle !== 'active_browse' || protectedActors.has(actorId)) return;
     actors[actorId] = { ...a, lifecycle: 'leaving', action: 'walk', waypoint: 'exit', facing: undefined };
     events.push({
       kind: 'pop_exit',
@@ -206,7 +214,7 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
 
   const startMove = (actorId: string, spot: BrowseSpot): void => {
     const a = actors[actorId];
-    if (!a || a.lifecycle !== 'active_browse') return;
+    if (!a || a.lifecycle !== 'active_browse' || protectedActors.has(actorId)) return;
     actors[actorId] = { ...a, action: 'walk', waypoint: spot.id, facing: spot.facing, dwellUntil: ctx.simTimeMs + randRange(cfg.npcDwellMsRange) };
     moving = { actorId, generation: a.generation };
     events.push({ kind: 'pop_move', actorId, generation: a.generation, targetId: spot.id, facing: spot.facing });
@@ -216,7 +224,7 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
   if (!busyTransition && !moving) {
     // 1) proxies no longer wanted (room shrink/zero/stale TTL) leave oldest first
     const unwantedProxies = proxyOccupied
-      .filter(([id, a]) => a.lifecycle === 'active_browse' && !wantedProxySlots.has(id))
+      .filter(([id, a]) => a.lifecycle === 'active_browse' && !protectedActors.has(id) && !wantedProxySlots.has(id))
       .sort(([, a], [, b]) => (a.proxySeenAt ?? 0) - (b.proxySeenAt ?? 0));
     if (unwantedProxies.length > 0) {
       startExit(unwantedProxies[0]![0]);
@@ -226,15 +234,16 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
   if (!busyTransition && !moving && !changed) {
     // 2) cap/target excess: retire non-interacting fictional NPC first, then proxies, never staff
     const excess = occupiedCount - (store.population.staffCount + desiredNonStaff);
-    if (excess > 0 || (waitingProxy && occupiedCount >= cap)) {
+    const questionWaiting = freshAliases.some((record) => record.proxySlot === waitingProxy && record.questionAt !== undefined);
+    if (excess > 0 || (waitingProxy && !questionWaiting && occupiedCount >= cap)) {
       const npcVictims = occupiedEntries
-        .filter(([id, a]) => a.lifecycle === 'active_browse' && a.role === 'fictional_customer' && !wantedProxySlots.has(id))
+        .filter(([id, a]) => a.lifecycle === 'active_browse' && !protectedActors.has(id) && a.role === 'fictional_customer' && !wantedProxySlots.has(id))
         .sort(([a], [b]) => b.localeCompare(a));
       const proxyVictims = occupiedEntries
-        .filter(([id, a]) => a.lifecycle === 'active_browse' && a.role === ctx.characters.visitorPool.role && !wantedProxySlots.has(id))
+        .filter(([id, a]) => a.lifecycle === 'active_browse' && !protectedActors.has(id) && a.role === ctx.characters.visitorPool.role && !wantedProxySlots.has(id))
         .sort(([, a], [, b]) => (a.proxySeenAt ?? 0) - (b.proxySeenAt ?? 0));
       const specialVictims = occupiedEntries
-        .filter(([, a]) => a.lifecycle === 'active_browse' && (a.role === 'fictional_manager' || a.role === 'fictional_delivery'))
+        .filter(([id, a]) => a.lifecycle === 'active_browse' && !protectedActors.has(id) && (a.role === 'fictional_manager' || a.role === 'fictional_delivery'))
         .sort(([, a], [, b]) => (a.dwellUntil ?? 0) - (b.dwellUntil ?? 0));
       const victim = npcVictims[0] ?? proxyVictims[0] ?? specialVictims[0];
       if (victim) startExit(victim[0]);
@@ -245,8 +254,8 @@ export function populationTick(state: WorldState, ctx: PopulationTickContext): P
     // 3) dwell expiry: rotate browsing spot (or occasionally leave for NPCs)
     const visitorRole = ctx.characters.visitorPool.role;
     const expired = occupiedEntries
-      .filter(([, a]) => a.lifecycle === 'active_browse'
-        && (a.role === 'fictional_customer' || a.role === visitorRole)
+      .filter(([id, a]) => a.lifecycle === 'active_browse' && !protectedActors.has(id)
+        && (a.role === 'fictional_customer' || (a.role === visitorRole && !ctx.directViewerMovement))
         && a.dwellUntil !== undefined && a.dwellUntil <= ctx.simTimeMs)
       .sort(([, a], [, b]) => (a.dwellUntil ?? 0) - (b.dwellUntil ?? 0));
     if (expired.length > 0) {

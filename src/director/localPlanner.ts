@@ -291,7 +291,9 @@ export class LocalPlanner {
     }
     steps.push({ action: 'speak', timeoutMs: 6500, actorId: 'kasir', text: result.speech, tone: 'friendly' });
     if (result.offer) {
+      steps.push({ action: 'face', timeoutMs: 900, actorId: 'kasir', targetId: 'promo_table' });
       steps.push({ action: 'camera', timeoutMs: 1000, shot: 'product', targetId: 'promo_table', durationMs: 500 });
+      steps.push({ action: 'animate', timeoutMs: 1200, actorId: 'kasir', animation: 'point', durationMs: 750 });
       steps.push({
         action: 'offer',
         timeoutMs: 12000,
@@ -384,7 +386,6 @@ export class LocalPlanner {
     // Offers available: show resolved product(s) with deterministic prices.
     const primary = draft.offers[0];
     steps.push({ action: 'camera', timeoutMs: 1000, shot: 'dialogue', durationMs: 500 });
-    steps.push({ action: 'face', timeoutMs: 900, actorId: 'kasir', targetId: 'counter_customer' });
     // Keep total plan budget <= 45s (validator): main line + at most 2 follow-up
     // lines; offer hold stays 12s so exposure threshold (>=6s) is guaranteed.
     const lines = [draft.speech, ...(draft.extraLines ?? [])]
@@ -437,10 +438,10 @@ export class LocalPlanner {
     return this.finish(state, requestId, 'phone', 'Bos menelepon', 'Penelepon fiksi menanyakan penjualan; staf menjawab jujur lalu menampilkan produk.', steps);
   }
 
-  buildStoreInfo(state: WorldState, requestId: string, topic: 'all' | 'address' | 'hours' | 'contact' = 'all'): ScenePlan {
+  buildStoreInfo(state: WorldState, requestId: string, topic: 'all' | 'address' | 'hours' | 'contact' = 'all', grouped = false): ScenePlan {
     const steps: SceneStep[] = [
       { action: 'camera', timeoutMs: 1000, shot: 'door', durationMs: 500 },
-      { action: 'speak', timeoutMs: 6000, actorId: 'kasir', text: 'Saya bantu tunjukkan alamat dan info tokonya, Kak.', tone: 'friendly' },
+      { action: 'speak', timeoutMs: 6000, actorId: 'kasir', text: grouped ? 'Buat yang tadi sama-sama tanya, ini info tokonya, Kak.' : 'Saya bantu tunjukkan alamat dan info tokonya, Kak.', tone: 'friendly' },
       { action: 'store_info', timeoutMs: 15000, actorId: 'kasir', topic },
       { action: 'camera', timeoutMs: 800, shot: 'wide', durationMs: 500 },
     ];

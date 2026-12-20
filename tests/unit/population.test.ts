@@ -102,6 +102,22 @@ describe('M1 population controller', () => {
     expect(reused.length).toBeGreaterThan(0);
   });
 
+  it('waits for a real vacancy for a questioner and admits them ahead of a passive viewer', () => {
+    const { env, alias, state: initial } = setup('question-admission');
+    let state = apply(initial, { type: 'linktok', event: { type: 'join', username: 'passive' }, receivedAt: 200 }, env).state;
+    state = apply(state, { type: 'linktok', event: { type: 'comment', username: 'asking', message: 'Jam buka?' }, receivedAt: 300 }, env).state;
+    const full = apply(state, { type: 'tick', nowMs: 1000, simTimeMs: 1000 }, env);
+    expect(full.events).toEqual([]);
+    expect(occupiedCount(full.state)).toBe(full.state.population.cap);
+    const vacancy = apply(full.state, {
+      type: 'actor_patch', actorId: 'npc-4', patch: { lifecycle: 'inactive' }, nowMs: 1500,
+    }, env).state;
+    const entered = runFor(vacancy, env, 1000, 4000);
+    const arrival = entered.transitions.find((event) => event.kind === 'pop_enter');
+    expect(arrival?.actorId).toBe(alias.all().find((record) => record.usernameKey === 'asking')?.proxySlot);
+    expect(occupiedCount(entered.state)).toBeLessThanOrEqual(entered.state.population.cap);
+  });
+
   it('maps presence to at most four bounded viewer proxies and retires them on room zero', () => {
     const { env, alias, state: initial } = setup('pop-presence');
     let state = apply(initial, { type: 'set_ws', state: 'open', nowMs: 0 }, env).state;

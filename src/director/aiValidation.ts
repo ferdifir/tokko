@@ -1,6 +1,6 @@
 import type { ScenePlan, SceneStep, StoreConfig, ValidationContext, WorldState } from '../config/types';
 import { containsForbiddenClaim, hasPriceNotation, isSafeDisplayText } from '../security/sanitize';
-import { isStaffRole } from '../world/population';
+import { isOccupied, isStaffRole } from '../world/population';
 import type { NavGraph } from '../world/nav';
 import type { DirectorInput } from './aiStory';
 import type { PlanDecision } from './aiDirector';
@@ -58,6 +58,12 @@ function checkComposition(plan: ScenePlan, input: DirectorInput, state: WorldSta
     const actor = actors.get(step.actorId);
     if (!actor || exited.has(step.actorId)) return false;
     if (step.action !== 'enter' && !active.has(step.actorId)) return false;
+    if (actor.role === 'viewer_proxy') {
+      if (step.action !== 'move' && step.action !== 'frame') return false;
+      if (step.action === 'move' && (!input.capabilities.viewerBrowseWaypoints.includes(step.targetId)
+        || [...positions].some(([id, spot]) => id !== step.actorId && spot === step.targetId
+          && (active.has(id) || (state.actors[id] && isOccupied(state.actors[id]!)))))) return false;
+    }
     if (step.action === 'enter') {
       if (!input.capabilities.enterableActors.includes(step.actorId) || entered.has(step.actorId)
         || entered.size >= availableSeats || !safeRoute(nav, 'exit', step.targetId, actor.role, step.actorId)) return false;

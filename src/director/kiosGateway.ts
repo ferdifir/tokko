@@ -12,7 +12,8 @@ const EMOTIONS = ['neutral', 'happy', 'puzzled', 'surprised', 'concerned'];
 const TONES = ['friendly', 'funny', 'curious', 'calm', 'surprised'];
 const SAFE_ID = /^[a-z0-9_-]{1,64}$/i;
 
-const COMMENT_REVIEW_PROMPT = `Kamu moderator interaksi live toko virtual Tugu Malang.
+const COMMENT_REVIEW_PROMPT = `Tentukan priority bulat 0–9 untuk setiap respons; angka 9 dilayani dulu. Dahulukan lanjutan percakapan aktif (activeConversation), lalu pertimbangkan waitingSeconds dan pertanyaan yang bisa dijawab sekaligus. sameAnswerAs menunjuk pertanyaan dengan fakta yang sama; beri keputusan respond ke keduanya agar aplikasi bisa menjawab sekali.
+Kamu moderator interaksi live toko virtual Tugu Malang.
 Kamu menerima daftar sinyal komentar yang sudah disanitasi (tanpa username/teks mentah).
 Balas HANYA JSON {"decisions":[{"index":<index>,"decision":"respond"|"skip", ...}]} dengan tepat satu keputusan untuk setiap index.
 Pilih "respond" untuk pertanyaan seputar toko/produk, sapaan, atau interaksi sosial yang layak dijawab; pilih "skip" untuk spam/obrolan yang tidak perlu ditanggapi.
@@ -39,10 +40,12 @@ Aksi yang BOLEH dipakai:
 3. animate: {action:"animate", timeoutMs:1500, actorId, animation:"idle"|"wave"|"talk"|"browse"|"point"|"nod"|"laugh"|"think", durationMs:800}
 4. emote: {action:"emote", timeoutMs:1300, actorId, emotion:"neutral"|"happy"|"puzzled"|"surprised"|"concerned", durationMs:800}
 5. frame: {action:"frame", timeoutMs:3000, actorId, durationMs:2000, azimuth:-180..180, sweep:-60..60, elevation:8..55, distance:1.3..4.2, fov:28..55}
-6. wait: {action:"wait", timeoutMs:1000, durationMs:500}
+6. move: {action:"move", timeoutMs:12000, actorId, targetId:<slot bebas dari input.capabilities.viewerBrowseWaypoints>}
+7. wait: {action:"wait", timeoutMs:1000, durationMs:500}
 
 Aturan aktor:
 - actorId HARUS dari input.actors. Untuk aksi speak/animate/emote/frame, pilih aktor yang lifecycle-nya diawali "active" (staf/karyawan aktif). Jangan pakai viewer_proxy untuk bicara. Jika tidak ada aktor active, cukup camera + wait.
+- Untuk viewer_proxy yang aktif, arahkan avatar berjalan melihat rak dengan move atau rekam dengan frame. Avatar tidak berbicara.
 - Jika input.audience ada (join/like), WAJIB planKind "social", hanya aktor "kasir" yang boleh tampil dalam steps, dan minimal satu aksi speak/animate/emote dari kasir. Gunakan frame/camera, animate atau emote dan speak singkat sebagai reaksi.
 - actorGenerations harus memuat setiap actorId yang muncul di steps dengan generation persis dari input.actors.
 
@@ -154,6 +157,7 @@ export class KiosApiGateway implements SceneGateway {
       const d = item as Record<string, unknown>;
       const out: Record<string, unknown> = { index: d.index, decision: d.decision };
       if (d.decision === 'respond') {
+        if (typeof d.priority === 'number') out.priority = d.priority;
         if (d.frame && typeof d.frame === 'object' && !Array.isArray(d.frame)) {
           const f = d.frame as Record<string, unknown>;
           const frame: Record<string, number> = {};
@@ -237,8 +241,10 @@ export class KiosApiGateway implements SceneGateway {
     const actors = input.actors;
     const genById = new Map<string, number>();
     const activeIds = new Set<string>();
+    const proxyIds = new Set<string>();
     for (const actor of actors) {
       genById.set(actor.id, actor.generation);
+      if (actor.role === "viewer_proxy") proxyIds.add(actor.id);
       if (actor.lifecycle.startsWith('active')) activeIds.add(actor.id);
     }
     const audience = 'audience' in input && !!input.audience;
@@ -269,7 +275,7 @@ export class KiosApiGateway implements SceneGateway {
       } else if (action === 'speak') {
         const actorId = step.actorId;
         const text = cleanText(step.text, 160);
-        if (!allowedActors(actorId) || !text || containsForbiddenClaim(text) || hasPriceNotation(text)
+        if (!allowedActors(actorId) || proxyIds.has(actorId) || !text || containsForbiddenClaim(text) || hasPriceNotation(text)
           || containsInjection(text) || !safeFiction(text)) continue;
         steps.push({
           action: 'speak',
@@ -280,7 +286,7 @@ export class KiosApiGateway implements SceneGateway {
         });
       } else if (action === 'animate') {
         const actorId = step.actorId;
-        if (!allowedActors(actorId)) continue;
+        if (!allowedActors(actorId) || proxyIds.has(actorId)) continue;
         steps.push({
           action: 'animate',
           timeoutMs: clampInt(step.timeoutMs, 200, 15000, 1500),
@@ -290,7 +296,7 @@ export class KiosApiGateway implements SceneGateway {
         });
       } else if (action === 'emote') {
         const actorId = step.actorId;
-        if (!allowedActors(actorId)) continue;
+        if (!allowedActors(actorId) || proxyIds.has(actorId)) continue;
         steps.push({
           action: 'emote',
           timeoutMs: clampInt(step.timeoutMs, 200, 15000, 1300),
@@ -298,6 +304,11 @@ export class KiosApiGateway implements SceneGateway {
           emotion: EMOTIONS.includes(step.emotion as string) ? step.emotion : 'happy',
           durationMs: clampInt(step.durationMs, 200, 10000, 800),
         });
+      } else if (action === 'move') {
+        const { actorId, targetId } = step;
+        if (!allowedActors(actorId) || !proxyIds.has(actorId) || typeof targetId !== 'string'
+          || !caps.viewerBrowseWaypoints.includes(targetId)) continue;
+        steps.push({ action: 'move', actorId, targetId, timeoutMs: clampInt(step.timeoutMs, 3000, 15000, 12000) });
       } else if (action === 'frame') {
         const actorId = step.actorId;
         if (!allowedActors(actorId)) continue;

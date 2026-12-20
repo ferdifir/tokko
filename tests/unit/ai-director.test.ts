@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import type { Catalog, CharactersConfig, ScenePlan, StoreConfig, ValidationContext, WorldState } from '../../src/config/types';
 import { AliasRegistry, createInitialState, reduce } from '../../src/core/reducer';
+import { KiosApiGateway } from '../../src/director/kiosGateway';
 import { AiDirector } from '../../src/director/aiDirector';
 import { GatewayError, HttpsSceneGateway, parseGatewayUrl } from '../../src/director/aiGateway';
 import { buildDirectorInput, DirectorMemory } from '../../src/director/aiStory';
@@ -120,6 +121,29 @@ describe('AI scene projection and validation', () => {
     const input = buildDirectorInput('moving', moving, context(moving), new DirectorMemory().snapshot(0), null);
     expect(input.actors.some((actor) => actor.id === 'kasir')).toBe(true);
     expect(input.actors.some((actor) => actor.id === 'npc-1')).toBe(false);
+  });
+
+  it('carries an AI viewer move through Kios normalization and enforces available browsing spots', async () => {
+    const { state, plan } = setup();
+    state.actors['visitor-1'] = {
+      ...state.actors['visitor-1']!, lifecycle: 'active_browse', waypoint: 'left_front', viewerAlias: 'private-viewer',
+    };
+    const memory = new DirectorMemory();
+    const input = buildDirectorInput(plan.requestId, state, context(state), memory.snapshot(0), null);
+    expect(JSON.stringify(input)).not.toContain('private-viewer');
+    const targetId = input.capabilities.viewerBrowseWaypoints[0]!;
+    const step = { action: 'move' as const, actorId: 'visitor-1', targetId, timeoutMs: 12000 };
+    const scene = { ...plan, actorGenerations: { 'visitor-1': state.actors['visitor-1'].generation }, steps: [step] };
+    const inspect = (raw: unknown) => inspectAiPlan(raw, input, state, context(state), store, nav);
+    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      choices: [{ message: { content: JSON.stringify({ ...scene, planKind: 'browse' }) } }],
+    }));
+    const gateway = new KiosApiGateway('https://provider.example/complete', 'ephemeral.fixture', 'model-fixture', request);
+    const normalized = await gateway.plan(input, false, new AbortController().signal);
+    expect(normalized).toMatchObject({ steps: [step], actorGenerations: scene.actorGenerations });
+    expect(inspect(normalized).kind).toBe('valid');
+    expect(inspect({ ...scene, steps: [{ ...step, targetId: state.actors['npc-1']!.waypoint }] }).kind).toBe('invalid');
+    expect(inspect({ ...scene, steps: [{ action: 'speak', actorId: 'visitor-1', timeoutMs: 1000, text: 'Halo', tone: 'friendly' }] }).kind).toBe('invalid');
   });
 
   it('directs a cashier reaction from an aggregate like cue and validates the moving camera', () => {

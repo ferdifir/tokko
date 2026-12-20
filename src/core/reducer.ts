@@ -16,6 +16,8 @@ export interface AliasRecord {
   firstSeenAt: number;
   lastSeenAt: number;
   lastAcceptedAt?: number;
+  lastAcceptedQuery?: string;
+  questionAt?: number;
   basketUntil?: number;
 }
 
@@ -50,7 +52,7 @@ export class AliasRegistry {
     const used = new Set(this.all().map((record) => record.proxySlot));
     const waiting = this.all().filter((record) => record.joinedAt !== undefined
       && !record.proxySlot && now - record.lastSeenAt <= this.ttlMs)
-      .sort((a, b) => a.joinedAt! - b.joinedAt!);
+      .sort((a, b) => Number(b.questionAt !== undefined) - Number(a.questionAt !== undefined) || a.joinedAt! - b.joinedAt!);
     for (let i = 1; i <= this.maxProxies; i++) {
       const slot = `visitor-${i}`;
       if (used.has(slot)) continue;
@@ -60,12 +62,25 @@ export class AliasRegistry {
     }
   }
 
+  prioritizeQuestion(record: AliasRecord, now: number, actors: WorldState['actors']): void {
+    record.questionAt = now;
+    record.joinedAt ??= now;
+    if (record.proxySlot) return;
+    const lease = this.all().find((candidate) => candidate.proxySlot
+      && candidate.questionAt === undefined && actors[candidate.proxySlot]?.lifecycle === 'inactive');
+    if (lease) {
+      record.proxySlot = lease.proxySlot;
+      lease.proxySlot = null;
+    } else this.fillSlots(now);
+  }
+
   prune(now: number): number {
     let removed = 0;
     for (const [key, rec] of this.records) {
       if (now - rec.lastSeenAt > this.ttlMs) {
         if ((rec.basketUntil ?? 0) > now) {
           rec.joinedAt = undefined;
+          rec.questionAt = undefined;
           rec.proxySlot = null;
         } else {
           this.records.delete(key);
@@ -93,6 +108,7 @@ export class AliasRegistry {
   clearPresence(): void {
     for (const record of this.records.values()) {
       record.joinedAt = undefined;
+      record.questionAt = undefined;
       record.proxySlot = null;
     }
   }
@@ -189,6 +205,7 @@ export type DomainAction =
   | { type: 'set_paused'; paused: boolean; nowMs?: number }
   | { type: 'set_ws'; state: 'connecting' | 'open' | 'closed'; nowMs: number }
   | { type: 'consume_comment'; id: string; nowMs?: number }
+  | { type: 'consume_comments'; ids: string[]; nowMs: number }
   | { type: 'clear_comments'; nowMs: number }
   | { type: 'start_scene'; sceneId: string; deadlineMs: number; actors?: string[]; reserveActors?: string[] }
   | { type: 'finish_scene'; sceneId: string }
@@ -203,6 +220,8 @@ export interface ReducerEnv {
   characters: CharactersConfig;
   aliasRegistry: AliasRegistry;
   paused: boolean;
+  conversationAlias?: string;
+  directViewerMovement?: boolean;
 }
 
 export type ReduceEvent =
@@ -274,13 +293,17 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
         }
         const alias = env.aliasRegistry.touch(ev.username, now);
         const stale = state.pendingComments.filter((c) => now - c.receivedAt <= env.store.viewerAliasTtlMs);
-        const duplicate = (alias.lastAcceptedAt !== undefined && now - alias.lastAcceptedAt < 10_000)
+        const continuing = env.conversationAlias === alias.alias && alias.lastAcceptedQuery !== body.toLowerCase();
+        const duplicate = (alias.lastAcceptedAt !== undefined && now - alias.lastAcceptedAt < (continuing ? 750 : 10_000))
           || stale.some((c) => c.viewerAlias === alias.alias);
         if (duplicate) {
           events.push({ kind: 'comment_rejected', reason: 'viewer cooldown' });
           break;
         }
-        if (stale.length >= env.store.defaults.maxPendingComments) {
+        const reserveFollowup = env.conversationAlias && env.conversationAlias !== alias.alias
+          && !stale.some((comment) => comment.viewerAlias === env.conversationAlias);
+        const queueLimit = env.store.defaults.maxPendingComments - (reserveFollowup ? 1 : 0);
+        if (stale.length >= queueLimit) {
           events.push({ kind: 'comment_rejected', reason: 'queue full' });
           break;
         }
@@ -290,6 +313,11 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
           break;
         }
         alias.lastAcceptedAt = now;
+        alias.lastAcceptedQuery = body.toLowerCase();
+        if (!['greeting', 'social', 'clarify'].includes(intent.kind)
+          && (intent.kind !== 'product_detail' || /\?|\b(?:apa|ada|harga|berapa|bisa|gimana|mana)\b/i.test(body))) {
+          env.aliasRegistry.prioritizeQuestion(alias, now, state.actors);
+        }
         next = { ...next, pendingComments: [...stale, intent], actors: attachProxyAlias(state.actors, alias, now) };
         events.push({ kind: 'comment_accepted', intent });
       }
@@ -314,6 +342,7 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
           aliases: env.aliasRegistry,
           nowMs: now,
           simTimeMs,
+          directViewerMovement: env.directViewerMovement,
         });
         if (pop.state !== next) next = pop.state;
         for (const ev of pop.events) events.push(ev);
@@ -339,8 +368,11 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
       break;
     }
     case 'clear_comments':
+    case 'consume_comments':
     case 'consume_comment': {
-      const pending = action.type === 'clear_comments' ? [] : state.pendingComments.filter((c) => c.id !== action.id);
+      const ids = action.type === 'consume_comments' ? new Set(action.ids) : null;
+      const pending = action.type === 'clear_comments' ? [] : state.pendingComments.filter((c) =>
+        action.type === 'consume_comment' ? c.id !== action.id : !ids?.has(c.id));
       if (pending.length === state.pendingComments.length) break;
       const mode = computeMode({ ...state, pendingComments: pending }, env.paused, action.nowMs ?? state.simTimeMs, env.store.roomFreshMs);
       next = bump(state, { pendingComments: pending, mode });

@@ -103,6 +103,29 @@ describe('WorldState single-writer reducer', () => {
     expect(state.pendingComments.length).toBe(20);
   });
 
+  it('reserves a slot for the person at the counter during a comment burst', () => {
+    const initial = createInitialState(store, characters, catalog, 'conversation', 'medium');
+    const aliasRegistry = new AliasRegistry(store.maxAliasRecords, store.viewerAliasTtlMs, store.population.maxViewerProxies);
+    const active = aliasRegistry.touch('@active', 1000);
+    active.lastAcceptedAt = 1000;
+    active.lastAcceptedQuery = 'jam buka?';
+    const env: ReducerEnv = { store, characters, aliasRegistry, paused: false, conversationAlias: active.alias };
+    let state = initial;
+    for (let i = 0; i < store.defaults.maxPendingComments; i++) {
+      state = reduce(state, {
+        type: 'linktok', receivedAt: 2000 + i,
+        event: { type: 'comment', username: `@viewer${i}`, message: 'Alamat toko?' },
+      }, env).state;
+    }
+    expect(state.pendingComments).toHaveLength(store.defaults.maxPendingComments - 1);
+    const followup = reduce(state, {
+      type: 'linktok', receivedAt: 2200,
+      event: { type: 'comment', username: '@active', message: 'Jam tutup?' },
+    }, env);
+    expect(followup.events[0]?.kind).toBe('comment_accepted');
+    expect(followup.state.pendingComments).toHaveLength(store.defaults.maxPendingComments);
+  });
+
   it('enforces cooldown after dequeue and drops audience and work on transport loss', () => {
     const { env, alias } = envWith();
     let state = createInitialState(store, characters, catalog, 'live-queue');

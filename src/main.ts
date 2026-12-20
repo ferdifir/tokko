@@ -21,9 +21,10 @@ import { LocalPlanner, type LocalKind } from './director/localPlanner';
 import { LocalScheduler } from './director/localScheduler';
 import { validateScenePlan } from './director/sceneValidator';
 import { ActionExecutor } from './scene/actionExecutor';
-import { hashSeed, isOccupied, isStaffRole } from './world/population';
+import { BROWSE_SPOTS, hashSeed, isOccupied, isStaffRole } from './world/population';
 import { AiDirector } from './director/aiDirector';
 import { commentSignal, localCommentDecision, type CommentDirection, type ReviewedComment } from './director/commentReview';
+import { CONVERSATION_GRACE_MS, nextViewerTurn, sharedAnswerKey, type ReadyQuestion } from './director/viewerTurns';
 import { AdaptiveQuality, CommentRate, FramePacer, PerformanceMonitor } from './runtime/performance';
 import { HttpsSceneGateway } from './director/aiGateway';
 import { KiosApiGateway } from './director/kiosGateway';
@@ -67,9 +68,12 @@ class Runtime {
   private readonly lifecycle = new AbortController();
   private viewerService = false;
   private viewerFocus: string | null = null;
+  private viewerSubject: string | null = null;
+  private conversationUntil = 0;
+  private conversationIntent: SanitizedIntent | null = null;
   private readonly audienceCues = new Map<AudienceCue['kind'], { cue: AudienceCue; expiresAt: number }>();
   private readonly nextAudienceCueAt = { join: 0, like: 0 };
-  private readonly commentsReady = new Map<string, CommentDirection>();
+  private readonly commentsReady = new Map<string, ReadyQuestion>();
   private viewerFrame: CameraFrame | undefined;
   private sceneSource: 'director' | 'operator' | 'viewer' | 'ai' | null = null;
   private readonly commentsInReview = new Set<string>();
@@ -192,11 +196,17 @@ class Runtime {
           this.memory.noteLine(line, now);
         }
         if (this.viewerService && actorId === 'kasir') {
+          const subject = this.viewerSubject && this.renderer.actors.get(this.viewerSubject)?.active ? this.viewerSubject : null;
           if (this.viewerFrame) {
             const step = { ...this.viewerFrame, action: 'frame' as const, actorId, durationMs: 2400, timeoutMs: 3000 };
             if (this.renderer.frameActor(step, this.simTime)) this.ui.setShotLabel('dialogue', true);
             else this.setShot('cashier', false);
           } else this.setShot('cashier', false);
+          if (subject) this.renderer.actors.faceTarget('kasir', subject);
+          else {
+            const camera = this.renderer.perspectiveCamera.position;
+            this.renderer.actors.faceTowards('kasir', camera.x, camera.z);
+          }
         }
       },
       onPropPatch: (propId, state, ownerActorId) => {
@@ -220,7 +230,12 @@ class Runtime {
           lifecycle: lifecycle as never,
           action: lifecycle === 'inactive' ? 'idle' : 'browse',
         };
-        if (waypoint) patch.waypoint = waypoint;
+        if (waypoint) {
+          patch.waypoint = waypoint;
+          if (existing.role === 'viewer_proxy' && lifecycle === 'active_browse') {
+            this.renderer.actors.browseAt(actorId, waypoint, this.simTime);
+          }
+        }
         this.dispatch({
           type: 'actor_patch',
           actorId,
@@ -435,10 +450,16 @@ class Runtime {
     if (action.type === 'set_ws' || (action.type === 'linktok' && action.event.type === 'status'
       && action.event.state.trim().toLowerCase() === 'disconnected')) {
       this.audienceCues.clear();
+      this.clearConversation();
       this.baskets.clear();
       this.commerce.clearPin();
       this.ui.clearCommerce();
     }
+    if (action.type === 'tick') {
+      const ai = this.ai.status();
+      this.reducerEnv.directViewerMovement = ai.enabled && !ai.limited && ai.health === 'ready';
+    }
+    if (action.type === 'clear_comments') this.clearConversation();
     const previous = this.state;
     const out = reduce(previous, action, this.reducerEnv);
     this.state = out.state;
@@ -542,7 +563,15 @@ class Runtime {
       }
     }
     if (!this.paused) {
-      if (!this.aiScene) this.renderer.actors.ambientTick(this.simTime, this.renderer.cameraRig.activeShot);
+      if (!this.aiScene) this.renderer.actors.ambientTick(this.simTime, this.renderer.cameraRig.activeShot, this.viewerService);
+      if (this.viewerService && this.speech.isSpeaking) {
+        if (this.viewerSubject && this.renderer.actors.get(this.viewerSubject)?.active) {
+          this.renderer.actors.faceTarget('kasir', this.viewerSubject);
+        } else {
+          const camera = this.renderer.perspectiveCamera.position;
+          this.renderer.actors.faceTowards('kasir', camera.x, camera.z);
+        }
+      }
       this.renderer.update(dt, this.simTime);
       this.directorTick();
     }
@@ -618,7 +647,8 @@ class Runtime {
     }
     const viewerService = source === 'viewer';
     const aiScene = source === 'ai';
-    const actors = Object.keys(plan.actorGenerations);
+    const viewerSubject = viewerAlias ? this.visibleViewer(viewerAlias) : null;
+    const actors = [...new Set([...Object.keys(plan.actorGenerations), ...(viewerSubject ? [viewerSubject] : [])])];
     const reserveActors = aiScene ? plan.steps.flatMap((step) => step.action === 'enter' ? [step.actorId] : []) : undefined;
     const deadlineMs = this.simTime * 1000 + plan.steps.reduce((sum, step) => sum + step.timeoutMs, 0);
     this.dispatch({ type: 'start_scene', sceneId: plan.sceneId, deadlineMs, actors, reserveActors });
@@ -628,10 +658,12 @@ class Runtime {
     this.viewerFrame = direction?.frame;
     this.ui.setDirectorActivity(aiScene || direction?.frame || generatedLine
       ? 'Adegan diarahkan AI' : source === 'viewer' ? 'Kasir menjawab dari data toko' : 'Adegan lokal');
-    this.viewerFocus = viewerAlias ? Object.keys(this.state.actors).find((id) => {
-      const actor = this.state.actors[id]!;
-      return actor.viewerAlias === viewerAlias && (actor.lifecycle === 'entering' || actor.lifecycle === 'active_browse');
-    }) ?? null : null;
+    this.viewerFocus = viewerSubject;
+    this.viewerSubject = viewerSubject;
+    if (viewerService && viewerAlias) {
+      this.reducerEnv.conversationAlias = viewerAlias;
+      this.conversationUntil = Infinity;
+    }
     this.aiScene = aiScene;
     if (aiScene) this.updateLinkUi();
     clearTimeout(this.infoCardHideTimeout);
@@ -647,8 +679,9 @@ class Runtime {
       if ('skuIds' in step) return step.skuIds;
       return this.resolvedOffers.get(step.offerId)?.items.map((item) => item.skuId) ?? [];
     });
+    const hasDialogue = plan.steps.some((step) => step.action === 'speak' || step.action === 'phone_voice');
     const promise = this.executor.execute(
-      plan, abort.signal, () => (source === 'director' || aiScene)
+      plan, abort.signal, () => !hasDialogue && (source === 'director' || aiScene)
         && this.state.pendingComments.some((comment) => this.commentsReady.has(comment.id)),
       aiScene ? (step) => this.prepareAiStep(plan, step) : undefined,
     ).then((outcome) => {
@@ -662,6 +695,12 @@ class Runtime {
         this.ui.setDirectorActivity('');
         if (this.renderer.cameraRig.isFraming) this.setShot('wide', false);
         this.viewerFocus = null;
+        this.viewerSubject = null;
+        if (viewerService) {
+          if (outcome.status === 'completed' && this.reducerEnv.conversationAlias) {
+            this.conversationUntil = performance.now() + CONVERSATION_GRACE_MS;
+          } else this.clearConversation();
+        }
         this.ui.clearCommerce();
         this.aiScene = false;
         if (aiScene) {
@@ -707,6 +746,10 @@ class Runtime {
         : actors.nav.nearest(rig.g.position.x, rig.g.position.z, isStaffRole(actor.role));
       const to = step.action === 'exit' ? 'exit' : step.targetId;
       if (!safeRoute(actors.nav, from, to, actor.role, step.actorId)) return false;
+      if (actor.role === 'viewer_proxy' && step.action === 'move') {
+        if (!BROWSE_SPOTS.some((spot) => spot.id === to) || Object.entries(this.state.actors).some(([id, occupant]) =>
+          id !== step.actorId && isOccupied(occupant) && occupant.waypoint === to)) return false;
+      }
       if (step.action === 'enter' || step.action === 'exit') {
         this.dispatch({
           type: 'actor_patch', actorId: step.actorId, generation: actor.generation,
@@ -876,55 +919,108 @@ class Runtime {
     return false;
   }
 
+  private clearConversation(): void {
+    this.reducerEnv.conversationAlias = undefined;
+    this.conversationUntil = 0;
+    this.conversationIntent = null;
+  }
+
+  private visibleViewer(alias: string): string | null {
+    return Object.entries(this.state.actors).find(([id, actor]) => actor.viewerAlias === alias
+      && (actor.lifecycle === 'entering' || actor.lifecycle === 'active_browse')
+      && this.renderer.actors.get(id)?.active)?.[0] ?? null;
+  }
+
+  private contextualIntent(intent: SanitizedIntent): SanitizedIntent {
+    const previous = this.conversationIntent;
+    if (!previous || intent.viewerAlias !== previous.viewerAlias || !['compare', 'product_detail'].includes(intent.kind)) return intent;
+    const sku = previous.service?.offers[0]?.items[0]?.skuId;
+    const name = this.data.catalog.products.find((product) => product.id === sku)?.name;
+    if (!name || !/^(?:(?:kalau|yang|ada|ukuran)\s+)*(?:mini|regular|reguler|besar|kecil)[ ?.!]*$/i.test(intent.query)) return intent;
+    return { ...intent, query: `${name} ${intent.query}` };
+  }
+
   private reviewComments(): void {
     const pending = new Set(this.state.pendingComments.map((comment) => comment.id));
     for (const id of this.commentsReady.keys()) {
       if (!pending.has(id)) this.commentsReady.delete(id);
     }
     if (this.paused) return;
-    const batch = this.state.pendingComments
-      .filter((comment) => !this.commentsReady.has(comment.id) && !this.commentsInReview.has(comment.id))
-      .slice(0, 8);
-    if (!batch.length) return;
-    const signals = batch.map((intent, index) => commentSignal(intent, index, this.data.catalog));
+    const activeAlias = this.reducerEnv.conversationAlias;
+    const now = performance.now();
+    const pendingReview = this.state.pendingComments
+      .filter((comment) => !this.commentsReady.has(comment.id) && !this.commentsInReview.has(comment.id));
+    // Stable ordering puts the active conversation in the next review even during a burst.
+    const batch = pendingReview.sort((a, b) => Number(b.viewerAlias === activeAlias) - Number(a.viewerAlias === activeAlias))
+      .slice(0, 8).map((intent) => this.contextualIntent(intent));
+    if (!batch.length || now - Math.min(...batch.map((intent) => intent.receivedAt)) < 450) return;
+    const drafts = batch.map((intent) => ['compare', 'product_detail'].includes(intent.kind)
+      ? this.planner.resolveIntent(intent, intent.id) : undefined);
+    const keys = batch.map((intent, index) => sharedAnswerKey(intent, drafts[index]));
+    const signals = batch.map((intent, index) => {
+      const signal = commentSignal(intent, index, this.data.catalog);
+      const sameAnswerAs = keys[index] ? keys.indexOf(keys[index]!) : -1;
+      return {
+        ...signal,
+        activeConversation: intent.viewerAlias === activeAlias,
+        onStage: this.visibleViewer(intent.viewerAlias) !== null,
+        waitingSeconds: Math.floor((now - intent.receivedAt) / 1000),
+        ...(sameAnswerAs >= 0 && sameAnswerAs < index ? { sameAnswerAs } : {}),
+        ...(drafts[index]?.offers[0] ? { skuIds: drafts[index]!.offers[0]!.items.map(({ skuId }) => skuId) } : {}),
+      };
+    });
     const fallback = signals.map((signal) => ({ decision: localCommentDecision(signal) }));
     const publish = (decisions: ReviewedComment[]): void => {
       const queued = new Set(this.state.pendingComments.map((comment) => comment.id));
+      const skipped: string[] = [];
       batch.forEach((comment, index) => {
         this.commentsInReview.delete(comment.id);
         if (!queued.has(comment.id)) return;
-        const { decision, frame, line } = decisions[index]!;
-        if (decision === 'skip') this.dispatch({ type: 'consume_comment', id: comment.id, nowMs: performance.now() });
-        else this.commentsReady.set(comment.id, { frame, line });
+        const { decision, frame, line, priority } = decisions[index]!;
+        if (decision === 'skip') skipped.push(comment.id);
+        else {
+          this.commentsReady.set(comment.id, {
+            direction: { frame, line }, priority: priority ?? 0, batchAt: now, answerKey: keys[index]!, service: drafts[index],
+          });
+          if (signals[index]!.mentionsProduct) {
+            const record = this.aliasRegistry.all().find((item) => item.alias === comment.viewerAlias);
+            if (record) this.aliasRegistry.prioritizeQuestion(record, performance.now(), this.state.actors);
+          }
+        }
       });
+      if (skipped.length) this.dispatch({ type: 'consume_comments', ids: skipped, nowMs: performance.now() });
     };
     const request = this.ai.tryReview(signals);
     if (request) {
       for (const comment of batch) this.commentsInReview.add(comment.id);
       void request.then((decisions) => publish(decisions ?? fallback));
     } else {
+      const status = this.ai.status();
+      if (status.enabled && !status.limited && status.health !== 'degraded'
+        && now - Math.min(...batch.map((intent) => intent.receivedAt)) < 2300) return;
       publish(fallback);
     }
   }
 
-  private serveIntent(intent: SanitizedIntent, direction: CommentDirection): void {
+  private serveIntent(intent: SanitizedIntent, direction: CommentDirection, answered: SanitizedIntent[]): void {
     if (this.paused) return;
     this.renderer.cameraRig.auto = true;
     this.renderer.cameraRig.shotLockUntil = 0;
     this.ui.setAutoUi(true);
     this.nextDecisionAt = this.simTime + 10;
-    this.dispatch({ type: 'consume_comment', id: intent.id, nowMs: performance.now() });
+    this.dispatch({ type: 'consume_comments', ids: answered.map(({ id }) => id), nowMs: performance.now() });
     this.updateLinkUi();
     const requestId = this.planner.nextRequestId();
     const atMs = this.simTime * 1000;
     this.currentIntentClass = intent.kind;
-    this.reporting.serviceAck(intent.kind, atMs);
+    for (const comment of answered) this.reporting.serviceAck(comment.kind, atMs);
+    this.conversationIntent = intent;
     if (intent.kind === 'cart_draft' || intent.kind === 'order_help') {
       this.serveCommerce(intent, requestId, atMs, direction);
       return;
     }
     if (intent.kind === 'store_info') {
-      const plan = this.planner.buildStoreInfo(this.state, requestId, intent.topic ?? 'all');
+      const plan = this.planner.buildStoreInfo(this.state, requestId, intent.topic ?? 'all', answered.length > 1);
       if (this.startPlan(plan, 'viewer', intent.viewerAlias, direction) && this.state.ai.enabled) {
         this.memory.noteViewer({ kind: intent.kind, topic: intent.topic, skuIds: [] }, performance.now());
       }
@@ -934,6 +1030,7 @@ class Runtime {
     if (!intent.service) {
       enriched = { ...intent, service: this.planner.resolveIntent(intent, requestId) };
     }
+    this.conversationIntent = enriched;
     const draft = enriched.service!;
     this.lastAnswer = { kind: draft.kind as CommerceAnswer['kind'], speech: draft.speech, offers: draft.offers, notes: draft.notes };
     for (const offer of draft.offers) {
@@ -1064,12 +1161,21 @@ class Runtime {
     if (Object.values(this.state.actors).filter(isOccupied).length > this.state.population.cap && !hasCastTransition(this.state)) {
       this.dispatch({ type: 'tick', nowMs: performance.now(), simTimeMs: this.simTime * 1000 });
     }
-    const intent = this.state.pendingComments[0];
-    if (intent) {
-      const direction = this.commentsReady.get(intent.id);
-      if (direction) {
-        this.commentsReady.delete(intent.id);
-        this.serveIntent(intent, direction);
+    const now = performance.now();
+    if (this.conversationUntil <= now) this.clearConversation();
+    const alias = this.reducerEnv.conversationAlias ?? null;
+    if (alias && !this.state.pendingComments.some((intent) => intent.viewerAlias === alias)) return;
+    if (this.state.pendingComments.length) {
+      const turn = nextViewerTurn(this.state.pendingComments, this.commentsReady, now, alias);
+      const first = turn[0];
+      if (first) {
+        const candidate = this.commentsReady.get(first.id)!;
+        const awaitingSlot = this.aliasRegistry.all().some((record) => record.alias === first.viewerAlias
+          && record.proxySlot && this.state.actors[record.proxySlot]?.lifecycle === 'inactive');
+        const hasCapacity = Object.values(this.state.actors).filter(isOccupied).length < this.state.population.cap;
+        if (!this.visibleViewer(first.viewerAlias) && awaitingSlot && hasCapacity && now - candidate.batchAt < 2000) return;
+        for (const { id } of turn) this.commentsReady.delete(id);
+        this.serveIntent({ ...first, service: candidate.service }, candidate.direction, turn);
       }
       return;
     }
@@ -1376,7 +1482,6 @@ class Runtime {
         this.logLinkTok('warn', `comment rejected: ${ev.reason}`);
       }
       if (ev.kind === 'comment_accepted') {
-        this.ui.showNotice('Komentar diterima.');
         this.logLinkTok('info', `comment accepted: ${ev.intent.kind}`);
       }
     }

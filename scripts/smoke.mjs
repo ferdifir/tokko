@@ -205,7 +205,7 @@ try {
     const s = window.__livingStore;
     s.setAuto(false);
     s.setShot('wide', true);
-    s.ingestLinkTok({ type: 'comment', username: '@smoke', message: '.. budget 50 ribu buat 3 orang' });
+    s.ingestLinkTok({ type: 'comment', username: '@smoke', message: 'budget 50 ribu buat 3 orang' });
     return true;
   });
   const bundleSeen = await page.waitForFunction(() => {
@@ -310,11 +310,13 @@ try {
   check('Plain viewer question frames their avatar and then the speaking cashier', true);
   await live.waitForSelector('#storeInfo.visible');
   send({ type: 'comment', username: '@burst0', message: 'jam buka?' });
-  for (let i = 0; i < 100; i++) send({ type: 'comment', username: `@queue${i}`, message: '.. brownies keju' });
+  for (let i = 0; i < 100; i++) send({ type: 'comment', username: `@queue${i}`, message: 'brownies keju' });
   await live.waitForFunction(() => window.__livingStore.getState().pendingComments.length === 20);
   const queued = await state();
-  check('M3 service keeps the current answer and queues at most 20 other viewers', queued.active?.sceneId.startsWith('service-')
-    && queued.pendingComments.length === 20 && queued.pendingComments.every((item) => item.topic !== 'hours'));
+  check('M3 service keeps the current answer and retains a follow-up within the 20-comment cap', queued.active?.sceneId.startsWith('service-')
+    && queued.pendingComments.length === 20 && queued.pendingComments.some((item) => item.topic === 'hours'));
+  check('Viewer questions do not show an acknowledgement notice',
+    !(await live.locator('#interactionNotice').textContent())?.includes('Komentar diterima'));
   check('M3 live transport blocks local demo injection', await live.evaluate(() =>
     !window.__livingStore.ingestLinkTok({ type: 'room', count: 999 }).ok));
   await live.waitForFunction(() => document.getElementById('linkDetails').textContent.includes('Koin: 9'));
@@ -345,6 +347,47 @@ try {
     (await live.locator('#pack').textContent()) === 'Mini Pack' && (await live.locator('#price').textContent()).includes('19.000'));
   check('M3 no console or page errors during the LinkTok flow', liveErrors.length === 0, liveErrors.join(' | '));
   await live.close();
+
+  // A full shop can hold a conversation and answer a shared question once.
+  const turns = await browser.newPage({ viewport: { width: 320, height: 648 } });
+  await turns.goto(base);
+  await turns.waitForFunction(() => document.getElementById('load').style.display === 'none');
+  const firstScene = await turns.evaluate(() => {
+    const app = window.__livingStore;
+    app.setQuality('medium');
+    app.setAuto(false);
+    const state = app.getState();
+    app.ingestLinkTok({ type: 'comment', username: '@first', message: 'Alamat toko?' });
+    return Object.values(state.actors).filter((actor) => actor.lifecycle !== 'inactive').length === state.population.cap;
+  });
+  await turns.waitForFunction(() => window.__livingStore.activeShot === 'cashier'
+    && document.getElementById('line')?.textContent.includes('tunjukkan alamat'));
+  const looksAtCamera = await turns.evaluate(() => {
+    const app = window.__livingStore;
+    const actor = app.actors.get('kasir');
+    const camera = app.camera.position;
+    const yaw = Math.atan2(camera.x - actor.g.position.x, camera.z - actor.g.position.z);
+    return Math.abs(actor.faceGoal - yaw) < 0.03 && !document.querySelector('.viewer-label');
+  });
+  check('Full shop answers a viewer without an avatar by looking at the camera', firstScene && looksAtCamera);
+
+  await turns.evaluate(() => {
+    const app = window.__livingStore;
+    for (const [username, message] of [
+      ['@second', 'Jam berapa tutup?'], ['@third', 'Jam buka hari ini?'], ['@first', 'Ada nomor WhatsApp?'],
+    ]) app.ingestLinkTok({ type: 'comment', username, message });
+  });
+  await turns.waitForFunction(() => {
+    const queue = window.__livingStore.getState().pendingComments;
+    return queue.length === 2 && queue.every((comment) => comment.topic === 'hours');
+  }, null, { timeout: 30000 });
+  check('The active viewer follow-up is served before the waiting audience', true);
+  await turns.waitForFunction(() => document.getElementById('line')?.textContent.includes('sama-sama tanya')
+    && window.__livingStore.getState().pendingComments.length === 0, null, { timeout: 30000 });
+  check('Two store-hour questions are consumed by one cashier answer',
+    !(await turns.locator('#interactionNotice').textContent())?.includes('Komentar diterima'));
+  await turns.screenshot({ path: 'evidence/viewer-grouped-hours.png' });
+  await turns.close();
 
   // M4 runs through the shipped operator form and a mock HTTPS gateway.
   const director = await browser.newPage({ viewport: { width: 320, height: 648 } });
@@ -527,7 +570,7 @@ try {
   await commerce.waitForFunction(() => document.getElementById('load').style.display === 'none');
   await commerce.evaluate(() => {
     window.__livingStore.setAuto(false);
-    window.__livingStore.ingestLinkTok({ type: 'comment', username: '@basket_private_fixture', message: '.. tambah mini avocado 2' });
+    window.__livingStore.ingestLinkTok({ type: 'comment', username: '@basket_private_fixture', message: 'tambah mini avocado 2' });
   });
   await commerce.waitForSelector('#commerceCard:not([hidden])');
   const card = commerce.locator('#commerceCard');
@@ -551,7 +594,7 @@ try {
   check('M5 owner price requires explicit operator review',
     (await commerce.locator('#priceReviewStatus').textContent()).includes('Harga ditinjau'));
   await commerce.evaluate(() => window.__livingStore.ingestLinkTok({
-    type: 'comment', username: '@help_fixture', message: '.. checkout',
+    type: 'comment', username: '@help_fixture', message: 'checkout',
   }));
   await commerce.waitForFunction(() => document.getElementById('commerceMessage').textContent.includes('admin toko'));
   check('M5 unverified checkout uses staff guidance with zero CTA displays',
@@ -571,7 +614,7 @@ try {
   commerceSockets.at(-1).send(JSON.stringify({ type: 'status', state: 'connected' }));
   await commerce.waitForFunction(() => !document.getElementById('pinBtn').disabled);
   await commerce.click('#pinBtn');
-  commerceSockets.at(-1).send(JSON.stringify({ type: 'comment', username: '@shop_fixture', message: '.. pesan' }));
+  commerceSockets.at(-1).send(JSON.stringify({ type: 'comment', username: '@shop_fixture', message: 'pesan' }));
   await commerce.waitForFunction(() => document.getElementById('commerceMessage').textContent.includes('fitur belanja LIVE'));
   check('M5 verified native guidance records one display with no checkout action',
     (await commerce.evaluate(() => window.__livingStore.reportAggregate().byName.cta_displayed)) === 1
@@ -616,7 +659,7 @@ try {
   const sendRelease = (event) => releaseSockets.at(-1).send(JSON.stringify(event));
   for (let count = 0; count < 100; count++) sendRelease({ type: 'room', count });
   await release.waitForFunction(() => window.__livingStore.getState().audience.roomCount === 99);
-  for (let i = 0; i < 100; i++) sendRelease({ type: 'comment', username: `@release-${i}`, message: '.. alamat toko?' });
+  for (let i = 0; i < 100; i++) sendRelease({ type: 'comment', username: `@release-${i}`, message: 'alamat toko?' });
   await release.waitForFunction(() => window.__livingStore.diagnostics().throttledComments > 0);
   check('M6 ingress keeps the latest room snapshot and caps the viewer comment queue',
     (await diagnostics()).queuePeak <= 20 && (await diagnostics()).aliases <= 300);

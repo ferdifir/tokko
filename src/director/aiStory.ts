@@ -1,3 +1,4 @@
+import { BROWSE_SPOTS, isOccupied } from '../world/population';
 import { FRAME_LIMITS } from './framing';
 import type { PlanKind, SanitizedIntentKind, ScenePlan, StoreInfoTopic, ValidationContext, WorldState } from '../config/types';
 
@@ -91,9 +92,10 @@ export function buildDirectorInput(
   const population = Object.values(state.actors).filter((actor) => actor.lifecycle !== 'inactive').length;
   const actorIds = ctx.actors.filter((id) => {
     const actor = state.actors[id];
-    return actor && actor.role !== 'viewer_proxy' && state.population.moving?.actorId !== id
+    return actor && state.population.moving?.actorId !== id
       && (actor.lifecycle.startsWith('active') || ctx.enterableActorIds.includes(id));
   });
+  const occupiedSpots = new Set(Object.values(state.actors).filter(isOccupied).map((actor) => actor.waypoint));
   const skus = ctx.catalog.products.filter((product) => product.available !== false).map((product) => product.id);
   const exposureCandidates = [...skus].sort((a, b) =>
     (state.exposure[a]?.lastShownAt ?? -1) - (state.exposure[b]?.lastShownAt ?? -1) || a.localeCompare(b)).slice(0, 8);
@@ -109,6 +111,7 @@ export function buildDirectorInput(
     }),
     capabilities: {
       waypoints: ctx.waypoints,
+      viewerBrowseWaypoints: BROWSE_SPOTS.map((spot) => spot.id).filter((id) => !occupiedSpots.has(id)),
       zones: ctx.zoneIds,
       cameras: ctx.cameraIds,
       framing: { action: 'frame', subject: 'actorId', units: 'degrees and metres, front is azimuth zero', limits: FRAME_LIMITS, durationMs: [800, 5000] },
@@ -125,7 +128,7 @@ export function buildDirectorInput(
     ...(audience ? { audience } : {}),
     direction: audience
       ? 'Write a short social reaction by kasir to this live cue. Use an actor-relative frame, a gesture, and original dialogue when useful.'
-      : 'Stage a new beat using the current cast. Prefer actor-relative framing and vary dialogue, actions, and composition across recent beats.',
+      : 'Stage a new beat using the current cast. Direct active viewer avatars to browse at free viewerBrowseWaypoints with move; viewer proxies never speak. Prefer actor-relative framing and vary dialogue, actions, and composition across recent beats.',
     constraints: { schemaVersion: 2, maxSteps: 8, maxSceneMs: 45_000 },
   };
 }

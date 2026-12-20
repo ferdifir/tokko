@@ -11,6 +11,7 @@ export interface CommentDirection {
 
 export interface ReviewedComment extends CommentDirection {
   decision: CommentDecision;
+  priority?: number;
 }
 
 export interface CommentSignal {
@@ -20,6 +21,11 @@ export interface CommentSignal {
   mentionsProduct: boolean;
   readsAsQuestion: boolean;
   hasWords: boolean;
+  activeConversation?: boolean;
+  onStage?: boolean;
+  waitingSeconds?: number;
+  sameAnswerAs?: number;
+  skuIds?: string[];
 }
 
 export function commentSignal(intent: SanitizedIntent, index: number, catalog: Catalog): CommentSignal {
@@ -49,6 +55,9 @@ export function parseCommentDecisions(value: unknown, count: number): ReviewedCo
       || ordered.has(item.index) || (item.decision !== 'respond' && item.decision !== 'skip')) return null;
     const result: ReviewedComment = { decision: item.decision };
     if (item.decision === 'respond') {
+      if (typeof item.priority === 'number' && Number.isInteger(item.priority) && item.priority >= 0 && item.priority <= 9) {
+        result.priority = item.priority;
+      }
       const frame: unknown = item.frame;
       if (frame && typeof frame === 'object' && !Array.isArray(frame) && isCameraFrame(frame as Record<string, unknown>)) {
         const { azimuth, sweep, elevation, distance, fov } = frame as CameraFrame;

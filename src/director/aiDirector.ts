@@ -7,6 +7,7 @@ export type PlanDecision = { kind: 'valid'; plan: ScenePlan } | { kind: 'invalid
 
 const HOUR = 3_600_000;
 const MIN_INTERVAL = 15_000;
+const REVIEW_INTERVAL = 2500;
 const FAILURE_WINDOW = 120_000;
 const COOLDOWN = 60_000;
 
@@ -21,6 +22,7 @@ export class AiDirector {
   private healthy = false;
   private authFailed = false;
   private reviewSupported = true;
+  private lastReviewAt = -Infinity;
   failedPlans = 0;
 
   constructor(private readonly now = () => performance.now()) {}
@@ -75,7 +77,10 @@ export class AiDirector {
 
   tryReview(comments: CommentSignal[]): Promise<ReviewedComment[] | null> | null {
     const gateway = this.gateway;
-    if (!this.reviewSupported || !gateway?.reviewComments || !this.canRequest()) return null;
+    const now = this.now();
+    if (!this.reviewSupported || !gateway?.reviewComments || this.pending || this.authFailed
+      || now < this.pausedUntil || now - this.lastReviewAt < REVIEW_INTERVAL || this.status().limited) return null;
+    this.lastReviewAt = now;
     const operation = new AbortController();
     this.controller = operation;
     return this.review(gateway, comments, operation);
