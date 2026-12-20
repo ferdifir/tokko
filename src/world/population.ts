@@ -134,9 +134,6 @@ function clamp(v: number, lo: number, hi: number): number {
  */
 export function populationTick(state: WorldState, ctx: PopulationTickContext): PopulationTickResult {
   const events: PopulationEvent[] = [];
-  // Scene participants are preserved until the active plan reaches its safe boundary.
-  if (state.active !== null) return { state, events };
-
   const { store, aliases } = ctx;
   const cfg = store.population;
   const cap = state.population.cap;

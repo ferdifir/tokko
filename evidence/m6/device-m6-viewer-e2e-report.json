@@ -1,0 +1,152 @@
+{
+  "name": "device-m6-viewer-e2e",
+  "startedAt": "2026-12-20T02:18:57.245Z",
+  "stages": [
+    {
+      "at": "2026-12-20T02:19:02.059Z",
+      "stage": "baseline",
+      "ok": true,
+      "build": "http://127.0.0.1:8080/scene/assets/build/index-CWCtPNBT.js",
+      "aiState": "· Lokal",
+      "status": "TOKO VIRTUAL · DEMO",
+      "linkStatus": "Mode demo lokal",
+      "quality": "medium",
+      "cap": 6
+    },
+    {
+      "at": "2026-12-20T02:19:02.451Z",
+      "stage": "mockws-connect",
+      "ok": true,
+      "elapsedMs": 60,
+      "status": "TOKO VIRTUAL · LIVE LINKTOK",
+      "notice": null,
+      "linkStatus": "LinkTok :8080 tersambung"
+    },
+    {
+      "at": "2026-12-20T02:19:17.720Z",
+      "stage": "join-single-hud-welcome",
+      "ok": false,
+      "joinElapsedMs": 13970,
+      "welcomeElapsedMs": 50,
+      "labels": [
+        "@alice"
+      ],
+      "viewerActors": [
+        [
+          "visitor-1",
+          {
+            "role": "viewer_proxy",
+            "lifecycle": "entering",
+            "viewerAlias": "Pengunjung #1"
+          }
+        ]
+      ],
+      "line": "Selamat datang, Kak!",
+      "shotAtWelcome": "wide",
+      "actorCap": 6,
+      "status": "TOKO VIRTUAL · LIVE LINKTOK"
+    },
+    {
+      "at": "2026-12-20T02:20:05.540Z",
+      "stage": "join-burst-filter",
+      "ok": false,
+      "viewerCount": 1,
+      "visibleLabels": [],
+      "allLabelCount": 1,
+      "viewerIds": [
+        "visitor-1"
+      ],
+      "capW": false,
+      "capElapsedMs": 45274,
+      "diag": {
+        "activeActors": 5,
+        "actorCap": 6,
+        "aliases": 21
+      }
+    },
+    {
+      "at": "2026-12-20T02:20:44.323Z",
+      "stage": "plain-comment-closeup-answer",
+      "ok": false,
+      "elapsedMs": 30117,
+      "sawDialogue": true,
+      "sawCashier": true,
+      "shotSequence": [
+        "wide",
+        "dialogue",
+        "cashier",
+        "wide",
+        "cctv",
+        "shelf",
+        "wide",
+        "cashier"
+      ],
+      "storeInfoVisible": false,
+      "storeInfoText": "TUGU MALANG · GENDINGJalan Raya Gending\n50 M Barat Pabrik Sasapas depan Puskesmas Gendingselatan jalan.\nBuka Setiap Hari 08.00–20.30 WIBKONTAK082379790836",
+      "line": "Contoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. Harga referensi per kotak ada di kartu harga.",
+      "caption": "Mbak NaraContoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. Harga referensi per kotak ada di kartu harga.",
+      "notice": null,
+      "pending": 0
+    },
+    {
+      "at": "2026-12-20T02:20:59.299Z",
+      "stage": "ai-review-filter",
+      "ok": false,
+      "aiStateBefore": "· Siap · 0/8",
+      "gatewayRequestCount": 1,
+      "review": [
+        "greeting"
+      ],
+      "signals": [
+        {
+          "index": 0,
+          "kind": "greeting",
+          "mentionsProduct": false,
+          "readsAsQuestion": false,
+          "hasWords": true
+        }
+      ],
+      "signalsOnly": true,
+      "leak": false,
+      "answered": true,
+      "elapsedMs": 527,
+      "line": "Saya bantu tunjukkan alamat dan info tokonya, Kak.",
+      "storeInfoVisible": false,
+      "pending": 0,
+      "sceneRequests": 0,
+      "aiState": "· Aktif · 1/8"
+    },
+    {
+      "at": "2026-12-20T02:21:00.718Z",
+      "stage": "ai-off",
+      "ok": true,
+      "aiState": "· Lokal",
+      "storageKeys": [
+        "tokko.linktok.port"
+      ],
+      "line": "Saya bantu tunjukkan alamat dan info tokonya, Kak."
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "screenshots": [
+    "device-m6-viewer-join-hud.png",
+    "device-m6-viewer-burst-hud.png",
+    "device-m6-viewer-closeup.png",
+    "device-m6-viewer-ai-filter.png"
+  ],
+  "finishedAt": "2026-12-20T02:21:00.757Z",
+  "summary": {
+    "total": 7,
+    "failed": [
+      "join-single-hud-welcome",
+      "join-burst-filter",
+      "plain-comment-closeup-answer",
+      "ai-review-filter"
+    ],
+    "pageErrors": 0,
+    "consoleErrors": 0,
+    "consoleWarnings": 0,
+    "console": []
+  }
+}

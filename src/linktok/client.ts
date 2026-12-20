@@ -3,6 +3,7 @@ import { parseLinkTokEvent, type ParseResult } from './parser';
 type ConnectionState = 'connecting' | 'open' | 'closed';
 
 export interface LinkTokClientCallbacks {
+  onLog?: (level: 'info' | 'warn', message: string) => void;
   onStatus: (text: string) => void;
   onState: (state: ConnectionState, port?: number) => void;
   onEvent: (result: ParseResult) => void;
@@ -107,9 +108,13 @@ export class LinkTokClient {
     socket.onerror = fail;
     socket.onmessage = ({ data }) => {
       if (this.ws !== socket || !opened) return;
-      this.callbacks.onEvent(typeof data === 'string'
-        ? parseLinkTokEvent(data)
-        : { ok: false, kind: 'invalid', reason: 'expected text frame' });
+      if (typeof data === 'string') {
+        this.callbacks.onLog?.('info', `<- ${data.slice(0, 200)}`);
+        this.callbacks.onEvent(parseLinkTokEvent(data));
+      } else {
+        this.callbacks.onLog?.('warn', '<- non-text frame');
+        this.callbacks.onEvent({ ok: false, kind: 'invalid', reason: 'expected text frame' });
+      }
     };
   }
 }

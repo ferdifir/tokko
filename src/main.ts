@@ -29,6 +29,12 @@ import { HttpsSceneGateway } from './director/aiGateway';
 import { buildDirectorInput, DirectorMemory, type AudienceCue } from './director/aiStory';
 import { hasCastTransition, inspectAiPlan, safeFiction, safeRoute, validPropStep } from './director/aiValidation';
 
+function servedByLinkTok(): boolean {
+  const port = Number(location.port);
+  return location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
+    && port >= 8080 && port <= 8089;
+}
+
 class Runtime {
   readonly renderer: StoreRenderer;
   readonly speech: SpeechService;
@@ -215,6 +221,7 @@ class Runtime {
     });
 
     this.linktok = new LinkTokClient({
+      onLog: (level, message) => this.logLinkTok(level, message),
       onStatus: (text) => this.ui.setStatusText(text),
       onState: (state) => {
         this.discardRoom();
@@ -239,8 +246,7 @@ class Runtime {
     this.installWindowHooks();
     this.updateCommerceUi();
     this.ui.setQualityUi(this.adaptiveQuality.preference, this.renderer.quality);
-    if (['127.0.0.1', 'localhost'].includes(location.hostname) && /^808[0-9]$/.test(location.port)
-      && location.pathname.startsWith('/scene/')) this.linktok.start();
+    if (servedByLinkTok()) this.linktok.start();
   }
 
   private initView(): void {
@@ -1261,6 +1267,12 @@ class Runtime {
     );
   }
 
+  private logLinkTok(level: 'info' | 'warn', message: string): void {
+    if (level === 'warn') console.warn(`[linktok] ${message}`);
+    else console.info(`[linktok] ${message}`);
+    this.ui.appendLinkLog(level, message);
+  }
+
   private receiveSocketEvent(result: ParseResult): void {
     if (result.ok && result.event.type === 'room') {
       this.pendingRoom = result;
@@ -1291,9 +1303,13 @@ class Runtime {
   }
 
   private handleLinkTokResult(result: ParseResult): void {
-    if (document.hidden || this.disposed || this.contextLost) return;
+    if (document.hidden || this.disposed || this.contextLost) {
+      this.logLinkTok('info', `ignored (hidden/disposed/contextLost): ${result.ok ? result.event.type : result.reason}`);
+      return;
+    }
     if (!result.ok) {
       this.invalidEvents++;
+      this.logLinkTok('warn', `invalid event: ${result.kind} ${result.reason}`);
       return;
     }
     const event = result.event;
@@ -1301,6 +1317,7 @@ class Runtime {
     if (event.type === 'comment' && !this.commentRate.accept(receivedAt)) {
       this.performanceMonitor.throttledComments++;
       this.rejectedComments++;
+      this.logLinkTok('warn', `comment throttled (rate limit): ${event.message.slice(0, 80)}`);
       return;
     }
     const out = this.dispatch({ type: 'linktok', event, receivedAt });
@@ -1326,8 +1343,14 @@ class Runtime {
       }
     }
     for (const ev of out.events) {
-      if (ev.kind === 'comment_rejected') this.rejectedComments++;
-      if (ev.kind === 'comment_accepted') this.ui.showNotice('Komentar diterima.');
+      if (ev.kind === 'comment_rejected') {
+        this.rejectedComments++;
+        this.logLinkTok('warn', `comment rejected: ${ev.reason}`);
+      }
+      if (ev.kind === 'comment_accepted') {
+        this.ui.showNotice('Komentar diterima.');
+        this.logLinkTok('info', `comment accepted: ${ev.intent.kind}`);
+      }
     }
   }
 

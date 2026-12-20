@@ -58,6 +58,8 @@ export class OperatorUi {
   private readonly aiForm = el<HTMLFormElement>('aiForm');
   private readonly aiOffBtn = el<HTMLButtonElement>('aiOffBtn');
   private readonly linkDetails = el<HTMLDivElement>('linkDetails');
+  private readonly linkLog = el<HTMLPreElement>('linkLog');
+  private readonly linkLogLines: string[] = [];
   private readonly shotLabel = el<HTMLSpanElement>('shotLabel');
   private readonly caption = el<HTMLDivElement>('caption');
   private readonly speakerEl = el<HTMLDivElement>('speaker');
@@ -457,6 +459,14 @@ export class OperatorUi {
 
   setLinkDetails(text: string): void {
     this.linkDetails.textContent = text;
+  }
+
+  appendLinkLog(level: 'info' | 'warn', message: string): void {
+    const stamp = new Date().toLocaleTimeString('id-ID', { hour12: false });
+    this.linkLogLines.push(`${stamp} ${level === 'warn' ? '!' : '-'} ${message}`);
+    if (this.linkLogLines.length > 40) this.linkLogLines.shift();
+    this.linkLog.textContent = this.linkLogLines.join('\n');
+    this.linkLog.scrollTop = this.linkLog.scrollHeight;
   }
 
   setAiError(message: string): void {
