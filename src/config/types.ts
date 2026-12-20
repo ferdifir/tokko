@@ -43,7 +43,6 @@ export interface StoreConfig {
     apiMinIntervalMs: number;
     maxAiCallsPerHour: number;
     maxPendingComments: number;
-    commentPrefix: string;
     showViewerNames: boolean;
     isDemo: boolean;
     ctaVerified: boolean;

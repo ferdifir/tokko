@@ -371,3 +371,10 @@
 - V2 headless dengan `bash /workspace/scratch/tokko/check-browser.sh visual` lulus pada 432×768 dan 390×844, dengan 14 perbandingan shot, tanpa error console atau fetch aset eksternal. Chromium dengan LinkTok dan gateway simulasi menampilkan [sapaan setelah join](evidence/m6-director/live-join-ai-reaction.png) dan [reaksi kasir terhadap like](evidence/m6-director/live-like-ai-reaction.png).
 - Smoke Chromium build akhir lulus 73/73 melalui `bash /workspace/scratch/tokko/check-browser.sh smoke`. Regresi mencakup penyaringan chat, dialog sosial dari AI, pergerakan posisi kamera dalam satu shot, dan lambaian rig kasir sesudah event like. Laporan berada di `/workspace/scratch/tokko/browser.PDoI7Gc1/evidence/smoke-report.json`.
 - Gateway adapter telah diuji dengan provider simulasi. Deployment gateway produksi dan uji Android/TikTok LIVE untuk revisi ini belum dijalankan.
+
+## 2026-12-20 · AI Director langsung aktif via KiosAPI
+
+- `KiosApiGateway` (`src/director/kiosGateway.ts`) memanggil endpoint OpenAI-compatible KiosAPI langsung dari klien dan menormalkan output provider (aksi whitelist, clamp, filter konten, generation, maks 8 langkah/45 dtk) sebelum validasi 3 tahap; `review_comments` juga didukung dengan fallback aturan lokal.
+- `src/main.ts` mengaktifkan AI otomatis saat runtime dibuat dari `import.meta.env` (`.env.local`, tidak di-commit): base URL `https://kiosapi.com/v1/chat/completions`, model `solar-mini-4-5-free`, batas sesi 60. Form manual tetap ada untuk override/mematikan.
+- Logika prefix komentar `..` dihapus dari reducer, tipe `commentPrefix`, `data/store.json`, `public/data/store.json`, dan `docs/05-LINKTOK.md`; komentar diproses apa adanya.
+- Verifikasi: `npm run typecheck` lulus, `npm test` 97/97 lulus, `npm run build` sukses (`index-8_DsNTzr.js`), bundle di-push ke `files/scene/` LinkTok perangkat. Uji ulang AI nyata di perangkat belum dijalankan setelah perubahan ini.

@@ -32,7 +32,7 @@ Field ts optional (ms); receive time used for TTL/deadlines; status has ts optio
 - Each join registers one illustrative viewer character. Up to four characters get slots in join order, subject to the quality tier and fresh positive room count. The population controller makes space by walking an idle fictional customer out when needed. Extra viewers can still comment and receive service. Repeated joins refresh presence without duplicating a character.
 - A HUD shows the admitted viewer's sanitized username during the broadcast. The scene uses a separate ephemeral alias for matchmaking and baskets. Viewer names stay in memory and are excluded from AI requests and reports.
 - A zero room snapshot clears prior join eligibility. Existing viewer characters walk out at a safe boundary. A subsequent join can enter while the aggregate still shows zero. Presence expires after 90 seconds without activity.
-- Plain comments and legacy comments starting with `..` use the same moderation and queue. A one-second heartbeat reviews up to eight candidates at a time. The opt-in AI gateway can choose `respond` or `skip`; local rules decide when a gateway decision is unavailable. Prices and store facts come from local data.
+- Plain comments use the same moderation and queue without any prefix. A one-second heartbeat reviews up to eight candidates at a time. The opt-in AI gateway can choose `respond` or `skip`; local rules decide when a gateway decision is unavailable. Prices and store facts come from local data.
 
 ## Event behavior
 | Event | Action | Limits |
@@ -63,7 +63,7 @@ Presence adapter only submits normalized facts/requests. It never creates mesh o
 
 1. Ekstrak ZIP M3 dan impor `index.html`, `assets/`, dan `data/` sebagai satu build. Buka `/scene/` pada port aktual LinkTok, lalu pilih mode WebSocket di LinkTok.
 2. Ketuk panggung, buka menu **Kamera ☰**, lalu pilih **LinkTok: hubungkan**. Label **LINKTOK** berarti mode koneksi aktif. Label **LIVE LINKTOK** tampil setelah LinkTok mengirim status upstream `connected`. Saat belum ada room yang baru, panel menampilkan **belum diketahui**.
-3. Uji delapan tipe event dari halaman uji LinkTok. Coba room nol dan positif, join berulang, komentar dengan dan tanpa awalan `..`, lalu putuskan dan jalankan ulang server. Panggung tetap berjalan saat sambungan hilang. Jika port berubah dan perlu memuat ulang halaman, buka URL scene pada port baru.
+3. Uji delapan tipe event dari halaman uji LinkTok. Coba room nol dan positif, join berulang, komentar biasa, lalu putuskan dan jalankan ulang server. Panggung tetap berjalan saat sambungan hilang. Jika port berubah dan perlu memuat ulang halaman, buka URL scene pada port baru.
 4. Untuk mengambil alih, pilih **Hentikan panggung** agar adegan, audio, overlay, dan antrean langsung berhenti. **Lanjut scene** mengaktifkan adegan kembali. Suara diaktifkan secara terpisah. Operator juga bisa melewati satu adegan, mengosongkan antrean, atau memilih SKU yang tepat dari katalog. Nama akun tidak ditampilkan.
 5. Mode **DEMO** menyediakan uji komentar lokal saat LinkTok dimatikan. Tombol demo disembunyikan saat mode LinkTok aktif. Rekam bukti portrait, audio, serta skenario reconnect di perangkat sesuai [protokol QA](07-TEST-RELEASE.md).
 

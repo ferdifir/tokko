@@ -26,6 +26,7 @@ import { AiDirector } from './director/aiDirector';
 import { commentSignal, localCommentDecision, type CommentDirection, type ReviewedComment } from './director/commentReview';
 import { AdaptiveQuality, CommentRate, FramePacer, PerformanceMonitor } from './runtime/performance';
 import { HttpsSceneGateway } from './director/aiGateway';
+import { KiosApiGateway } from './director/kiosGateway';
 import { buildDirectorInput, DirectorMemory, type AudienceCue } from './director/aiStory';
 import { hasCastTransition, inspectAiPlan, safeFiction, safeRoute, validPropStep } from './director/aiValidation';
 
@@ -33,6 +34,15 @@ function servedByLinkTok(): boolean {
   const port = Number(location.port);
   return location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
     && port >= 8080 && port <= 8089;
+}
+
+function defaultKiosApiConfig(): { baseUrl: string; apiKey: string; model: string; cap: number } | null {
+  const baseUrl = import.meta.env.VITE_KIOSAPI_BASE_URL?.trim();
+  const apiKey = import.meta.env.VITE_KIOSAPI_KEY?.trim();
+  if (!baseUrl || !apiKey) return null;
+  const model = import.meta.env.VITE_KIOSAPI_MODEL?.trim() || 'solar-mini-4-5-free';
+  const cap = Number(import.meta.env.VITE_AI_SESSION_CAP ?? 60);
+  return { baseUrl, apiKey, model, cap: Number.isInteger(cap) && cap >= 1 && cap <= 60 ? cap : 60 };
 }
 
 class Runtime {
@@ -247,6 +257,8 @@ class Runtime {
     this.updateCommerceUi();
     this.ui.setQualityUi(this.adaptiveQuality.preference, this.renderer.quality);
     if (servedByLinkTok()) this.linktok.start();
+    const kios = defaultKiosApiConfig();
+    if (kios) this.enableDirectAi(kios.baseUrl, kios.apiKey, kios.model, kios.cap);
   }
 
   private initView(): void {
@@ -730,15 +742,31 @@ class Runtime {
     try {
       if (!Number.isInteger(cap) || cap < 1 || cap > 60) throw new Error('invalid limit');
       this.ai.enable(new HttpsSceneGateway(endpoint, token), cap);
-      this.nextAiAt = this.simTime;
-      this.nextDecisionAt = Math.min(this.nextDecisionAt, this.simTime + 2);
-      this.scheduler.nextAt = Math.min(this.scheduler.nextAt, this.simTime);
-      this.updateAiUi();
+      this.primeAiScheduler();
       return true;
     } catch {
       this.ui.setAiError('Periksa URL HTTPS, token sesi dan batas panggilan.');
       return false;
     }
+  }
+
+  private enableDirectAi(baseUrl: string, apiKey: string, model: string, cap: number): boolean {
+    try {
+      if (!Number.isInteger(cap) || cap < 1 || cap > 60) throw new Error('invalid limit');
+      this.ai.enable(new KiosApiGateway(baseUrl, apiKey, model), cap);
+      this.primeAiScheduler();
+      return true;
+    } catch {
+      this.ui.setAiError('Konfigurasi AI default tidak valid.');
+      return false;
+    }
+  }
+
+  private primeAiScheduler(): void {
+    this.nextAiAt = this.simTime;
+    this.nextDecisionAt = Math.min(this.nextDecisionAt, this.simTime + 2);
+    this.scheduler.nextAt = Math.min(this.scheduler.nextAt, this.simTime);
+    this.updateAiUi();
   }
 
   disableAi(): void {

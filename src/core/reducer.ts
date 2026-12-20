@@ -262,13 +262,12 @@ export function reduce(state: WorldState, action: DomainAction, env: ReducerEnv)
       } else if (ev.type === 'comment') {
         const raw = ev.message;
         const trimmed = raw.trim();
-        const prefix = env.store.defaults.commentPrefix;
         next = { ...state, audience: { ...state.audience, lastEventAt: now } };
         if (env.paused) {
           events.push({ kind: 'comment_rejected', reason: 'paused' });
           break;
         }
-        const body = sanitizeComment(trimmed.startsWith(prefix) ? trimmed.slice(prefix.length) : trimmed);
+        const body = sanitizeComment(trimmed);
         if (!body || !isSafeDisplayText(body)) {
           events.push({ kind: 'comment_rejected', reason: 'unsafe or empty' });
           break;

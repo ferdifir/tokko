@@ -578,7 +578,6 @@
     "apiMinIntervalMs": 15000,
     "maxAiCallsPerHour": 60,
     "maxPendingComments": 20,
-    "commentPrefix": "..",
     "showViewerNames": false,
     "isDemo": true,
     "ctaVerified": false,
