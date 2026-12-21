@@ -1,0 +1,16 @@
+{
+  "st": {
+    "ws": "open",
+    "linkStatus": "LinkTok :8080 tersambung",
+    "aiState": "· Aktif · 1/60",
+    "mode": "UNKNOWN",
+    "actors": 6,
+    "simTime": 7
+  },
+  "ev": {
+    "room": null,
+    "roomAgeMs": null,
+    "mode": "UNKNOWN"
+  },
+  "errors": []
+}

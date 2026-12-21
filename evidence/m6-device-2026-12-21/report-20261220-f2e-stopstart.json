@@ -1,0 +1,28 @@
+{
+  "startedAt": "2026-12-20T22:22:14.287Z",
+  "checks": [
+    {
+      "name": "server stop → /scene/ unreachable from host",
+      "ok": false,
+      "detail": "down=false"
+    },
+    {
+      "name": "server restart → /scene/ reachable again",
+      "ok": true,
+      "detail": "up=true"
+    },
+    {
+      "name": "reopened WebView reconnects LinkTok WS automatically",
+      "ok": false,
+      "detail": "null"
+    },
+    {
+      "name": "no page errors surfaced",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "steps": [],
+  "targetsWhileStopped": [],
+  "after": null
+}

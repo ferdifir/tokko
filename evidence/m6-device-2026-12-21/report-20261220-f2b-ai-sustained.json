@@ -1,0 +1,45 @@
+{
+  "summary": {
+    "windowSec": 180,
+    "scenesSeen": 22,
+    "aiScenesExecuted": [
+      "kios-39-senyumlike"
+    ],
+    "aiDirectedLabels": [
+      "social-local-31",
+      "social-local-34",
+      "kios-39-senyumlike"
+    ],
+    "staleWorldStateDiscards": 1,
+    "recentDialogueRepeated": 0,
+    "otherRejections": 0,
+    "aiCallsDuringWindow": 19,
+    "aiEnd": {
+      "enabled": true,
+      "health": "ready",
+      "callsHour": 58,
+      "pausedUntil": null
+    },
+    "queueSamples": {
+      "max": 2,
+      "nonZero": 37,
+      "total": 119
+    },
+    "consoleErrors": 0
+  },
+  "console": [
+    "info: [linktok] comment accepted: product_detail",
+    "info: [linktok] comment accepted: product_detail",
+    "info: [linktok] comment accepted: product_detail",
+    "info: [linktok] comment accepted: product_detail",
+    "info: [linktok] comment accepted: product_detail",
+    "info: [linktok] comment accepted: product_detail",
+    "info: [linktok] comment accepted: product_detail",
+    "info: [linktok] comment accepted: product_detail",
+    "info: [linktok] comment accepted: product_detail",
+    "warning: [director] AI plan discarded (stale world state)",
+    "info: [linktok] comment accepted: product_detail",
+    "info: [linktok] comment accepted: product_detail",
+    "info: [linktok] comment accepted: product_detail"
+  ]
+}

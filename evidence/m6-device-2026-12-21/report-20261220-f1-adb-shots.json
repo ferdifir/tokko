@@ -1,0 +1,77 @@
+{
+  "results": [
+    {
+      "id": "wide",
+      "shotLabel": "CAM 01 · WIDE",
+      "shot": "wide",
+      "calls": 373,
+      "triangles": 127796,
+      "caption": "MBAK NARA\nContoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. H",
+      "file": "/home/ferdifir/develop/loker/live/tokko/.tmp-test/out/f1-adb-wide.png"
+    },
+    {
+      "id": "cctv",
+      "shotLabel": "CAM 02 · CCTV",
+      "shot": "cctv",
+      "calls": 224,
+      "triangles": 67008,
+      "caption": "MBAK NARA\nContoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. H",
+      "file": "/home/ferdifir/develop/loker/live/tokko/.tmp-test/out/f1-adb-cctv.png"
+    },
+    {
+      "id": "cashier",
+      "shotLabel": "CAM 03 · KASIR",
+      "shot": "cashier",
+      "calls": 81,
+      "triangles": 39256,
+      "caption": "MBAK NARA\nContoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. H",
+      "file": "/home/ferdifir/develop/loker/live/tokko/.tmp-test/out/f1-adb-cashier.png"
+    },
+    {
+      "id": "shelf",
+      "shotLabel": "CAM 04 · ETALASE",
+      "shot": "shelf",
+      "calls": 33,
+      "triangles": 9784,
+      "caption": "MBAK NARA\nContoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. H",
+      "file": "/home/ferdifir/develop/loker/live/tokko/.tmp-test/out/f1-adb-shelf.png"
+    },
+    {
+      "id": "door",
+      "shotLabel": "CAM 05 · PINTU",
+      "shot": "door",
+      "calls": 212,
+      "triangles": 67612,
+      "caption": "MBAK NARA\nContoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. H",
+      "file": "/home/ferdifir/develop/loker/live/tokko/.tmp-test/out/f1-adb-door.png"
+    },
+    {
+      "id": "storage",
+      "shotLabel": "CAM 06 · GUDANG",
+      "shot": "storage",
+      "calls": 80,
+      "triangles": 13196,
+      "caption": "MBAK NARA\nContoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. H",
+      "file": "/home/ferdifir/develop/loker/live/tokko/.tmp-test/out/f1-adb-storage.png"
+    },
+    {
+      "id": "product",
+      "shotLabel": "CAM 07 · PRODUK",
+      "shot": "product",
+      "calls": 50,
+      "triangles": 31304,
+      "caption": "MBAK NARA\nContoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. H",
+      "file": "/home/ferdifir/develop/loker/live/tokko/.tmp-test/out/f1-adb-product.png"
+    },
+    {
+      "id": "dialogue",
+      "shotLabel": "CAM 08 · DIALOG",
+      "shot": "dialogue",
+      "calls": 91,
+      "triangles": 41572,
+      "caption": "MBAK NARA\nContoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. H",
+      "file": "/home/ferdifir/develop/loker/live/tokko/.tmp-test/out/f1-adb-dialogue.png"
+    }
+  ],
+  "errors": []
+}

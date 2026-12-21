@@ -1,0 +1,65 @@
+{
+  "startedAt": "2026-12-21T03:39:40.554Z",
+  "checks": [
+    {
+      "name": "like → kasir pose wave within 90s",
+      "ok": true,
+      "detail": "{\"t\":6,\"pose\":\"wave\",\"poseUntil\":6.6,\"active\":\"kios-1-bagikan-salam\",\"shot\":\"dialogue\",\"ai\":2,\"queue\":1,\"mode\":\"SERVE\"}"
+    },
+    {
+      "name": "gift → kasir pose nod within 90s",
+      "ok": true,
+      "detail": "{\"t\":16.9,\"pose\":\"nod\",\"poseUntil\":18.7,\"active\":\"social-local-3\",\"shot\":\"dialogue\",\"ai\":4,\"queue\":0,\"mode\":\"OBSERVE\"}"
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "timeline": [
+    {
+      "t": 4.2,
+      "pose": "idle",
+      "poseUntil": 0,
+      "active": "kios-1-bagikan-salam",
+      "shot": "dialogue",
+      "ai": 2,
+      "queue": 1,
+      "mode": "SERVE",
+      "ms": 52
+    },
+    {
+      "t": 6,
+      "pose": "wave",
+      "poseUntil": 6.6,
+      "active": "kios-1-bagikan-salam",
+      "shot": "dialogue",
+      "ai": 2,
+      "queue": 1,
+      "mode": "SERVE",
+      "ms": 1769
+    }
+  ],
+  "waveHit": {
+    "t": 6,
+    "pose": "wave",
+    "poseUntil": 6.6,
+    "active": "kios-1-bagikan-salam",
+    "shot": "dialogue",
+    "ai": 2,
+    "queue": 1,
+    "mode": "SERVE"
+  },
+  "nodHit": {
+    "t": 16.9,
+    "pose": "nod",
+    "poseUntil": 18.7,
+    "active": "social-local-3",
+    "shot": "dialogue",
+    "ai": 4,
+    "queue": 0,
+    "mode": "OBSERVE"
+  },
+  "consoleErrors": []
+}

@@ -1,0 +1,53 @@
+{
+  "startedAt": "2026-12-20T22:19:10.240Z",
+  "checks": [
+    {
+      "name": "tap stage reveals operator controls",
+      "ok": true,
+      "detail": "{\"cls\":\"\",\"visible\":true}"
+    },
+    {
+      "name": "gift → audience pulse on stage",
+      "ok": true,
+      "detail": "{\"text\":\"🎁\",\"op\":\"0.735315\",\"visible\":true,\"cls\":\"\"}"
+    },
+    {
+      "name": "follow → interaction notice shown",
+      "ok": false,
+      "detail": "null"
+    },
+    {
+      "name": "pause button → mode PAUSED",
+      "ok": true,
+      "detail": "mode=PAUSED"
+    },
+    {
+      "name": "sim clock frozen while paused",
+      "ok": true,
+      "detail": "811.94 → 811.94"
+    },
+    {
+      "name": "pause button label toggles to \"Lanjut scene\"",
+      "ok": true,
+      "detail": "Lanjut scene"
+    },
+    {
+      "name": "resume → mode not PAUSED and label back",
+      "ok": true,
+      "detail": "mode=SERVE label=Jeda scene"
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "giftPulse": {
+    "text": "🎁",
+    "op": "0.735315",
+    "visible": true,
+    "cls": ""
+  },
+  "notice": null,
+  "consoleErrors": []
+}

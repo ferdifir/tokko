@@ -1,0 +1,55 @@
+{
+  "startedAt": "2026-12-20T22:05:42.122Z",
+  "checks": [
+    {
+      "name": "reload → AI Director active again (fresh cap)",
+      "ok": true,
+      "detail": "{\"enabled\":true,\"health\":\"unknown\",\"callsHour\":0,\"pausedUntil\":null}"
+    },
+    {
+      "name": "AI gateway calls made (callsHour increased or cap reached)",
+      "ok": true,
+      "detail": "{\"enabled\":true,\"health\":\"ready\",\"callsHour\":23,\"pausedUntil\":null}"
+    },
+    {
+      "name": "an AI-sourced scene ran on device",
+      "ok": false,
+      "detail": "{\"id\":\"promo-local-15\"}"
+    },
+    {
+      "name": "no console errors during AI beat",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "aiScene": null,
+  "after": {
+    "ai": {
+      "enabled": true,
+      "health": "ready",
+      "callsHour": 23,
+      "pausedUntil": null
+    },
+    "aiState": "· Aktif · 23/60",
+    "active": {
+      "id": "promo-local-15"
+    }
+  },
+  "consoleErrors": [],
+  "seenScenes": [
+    "promo-local-2",
+    "social-local-3",
+    "social-local-4",
+    "social-local-5",
+    "social-local-6",
+    "social-local-7",
+    "social-local-8",
+    "social-local-9",
+    "social-local-10",
+    "social-local-11",
+    "social-local-12",
+    "social-local-13",
+    "social-local-14",
+    "promo-local-15"
+  ]
+}

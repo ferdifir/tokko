@@ -1,0 +1,88 @@
+{
+  "startedAt": "2026-12-20T22:16:56.012Z",
+  "checks": [
+    {
+      "name": "like → like pulse element appears",
+      "ok": true,
+      "detail": "{\"kasir\":{\"action\":\"idle\",\"lifecycle\":\"active_task\"},\"pulse\":{\"display\":\"block\",\"opacity\":\"0.688838\",\"visible\":true},\"notice\":\"Terima kasih sudah mendukung toko virtual.\",\"active\":null}"
+    },
+    {
+      "name": "gift → interaction notice mentions gift/coins",
+      "ok": false,
+      "detail": "null"
+    },
+    {
+      "name": "pause → mode PAUSED",
+      "ok": false,
+      "detail": "mode=OBSERVE"
+    },
+    {
+      "name": "sim clock frozen while paused",
+      "ok": false,
+      "detail": "717.33 → 719.34"
+    },
+    {
+      "name": "resume → mode not PAUSED",
+      "ok": true,
+      "detail": "mode=OBSERVE"
+    },
+    {
+      "name": "takeover → clean stage, PAUSED, AI off",
+      "ok": true,
+      "detail": "{\"bodyClass\":\"clean\",\"mode\":\"PAUSED\",\"caption\":\"MBAK NARA\\nHalo Kak! Selamat datang di Tugu Malang. Mau lihat Mini Pack, Regular Pack, atau Bakpia Bakar? Harga masih referensi pricelist, belum konfirmasi pemilik.\",\"ai\":{\"enabled\":false,\"health\":\"unknown\",\"callsHour\":60,\"pausedUntil\":null}}"
+    },
+    {
+      "name": "panic → stage stopped and AI disabled",
+      "ok": true,
+      "detail": "{\"mode\":\"PAUSED\",\"ai\":{\"enabled\":false,\"health\":\"unknown\",\"callsHour\":60,\"pausedUntil\":null},\"caption\":\"MBAK NARA\\nHalo Kak! Selamat datang di Tugu Malang. Mau lihat Mini Pack, Regular Pack, atau Bakpia Bakar? Harga masih referensi pricelist, belum konfirmasi pemilik.\",\"bodyClass\":\"clean\",\"paused\":\"PAUSED\"}"
+    },
+    {
+      "name": "no console errors through operator controls",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "like": {
+    "pulseSeen": {
+      "kasir": {
+        "action": "idle",
+        "lifecycle": "active_task"
+      },
+      "pulse": {
+        "display": "block",
+        "opacity": "0.688838",
+        "visible": true
+      },
+      "notice": "Terima kasih sudah mendukung toko virtual.",
+      "active": null
+    },
+    "kasirAction": null
+  },
+  "gift": {
+    "giftNotice": null
+  },
+  "takeover": {
+    "bodyClass": "clean",
+    "mode": "PAUSED",
+    "caption": "MBAK NARA\nHalo Kak! Selamat datang di Tugu Malang. Mau lihat Mini Pack, Regular Pack, atau Bakpia Bakar? Harga masih referensi pricelist, belum konfirmasi pemilik.",
+    "ai": {
+      "enabled": false,
+      "health": "unknown",
+      "callsHour": 60,
+      "pausedUntil": null
+    }
+  },
+  "panic": {
+    "mode": "PAUSED",
+    "ai": {
+      "enabled": false,
+      "health": "unknown",
+      "callsHour": 60,
+      "pausedUntil": null
+    },
+    "caption": "MBAK NARA\nHalo Kak! Selamat datang di Tugu Malang. Mau lihat Mini Pack, Regular Pack, atau Bakpia Bakar? Harga masih referensi pricelist, belum konfirmasi pemilik.",
+    "bodyClass": "clean",
+    "paused": "PAUSED"
+  },
+  "consoleErrors": []
+}

@@ -1,0 +1,323 @@
+{
+  "startedAt": "2026-12-20T21:51:40.334Z",
+  "baseline": {
+    "ok": true,
+    "build": "http://127.0.0.1:8080/scene/assets/build/index-CBlM7aRo.js",
+    "vw": 360,
+    "vh": 820,
+    "dpr": 2,
+    "canvas": {
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 820
+    },
+    "buffer": {
+      "w": 450,
+      "h": 1025
+    },
+    "simTimeMs": 71453.29999999714,
+    "mode": "OBSERVE",
+    "ws": "open",
+    "upstream": "unknown",
+    "room": null,
+    "roomAgeMs": null,
+    "active": {
+      "step": 0
+    },
+    "queue": 0,
+    "actors": [
+      {
+        "role": "cashier",
+        "lifecycle": "active_task",
+        "gen": 1
+      },
+      {
+        "role": "sales_assistant",
+        "lifecycle": "active_task",
+        "gen": 1
+      },
+      {
+        "role": "fictional_manager",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "active_browse",
+        "gen": 2
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "entering",
+        "gen": 2
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 2
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 2
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "fictional_delivery",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "inactive",
+        "gen": 1
+      }
+    ],
+    "actorCount": 4,
+    "cap": 6,
+    "quality": "medium",
+    "ai": {
+      "enabled": true,
+      "health": "ready",
+      "callsHour": 11,
+      "pausedUntil": null
+    },
+    "shot": "product",
+    "stats": {
+      "frame": 2136,
+      "calls": 50,
+      "triangles": 31304,
+      "points": 0,
+      "lines": 0
+    },
+    "exposureCount": 0,
+    "reportAgg": {
+      "events": 0,
+      "byName": {},
+      "exposuresBySku": {},
+      "sessions": [
+        "session-mxwdqq7n-exxmwq"
+      ],
+      "note": "cta_displayed is a display event only; no clicks/orders/GMV derived."
+    },
+    "caption": "MBAK NARA\nContoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. Harga referensi per kotak ada di kartu harga.",
+    "captionVisible": true,
+    "productName": "",
+    "productPrice": "",
+    "productVisible": false,
+    "infoVisible": false,
+    "linkStatus": "LinkTok :8080 tersambung",
+    "aiState": "· Aktif · 11/60",
+    "qualityBtn": "Grafis: Otomatis (Sedang)",
+    "shotLabel": "CAM 07 · PRODUK",
+    "status": "TOKO VIRTUAL · LINKTOK",
+    "bodyClass": "",
+    "visibility": "visible",
+    "storage": [
+      "tokko.linktok.port"
+    ]
+  },
+  "fps": {
+    "frames": 297,
+    "ms": 5015,
+    "fps": 59.2
+  },
+  "renderer": {
+    "gpu": "Mali-G52 MC2",
+    "vendor": "ARM",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "textures": 27,
+    "geometries": 174,
+    "programs": 14
+  },
+  "timings": {
+    "domContentLoaded": 677,
+    "load": 679,
+    "resources": 17,
+    "external": [
+      "https://kiosapi.com/v1/chat/completions",
+      "https://kiosapi.com/v1/chat/completions",
+      "https://kiosapi.com/v1/chat/completions",
+      "https://kiosapi.com/v1/chat/completions",
+      "https://kiosapi.com/v1/chat/completions",
+      "https://kiosapi.com/v1/chat/completions",
+      "https://kiosapi.com/v1/chat/completions",
+      "https://kiosapi.com/v1/chat/completions",
+      "https://kiosapi.com/v1/chat/completions",
+      "https://kiosapi.com/v1/chat/completions",
+      "https://kiosapi.com/v1/chat/completions"
+    ]
+  },
+  "snapshotAfter": {
+    "ok": true,
+    "build": "http://127.0.0.1:8080/scene/assets/build/index-CBlM7aRo.js",
+    "vw": 360,
+    "vh": 820,
+    "dpr": 2,
+    "canvas": {
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 820
+    },
+    "buffer": {
+      "w": 450,
+      "h": 1025
+    },
+    "simTimeMs": 76918.19999999678,
+    "mode": "OBSERVE",
+    "ws": "open",
+    "upstream": "unknown",
+    "room": null,
+    "roomAgeMs": null,
+    "active": {
+      "step": 0
+    },
+    "queue": 0,
+    "actors": [
+      {
+        "role": "cashier",
+        "lifecycle": "active_task",
+        "gen": 1
+      },
+      {
+        "role": "sales_assistant",
+        "lifecycle": "active_task",
+        "gen": 1
+      },
+      {
+        "role": "fictional_manager",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "active_browse",
+        "gen": 2
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "active_browse",
+        "gen": 2
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 2
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 2
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "fictional_delivery",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "inactive",
+        "gen": 1
+      }
+    ],
+    "actorCount": 4,
+    "cap": 6,
+    "quality": "medium",
+    "ai": {
+      "enabled": true,
+      "health": "ready",
+      "callsHour": 12,
+      "pausedUntil": null
+    },
+    "shot": "product",
+    "stats": {
+      "frame": 2299,
+      "calls": 50,
+      "triangles": 31304,
+      "points": 0,
+      "lines": 0
+    },
+    "exposureCount": 0,
+    "reportAgg": {
+      "events": 1,
+      "byName": {
+        "product_exposure_started": 1
+      },
+      "exposuresBySku": {},
+      "sessions": [
+        "session-mxwdqq7n-exxmwq"
+      ],
+      "note": "cta_displayed is a display event only; no clicks/orders/GMV derived."
+    },
+    "caption": "MBAK NARA\nContoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. Harga referensi per kotak ada di kartu harga.",
+    "captionVisible": true,
+    "productName": "Avocado",
+    "productPrice": "Rp 19.000",
+    "productVisible": false,
+    "infoVisible": false,
+    "linkStatus": "LinkTok :8080 tersambung",
+    "aiState": "· Menyiapkan adegan · 12/60",
+    "qualityBtn": "Grafis: Otomatis (Sedang)",
+    "shotLabel": "CAM 07 · PRODUK",
+    "status": "TOKO VIRTUAL · LINKTOK",
+    "bodyClass": "",
+    "visibility": "visible",
+    "storage": [
+      "tokko.linktok.port"
+    ]
+  },
+  "consoleErrors": [],
+  "consoleCount": 3,
+  "requestsCount": 2
+}

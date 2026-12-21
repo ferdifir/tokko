@@ -1,0 +1,36 @@
+{
+  "startedAt": "2026-12-20T22:20:19.175Z",
+  "checks": [
+    {
+      "name": "WebView backgrounded → rAF frozen (frames stop) or visibility hidden",
+      "ok": true,
+      "detail": "{\"vis\":\"visible\",\"dFrames\":28}"
+    },
+    {
+      "name": "after resume → frames advance again",
+      "ok": true,
+      "detail": "{\"ws\":\"open\",\"vis\":\"visible\",\"frames\":25991,\"reconnects\":0,\"simTime\":869}"
+    }
+  ],
+  "background": {
+    "before": {
+      "ws": "open",
+      "vis": "visible",
+      "frames": 25891,
+      "reconnects": 0
+    },
+    "during": {
+      "ws": "open",
+      "vis": "visible",
+      "frames": 25919,
+      "simTime": 866
+    },
+    "after": {
+      "ws": "open",
+      "vis": "visible",
+      "frames": 25991,
+      "reconnects": 0,
+      "simTime": 869
+    }
+  }
+}

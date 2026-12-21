@@ -1,0 +1,182 @@
+{
+  "startedAt": "2026-12-20T23:07:33.938Z",
+  "checks": [
+    {
+      "name": "\"tambah brownies keju 2\" → pack prompt or basket reply",
+      "ok": true,
+      "detail": "title=\"Keranjang simulasi · belum ada pesanan\" msg=\"Pilih kemasan yang tepat: Brownies Keju Mini Pack / Brownies Keju Regular Pack.\""
+    },
+    {
+      "name": "\"tambah mini brownies keju 1\" → item added",
+      "ok": true,
+      "detail": "title=\"Keranjang simulasi · belum ada pesanan\" msg=\"Produk ditambahkan ke keranjang simulasi.\" items=\"1 × Brownies Keju Mini Pack · Rp 22.000\""
+    },
+    {
+      "name": "\"keranjang\" → basket summary shown",
+      "ok": true,
+      "detail": "title=\"Keranjang simulasi · belum ada pesanan\" msg=\"Produk ditambahkan ke keranjang simulasi.\" items=\"\" sub=\"Subtotal referensi Rp 22.000\""
+    },
+    {
+      "name": "basket lists Mini Brownies Keju with subtotal",
+      "ok": false,
+      "detail": "items=\"\" sub=\"Subtotal referensi Rp 22.000\""
+    },
+    {
+      "name": "\"hapus mini brownies keju\" → basket updated",
+      "ok": false,
+      "detail": "title=\"Keranjang simulasi · belum ada pesanan\" msg=\"Keranjang simulasi kosong.\""
+    },
+    {
+      "name": "\"reset keranjang\" → basket cleared",
+      "ok": true,
+      "detail": "title=\"Keranjang simulasi · belum ada pesanan\" msg=\"Keranjang simulasi dikosongkan.\""
+    },
+    {
+      "name": "\"checkout\" → gated reply",
+      "ok": true,
+      "detail": "title=\"Cara pemesanan\" msg=\"Untuk cara pemesanan, silakan tanyakan kepada admin toko.\""
+    },
+    {
+      "name": "report: cart_draft present, no order/GMV keys",
+      "ok": true,
+      "detail": "{\"service_ack\":91,\"service_completed\":88,\"product_exposure_started\":22,\"product_exposed\":22,\"offer_resolved\":2,\"cart_draft\":10}"
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "steps": [
+    {
+      "message": "Pilih kemasan yang tepat: Brownies Keju Mini Pack / Brownies Keju Regular Pack.",
+      "ms": 12338,
+      "cardHidden": false,
+      "title": "Keranjang simulasi · belum ada pesanan",
+      "items": "",
+      "subtotal": "Subtotal referensi Rp 0",
+      "laKind": "social",
+      "laSpeech": "Terima kasih, Kak! Senang bisa nemenin lihat oleh-oleh khas Malang. Kalau mau tanya harga, tinggal sebut nama produknya.",
+      "queue": 1,
+      "active": "service-local-231",
+      "cart": 7
+    },
+    {
+      "message": "Produk ditambahkan ke keranjang simulasi.",
+      "ms": 20986,
+      "cardHidden": false,
+      "title": "Keranjang simulasi · belum ada pesanan",
+      "items": "1 × Brownies Keju Mini Pack · Rp 22.000",
+      "subtotal": "Subtotal referensi Rp 22.000",
+      "laKind": "greeting",
+      "laSpeech": "Halo Kak! Selamat datang di Tugu Malang. Mau lihat Mini Pack, Regular Pack, atau Bakpia Bakar? Harga masih referensi pricelist, belum konfirmasi pemilik.",
+      "queue": 0,
+      "active": "service-local-234",
+      "cart": 8
+    },
+    {
+      "message": "Produk ditambahkan ke keranjang simulasi.",
+      "ms": 6868,
+      "cardHidden": true,
+      "title": "Keranjang simulasi · belum ada pesanan",
+      "items": "",
+      "subtotal": "Subtotal referensi Rp 22.000",
+      "laKind": "greeting",
+      "laSpeech": "Halo Kak! Selamat datang di Tugu Malang. Mau lihat Mini Pack, Regular Pack, atau Bakpia Bakar? Harga masih referensi pricelist, belum konfirmasi pemilik.",
+      "queue": 2,
+      "active": null,
+      "cart": 8
+    },
+    {
+      "message": "Keranjang simulasi kosong.",
+      "ms": 1264,
+      "cardHidden": false,
+      "title": "Keranjang simulasi · belum ada pesanan",
+      "items": "",
+      "subtotal": "Subtotal referensi Rp 0",
+      "laKind": "greeting",
+      "laSpeech": "Halo Kak! Selamat datang di Tugu Malang. Mau lihat Mini Pack, Regular Pack, atau Bakpia Bakar? Harga masih referensi pricelist, belum konfirmasi pemilik.",
+      "queue": 0,
+      "active": "service-local-235",
+      "cart": 9
+    },
+    {
+      "message": "Keranjang simulasi dikosongkan.",
+      "ms": 7405,
+      "cardHidden": false,
+      "title": "Keranjang simulasi · belum ada pesanan",
+      "items": "",
+      "subtotal": "Subtotal referensi Rp 0",
+      "laKind": "greeting",
+      "laSpeech": "Halo Kak! Selamat datang di Tugu Malang. Mau lihat Mini Pack, Regular Pack, atau Bakpia Bakar? Harga masih referensi pricelist, belum konfirmasi pemilik.",
+      "queue": 0,
+      "active": "service-local-236",
+      "cart": 10
+    },
+    {
+      "message": "Untuk cara pemesanan, silakan tanyakan kepada admin toko.",
+      "ms": 6817,
+      "cardHidden": false,
+      "title": "Cara pemesanan",
+      "items": "",
+      "subtotal": "",
+      "laKind": "greeting",
+      "laSpeech": "Halo Kak! Selamat datang di Tugu Malang. Mau lihat Mini Pack, Regular Pack, atau Bakpia Bakar? Harga masih referensi pricelist, belum konfirmasi pemilik.",
+      "queue": 0,
+      "active": "service-local-237",
+      "cart": 10
+    }
+  ],
+  "aggregate": {
+    "events": 235,
+    "byName": {
+      "service_ack": 91,
+      "service_completed": 88,
+      "product_exposure_started": 22,
+      "product_exposed": 22,
+      "offer_resolved": 2,
+      "cart_draft": 10
+    },
+    "exposuresBySku": {
+      "mini-avocado": 2,
+      "regular-avocado": 2,
+      "regular-cokelat-pistachio": 1,
+      "mini-talas-keju": 1,
+      "regular-brownies-susu": 1,
+      "regular-ting-ting-kacang": 1,
+      "mini-brownies-keju": 2,
+      "regular-brownies-keju": 2,
+      "regular-talas-keju": 1,
+      "mini-brownies-coklat": 1,
+      "mini-brownies-susu": 1,
+      "regular-choco-marble": 1,
+      "regular-apel-malang": 1,
+      "mini-brownies-tiramisu": 1,
+      "mini-apel-malang": 1,
+      "mini-ting-ting-kacang": 1,
+      "regular-brownies-tiramisu": 1,
+      "bakpia-coklat": 1,
+      "bakpia-keju": 1,
+      "regular-durian": 1,
+      "regular-pink-lava": 1,
+      "bakpia-susu-vanila": 1,
+      "bakpia-kacang-hijau": 1,
+      "mini-durian": 1,
+      "mini-black-forest": 1,
+      "mini-original-brownies": 1,
+      "mini-choco-pandan": 1,
+      "bakpia-ubi-ungu": 1,
+      "regular-original-brownies": 1,
+      "regular-brownies-coklat": 1,
+      "regular-black-forest": 1,
+      "bakpia-special-edition": 1,
+      "bakpia-apel-malang": 1,
+      "bakpia-klepon": 1
+    },
+    "sessions": [
+      "session-mxwfjdfm-vaz5ko"
+    ],
+    "note": "cta_displayed is a display event only; no clicks/orders/GMV derived."
+  },
+  "consoleErrors": []
+}

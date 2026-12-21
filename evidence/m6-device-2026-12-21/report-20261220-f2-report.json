@@ -1,0 +1,270 @@
+{
+  "startedAt": "2026-12-20T21:57:54.908Z",
+  "steps": [],
+  "checks": [
+    {
+      "name": "room event → positive room count observed, mode OBSERVE",
+      "ok": false,
+      "detail": "mode=SERVE room=68"
+    },
+    {
+      "name": "join event accepted (actor count stays bounded)",
+      "ok": true,
+      "detail": "actors=5 cap=6"
+    },
+    {
+      "name": "like/gift/follow/share accepted without console error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "comment \"jam buka?\" answered with store hours",
+      "ok": true,
+      "detail": "MBAK NARA\nBuat yang tadi tanya, Buka Setiap Hari 08.00–20.30 WIB, Kak."
+    },
+    {
+      "name": "store info card shown with exact data",
+      "ok": true,
+      "detail": "TUGU MALANG · GENDING Jalan Raya Gending 50 M Barat Pabrik Sasa pas depan Puskesmas Gending selatan jalan. Buka Setiap Hari 08.00–20.30 WIB KONTAK 082379790836"
+    },
+    {
+      "name": "product card shown for budget 50 ribu brownies keju",
+      "ok": true,
+      "detail": "{\"name\":\"Talas Keju\",\"pack\":\"REGULAR PACK\",\"price\":\"Rp 42.000\",\"total\":\"\",\"more\":\"\",\"caption\":\"MBAK NARA Buat yang tadi tanya, Buka Setiap Hari 08.00–20.30 WIB, Kak.\",\"imgSrc\":\"http://127.0.0.1:8080/scene/assets/products/regular-talas-keju.webp\",\"shot\":\"cashier\"}"
+    },
+    {
+      "name": "offer within the 50k budget (mini 2× 44k or regular 42k)",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "speech caption has no price notation",
+      "ok": true,
+      "detail": "MBAK NARA Buat yang tadi tanya, Buka Setiap Hari 08.00–20.30 WIB, Kak."
+    }
+  ],
+  "baseline": {
+    "ok": true,
+    "build": "http://127.0.0.1:8080/scene/assets/build/index-CBlM7aRo.js",
+    "vw": 360,
+    "vh": 820,
+    "dpr": 2,
+    "canvas": {
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 820
+    },
+    "buffer": {
+      "w": 450,
+      "h": 1025
+    },
+    "simTimeMs": 415672.2999999743,
+    "mode": "SERVE",
+    "ws": "open",
+    "upstream": "unknown",
+    "room": null,
+    "roomAgeMs": null,
+    "active": null,
+    "queue": 1,
+    "actors": [
+      {
+        "role": "cashier",
+        "lifecycle": "active_task",
+        "gen": 1
+      },
+      {
+        "role": "sales_assistant",
+        "lifecycle": "active_task",
+        "gen": 1
+      },
+      {
+        "role": "fictional_manager",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "leaving",
+        "gen": 6
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 6
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 3
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 2
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "fictional_customer",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "fictional_delivery",
+        "lifecycle": "inactive",
+        "gen": 1
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "active_browse",
+        "gen": 2
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "inactive",
+        "gen": 3
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "active_browse",
+        "gen": 1
+      },
+      {
+        "role": "viewer_proxy",
+        "lifecycle": "inactive",
+        "gen": 1
+      }
+    ],
+    "actorCount": 5,
+    "cap": 6,
+    "quality": "medium",
+    "ai": {
+      "enabled": true,
+      "health": "ready",
+      "callsHour": 53,
+      "pausedUntil": null
+    },
+    "shot": "wide",
+    "stats": {
+      "frame": 12439,
+      "calls": 441,
+      "triangles": 187724,
+      "points": 0,
+      "lines": 0
+    },
+    "exposureCount": 8,
+    "reportAgg": {
+      "events": 41,
+      "byName": {
+        "product_exposure_started": 7,
+        "product_exposed": 7,
+        "service_ack": 9,
+        "service_completed": 9,
+        "offer_resolved": 9
+      },
+      "exposuresBySku": {
+        "mini-avocado": 1,
+        "regular-avocado": 1,
+        "regular-cokelat-pistachio": 1,
+        "mini-talas-keju": 1,
+        "mini-brownies-keju": 6,
+        "regular-brownies-susu": 1,
+        "regular-ting-ting-kacang": 1,
+        "regular-talas-keju": 1
+      },
+      "sessions": [
+        "session-mxwdqq7n-exxmwq"
+      ],
+      "note": "cta_displayed is a display event only; no clicks/orders/GMV derived."
+    },
+    "caption": "MBAK NARA\nContohnya Talas Keju, Regular Pack. Harga referensinya ada di kartu produk.",
+    "captionVisible": true,
+    "productName": "Talas Keju",
+    "productPrice": "Rp 42.000",
+    "productPack": "REGULAR PACK",
+    "productTotal": "",
+    "productVisible": true,
+    "infoVisible": true,
+    "linkStatus": "LinkTok :8080 tersambung",
+    "aiState": "· Aktif · 53/60",
+    "qualityBtn": "Grafis: Otomatis (Sedang)",
+    "shotLabel": "CAM 01 · WIDE",
+    "status": "TOKO VIRTUAL · LINKTOK",
+    "bodyClass": "",
+    "visibility": "visible",
+    "storage": [
+      "tokko.linktok.port"
+    ]
+  },
+  "likeAgg": {
+    "beforeLike": {
+      "events": 41,
+      "byName": {
+        "product_exposure_started": 7,
+        "product_exposed": 7,
+        "service_ack": 9,
+        "service_completed": 9,
+        "offer_resolved": 9
+      },
+      "exposuresBySku": {
+        "mini-avocado": 1,
+        "regular-avocado": 1,
+        "regular-cokelat-pistachio": 1,
+        "mini-talas-keju": 1,
+        "mini-brownies-keju": 6,
+        "regular-brownies-susu": 1,
+        "regular-ting-ting-kacang": 1,
+        "regular-talas-keju": 1
+      },
+      "sessions": [
+        "session-mxwdqq7n-exxmwq"
+      ],
+      "note": "cta_displayed is a display event only; no clicks/orders/GMV derived."
+    },
+    "afterLike": {
+      "events": 41,
+      "byName": {
+        "product_exposure_started": 7,
+        "product_exposed": 7,
+        "service_ack": 9,
+        "service_completed": 9,
+        "offer_resolved": 9
+      },
+      "exposuresBySku": {
+        "mini-avocado": 1,
+        "regular-avocado": 1,
+        "regular-cokelat-pistachio": 1,
+        "mini-talas-keju": 1,
+        "mini-brownies-keju": 6,
+        "regular-brownies-susu": 1,
+        "regular-ting-ting-kacang": 1,
+        "regular-talas-keju": 1
+      },
+      "sessions": [
+        "session-mxwdqq7n-exxmwq"
+      ],
+      "note": "cta_displayed is a display event only; no clicks/orders/GMV derived."
+    }
+  },
+  "storeInfo": {
+    "caption": "MBAK NARA\nBuat yang tadi tanya, Buka Setiap Hari 08.00–20.30 WIB, Kak.",
+    "infoCard": {
+      "visible": true,
+      "text": "TUGU MALANG · GENDING Jalan Raya Gending 50 M Barat Pabrik Sasa pas depan Puskesmas Gending selatan jalan. Buka Setiap Hari 08.00–20.30 WIB KONTAK 082379790836"
+    }
+  },
+  "productCard": {
+    "name": "Talas Keju",
+    "pack": "REGULAR PACK",
+    "price": "Rp 42.000",
+    "total": "",
+    "more": "",
+    "caption": "MBAK NARA Buat yang tadi tanya, Buka Setiap Hari 08.00–20.30 WIB, Kak.",
+    "imgSrc": "http://127.0.0.1:8080/scene/assets/products/regular-talas-keju.webp",
+    "shot": "cashier"
+  }
+}

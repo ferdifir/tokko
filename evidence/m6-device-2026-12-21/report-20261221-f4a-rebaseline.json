@@ -1,0 +1,90 @@
+{
+  "startedAt": "2026-12-21T03:40:36.319Z",
+  "checks": [
+    {
+      "name": "canvas full-bleed 360×820 dpr 2",
+      "ok": true,
+      "detail": "{\"w\":450,\"h\":1025}"
+    },
+    {
+      "name": "WS connected to LinkTok",
+      "ok": true,
+      "detail": "open | LinkTok :8080 tersambung"
+    },
+    {
+      "name": "AI Director enabled (fresh session)",
+      "ok": true,
+      "detail": "{\"enabled\":true,\"health\":\"unknown\",\"callsHour\":1,\"pausedUntil\":null}"
+    },
+    {
+      "name": "render loop at tier fps (~30)",
+      "ok": false,
+      "detail": "fps=null p95=55"
+    },
+    {
+      "name": "actors within cap",
+      "ok": true,
+      "detail": "6/6"
+    },
+    {
+      "name": "storage only tokko.linktok.port",
+      "ok": true,
+      "detail": "[\"tokko.linktok.port\"]"
+    },
+    {
+      "name": "0 console errors after reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "comment \"jam buka?\" → store info card with hours",
+      "ok": true,
+      "detail": "{\"visible\":true,\"text\":\"TUGU MALANG · GENDING Jalan Raya Gending 50 M Barat Pabrik Sasa pas depan Puskesmas Gending selatan jalan. Buka Setiap Hari 08.00–20.30 WIB KONTAK 082379790836\"}"
+    },
+    {
+      "name": "no console errors overall",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "storeInfo": {
+    "visible": true,
+    "text": "TUGU MALANG · GENDING Jalan Raya Gending 50 M Barat Pabrik Sasa pas depan Puskesmas Gending selatan jalan. Buka Setiap Hari 08.00–20.30 WIB KONTAK 082379790836"
+  },
+  "baseline": {
+    "vw": 360,
+    "vh": 820,
+    "dpr": 2,
+    "canvas": {
+      "w": 450,
+      "h": 1025
+    },
+    "mode": "UNKNOWN",
+    "ws": "open",
+    "ai": {
+      "enabled": true,
+      "health": "unknown",
+      "callsHour": 1,
+      "pausedUntil": null
+    },
+    "aiState": "· Menyiapkan adegan · 1/60",
+    "linkStatus": "LinkTok :8080 tersambung",
+    "actors": 6,
+    "cap": 6,
+    "quality": "medium",
+    "sim": 2,
+    "shot": "wide",
+    "storage": [
+      "tokko.linktok.port"
+    ],
+    "d": {
+      "fps": null,
+      "p95": 55,
+      "q": "medium",
+      "drawCalls": 475,
+      "triangles": 211246
+    }
+  },
+  "loadMs": 1831,
+  "consoleErrors": []
+}

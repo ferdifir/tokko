@@ -1,0 +1,88 @@
+{
+  "startedAt": "2026-12-21T03:30:08.259Z",
+  "checks": [
+    {
+      "name": "like → like pulse element appears",
+      "ok": true,
+      "detail": "{\"visible\":true,\"opacity\":\"0.758784\",\"text\":\"♥\"}"
+    },
+    {
+      "name": "like → reaction scene runs on stage",
+      "ok": true,
+      "detail": "{\"id\":\"promo-local-13\",\"kind\":null,\"shot\":\"product\",\"activity\":\"Adegan lokal\"}"
+    },
+    {
+      "name": "gift → reaction scene runs on stage",
+      "ok": true,
+      "detail": "{\"id\":\"promo-local-25\",\"kind\":null,\"shot\":\"product\"}"
+    },
+    {
+      "name": "AI gateway calls incremented around reactions",
+      "ok": true,
+      "detail": "1 → 25"
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "events": [],
+  "like": {
+    "sawPulse": {
+      "visible": true,
+      "opacity": "0.758784",
+      "text": "♥"
+    },
+    "reaction": {
+      "t": 93,
+      "mode": "SERVE",
+      "ai": 13,
+      "aiState": "· Aktif · 13/60",
+      "active": "promo-local-13",
+      "kind": null,
+      "actors": [
+        "kasir"
+      ],
+      "kasir": {
+        "lifecycle": "active_task",
+        "action": "idle"
+      },
+      "pulse": {
+        "visible": true,
+        "opacity": "0.956361",
+        "text": "♥"
+      },
+      "caption": "MBAK NARA Contoh perbandingan pack: Mini Pack Avocado vs Regular Pack Avocado. Harga referensi per kotak ada di kartu harga.",
+      "shot": "product",
+      "activity": "Adegan lokal",
+      "rigAction": null
+    }
+  },
+  "gift": {
+    "t": 185,
+    "mode": "SERVE",
+    "ai": 24,
+    "aiState": "· Menyiapkan adegan · 24/60",
+    "active": "promo-local-25",
+    "kind": null,
+    "actors": [
+      "kasir"
+    ],
+    "kasir": {
+      "lifecycle": "active_task",
+      "action": "idle"
+    },
+    "pulse": {
+      "visible": true,
+      "opacity": "0",
+      "text": "🎁"
+    },
+    "caption": "MBAK NARA Boleh banget! Contohnya Cokelat Pistachio (Regular Pack) + Talas Keju (Mini Pack). Total referensi ada di kartu harga.",
+    "shot": "product",
+    "activity": "Adegan lokal",
+    "rigAction": null
+  },
+  "aiAfter": 25,
+  "consoleErrors": []
+}
